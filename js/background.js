@@ -690,6 +690,45 @@ function changeIcon(index, colour = "#00361C") {
     //browser.browserAction.setIcon({path: icons[index], tabId: tab_id});
 }
 
+// var without initializer: loaded() already runs from the top of this file (line ~271), before
+// this line; a "= false" here would reset the flag and register the listeners a second time
+var tabListenersRegistered;
+
+/**
+ * The listeners of the tabs/windows and of the "updated" message, registered only once.
+ * loaded() runs again after every synchronisation which brings data from the server
+ * (syncUpdateFromServer): registering them there each time made them pile up, so every
+ * tab change ran tabUpdated()/checkStatus() many times.
+ */
+function registerTabListeners() {
+    if (tabListenersRegistered) return;
+    tabListenersRegistered = true;
+
+    //catch changing of tab
+    browser.tabs.onActivated.addListener(function () {
+        tabUpdated();
+        type_to_use = -1;
+    });
+
+    // only react to meaningful tab changes (status reaching "complete", or a url
+    // change), and never pass the tabId as the "update" argument
+    browser.tabs.onUpdated.addListener(function (tabId, changeInfo) {
+        if (changeInfo && (changeInfo.status === "complete" || changeInfo.url !== undefined)) {
+            tabUpdated();
+        }
+    });
+    browser.windows.onFocusChanged.addListener(function () {
+        tabUpdated();
+    });
+
+    browser.runtime.onMessage.addListener((message) => {
+        if (message["updated"] !== undefined && message["updated"]) {
+            checkStatus();
+            checkStickyNotes();
+        }
+    });
+}
+
 function loaded() {
     notefox_json = {
         "version": browser.runtime.getManifest().version,
@@ -702,6 +741,8 @@ function loaded() {
         notefox_json["os"] = platformInfo.os
     });
 
+    registerTabListeners();
+
     browser.tabs.query({active: true, currentWindow: true}, function (tabs) {
         // since only one tab should be active and in the current window at once
         // the return variable should only have one entry
@@ -710,30 +751,6 @@ function loaded() {
             tab_id = activeTab.id;
             tab_url = activeTab.url;
             tab_title = activeTab.title;
-
-            //catch changing of tab
-            browser.tabs.onActivated.addListener(function () {
-                tabUpdated();
-                type_to_use = -1;
-            });
-
-            // only react to meaningful tab changes (status reaching "complete", or a url
-            // change), and never pass the tabId as the "update" argument
-            browser.tabs.onUpdated.addListener(function (tabId, changeInfo) {
-                if (changeInfo && (changeInfo.status === "complete" || changeInfo.url !== undefined)) {
-                    tabUpdated();
-                }
-            });
-            browser.windows.onFocusChanged.addListener(function () {
-                tabUpdated();
-            });
-
-            browser.runtime.onMessage.addListener((message) => {
-                if (message["updated"] !== undefined && message["updated"]) {
-                    checkStatus();
-                    checkStickyNotes();
-                }
-            });
 
             checkStatus();
         }
