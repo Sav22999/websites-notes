@@ -163,7 +163,7 @@
         cleanup();
         //two frames: the overlay must be gone from the screen before the capture
         requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
-            browser.runtime.sendMessage({
+            chrome.runtime.sendMessage({
                 from: "attachments", type: "picked", token: options.token,
                 rect: {x: Math.max(0, rect.x), y: Math.max(0, rect.y), w: rect.w, h: rect.h},
                 viewport: {w: window.innerWidth, h: window.innerHeight},
@@ -177,7 +177,7 @@
 
     function cancelPicker() {
         cleanup();
-        browser.runtime.sendMessage({from: "attachments", type: "picked", token: options.token, cancelled: true}).catch(() => {
+        chrome.runtime.sendMessage({from: "attachments", type: "picked", token: options.token, cancelled: true}).catch(() => {
         });
     }
 

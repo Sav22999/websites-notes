@@ -58,7 +58,7 @@ async function getSyncAccount() {
  * @returns {Promise<object>}
  */
 async function buildLocalSnapshot() {
-    const getStorageTemp = await browser.storage.local.get(["storage"]);
+    const getStorageTemp = await chrome.storage.local.get(["storage"]);
     const result = await sync_local.get(["sticky-notes-coords", "sticky-notes-opacity", "sticky-notes-sizes", "websites", "websites-archive", "labels-registry", DELETED_NOTES_KEY, "last-update"]);
 
     //every note needs an id, so that its deletion can be recognized on the other devices

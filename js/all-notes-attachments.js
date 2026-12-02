@@ -19,7 +19,7 @@ function getAllNotesAttachmentKindLabel(attachment) {
 async function getAllNotesAttachmentImage(id) {
     const local = await getAttachmentImage(id);
     if (local !== null) return local;
-    const answer = await browser.runtime.sendMessage({from: "attachments", type: "fetch", id: id}).catch(() => null);
+    const answer = await chrome.runtime.sendMessage({from: "attachments", type: "fetch", id: id}).catch(() => null);
     return answer && answer.ok ? answer.data : null;
 }
 
@@ -85,9 +85,9 @@ async function openAllNotesAttachmentViewer(attachment) {
     unlinkButton.classList.toggle("hidden", !attachment.anchor);
     showButton.onclick = () => {
         //the page is opened in a new tab: the access to the websites is needed to highlight there
-        browser.permissions.request({origins: ["<all_urls>"]}).catch(() => false).then((granted) => {
+        chrome.permissions.request({origins: ["<all_urls>"]}).catch(() => false).then((granted) => {
             if (!granted) return;
-            browser.runtime.sendMessage({
+            chrome.runtime.sendMessage({
                 from: "attachments", type: "show", id: attachment.id, anchor: attachment.anchor, tabId: null, pageUrl: attachment.page,
                 strings: {missing: allNotesAttachmentString("screenshot-element-missing", "The element is no longer on the page")}
             }).catch(() => null);

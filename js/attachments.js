@@ -60,7 +60,7 @@ function isAttachmentDataUrl(dataUrl) {
 }
 
 async function getAttachmentImage(id) {
-    const result = await browser.storage.local.get(attachmentImageKey(id));
+    const result = await chrome.storage.local.get(attachmentImageKey(id));
     const image = result[attachmentImageKey(id)];
     return image && typeof image["data"] === "string" ? image["data"] : null;
 }
@@ -72,11 +72,11 @@ let attachmentsIndexQueue = Promise.resolve();
  */
 function changeAttachmentsIndex(change) {
     attachmentsIndexQueue = attachmentsIndexQueue.then(async () => {
-        const result = await browser.storage.local.get([ATTACHMENTS_INDEX_KEY, ATTACHMENTS_TO_DELETE_KEY]);
+        const result = await chrome.storage.local.get([ATTACHMENTS_INDEX_KEY, ATTACHMENTS_TO_DELETE_KEY]);
         const index = Object.assign({}, result[ATTACHMENTS_INDEX_KEY]);
         const toDelete = Array.isArray(result[ATTACHMENTS_TO_DELETE_KEY]) ? result[ATTACHMENTS_TO_DELETE_KEY].slice() : [];
         const extra = await change(index, toDelete);
-        await browser.storage.local.set(Object.assign({[ATTACHMENTS_INDEX_KEY]: index, [ATTACHMENTS_TO_DELETE_KEY]: Array.from(new Set(toDelete))}, extra || {}));
+        await chrome.storage.local.set(Object.assign({[ATTACHMENTS_INDEX_KEY]: index, [ATTACHMENTS_TO_DELETE_KEY]: Array.from(new Set(toDelete))}, extra || {}));
     }).catch((e) => {
         console.error("[attachments.js::changeAttachmentsIndex] ", e);
         if (typeof onError === "function") onError("attachments.js::changeAttachmentsIndex", e.message);
@@ -101,7 +101,7 @@ function deleteAttachmentImages(ids, onlyLocal = false) {
     const list = Array.from(ids || []);
     if (list.length === 0) return Promise.resolve();
     return changeAttachmentsIndex(async (index, toDelete) => {
-        await browser.storage.local.remove(list.map(attachmentImageKey));
+        await chrome.storage.local.remove(list.map(attachmentImageKey));
         list.forEach((id) => {
             delete index[id];
             if (!onlyLocal) toDelete.push(id);
@@ -115,7 +115,7 @@ function deleteAttachmentImages(ids, onlyLocal = false) {
 async function getAttachmentImages(ids) {
     const list = Array.from(ids || []);
     if (list.length === 0) return {};
-    const result = await browser.storage.local.get(list.map(attachmentImageKey));
+    const result = await chrome.storage.local.get(list.map(attachmentImageKey));
     const images = {};
     list.forEach((id) => {
         const image = result[attachmentImageKey(id)];
@@ -141,7 +141,7 @@ async function importAttachmentImages(images) {
  * The keys of all the screenshots of this device (logout)
  */
 async function getAttachmentStorageKeys() {
-    const result = await browser.storage.local.get(ATTACHMENTS_INDEX_KEY);
+    const result = await chrome.storage.local.get(ATTACHMENTS_INDEX_KEY);
     const ids = Object.keys(result[ATTACHMENTS_INDEX_KEY] || {});
     return [ATTACHMENTS_INDEX_KEY, ATTACHMENTS_TO_DELETE_KEY, ATTACHMENTS_QUOTA_FULL_KEY].concat(ids.map(attachmentImageKey));
 }

@@ -118,8 +118,8 @@ function recordDeletedNotes(items) {
 
     //one at a time, otherwise two close deletions would overwrite each other
     deletedNotesQueue = deletedNotesQueue.then(async () => {
-        const result = await browser.storage.local.get(DELETED_NOTES_KEY);
-        await browser.storage.local.set({[DELETED_NOTES_KEY]: pruneDeletedNotes(Object.assign({}, result[DELETED_NOTES_KEY], toRecord))});
+        const result = await chrome.storage.local.get(DELETED_NOTES_KEY);
+        await chrome.storage.local.set({[DELETED_NOTES_KEY]: pruneDeletedNotes(Object.assign({}, result[DELETED_NOTES_KEY], toRecord))});
     }).catch((e) => {
         console.error("[note-identity.js::recordDeletedNotes] ", e);
         onError("note-identity.js::recordDeletedNotes", e.message);

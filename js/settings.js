@@ -16,7 +16,7 @@ var notefox_json = {};
  * Remove the data of the account from this device, the screenshots included
  */
 function removeAccountLocalData() {
-    return getAttachmentStorageKeys().then((keys) => browser.storage.local.remove(ACCOUNT_LOCAL_DATA_KEYS.concat(keys)));
+    return getAttachmentStorageKeys().then((keys) => chrome.storage.local.remove(ACCOUNT_LOCAL_DATA_KEYS.concat(keys)));
 }
 var json_to_export = {};
 
@@ -2211,7 +2211,7 @@ function updateShortcut(commandName, shortcut) {
 }
 
 async function clearAllNotes() {
-    const account = (await browser.storage.sync.get("notefox-account"))["notefox-account"];
+    const account = (await chrome.storage.sync.get("notefox-account"))["notefox-account"];
     const hasAccount = account !== undefined && account !== null && account["login-id"] !== undefined;
     let message = all_strings["clear-all-notes-confirmation"];
     if (hasAccount) message += "\n\n" + all_strings["clear-all-notes-account-warning"];
@@ -3414,7 +3414,7 @@ function importAllNotes(from_file = false) {
                                 ? json_to_import_temp["labels-registry"]
                                 : null;
 
-                            browser.storage.local
+                            chrome.storage.local
                                 .get(["storage"])
                                 .then((resultSyncOrLocalToUse) => {
                                     let storageTemp;
@@ -3498,7 +3498,7 @@ function importAllNotes(from_file = false) {
                                                 document.getElementById("cancel-import-all-notes-button").style.display = "none";
                                                 document.getElementById("import-from-file-button").style.display = "none";
 
-                                                browser.storage.local
+                                                chrome.storage.local
                                                     .set({storage: storageTemp})
                                                     .then(() => {
                                                         checkSyncLocal();
@@ -3526,7 +3526,7 @@ function importAllNotes(from_file = false) {
                                                         importAttachmentImages(json_to_import_temp["attachments"])
                                                             .then(() => sync_local.set(payload))
                                                             .then(function () {
-                                                                browser.storage.local.set({storage: storageTemp});
+                                                                chrome.storage.local.set({storage: storageTemp});
 
                                                                 disableAside = false;
                                                                 document.getElementById("cancel-import-all-notes-button").style.display = "inline-block";
@@ -3538,7 +3538,7 @@ function importAllNotes(from_file = false) {
                                                                 document.getElementById("import-section").style.display = "none";
                                                                 document.getElementById("loading-importing").classList.add("hidden");
 
-                                                                browser.runtime.sendMessage({"updated": true});
+                                                                chrome.runtime.sendMessage({"updated": true});
                                                                 loaded();
                                                                 showImportSummaryModal(stats);
                                                             })
@@ -5614,8 +5614,8 @@ function notefoxAccountLoginSignupManage(action = null, data = null, firstTime =
                 //console.log(`Data: ${JSON.stringify(data)}`);
                 if (data !== null) {
                     //the revision of a previous session doesn't count: the first synchronisation must merge
-                    browser.storage.local.remove(["sync-revision", "sync-status", "sync-last-error"])
-                        .then(() => browser.storage.sync.set({"notefox-account": data}))
+                    chrome.storage.local.remove(["sync-revision", "sync-status", "sync-last-error"])
+                        .then(() => chrome.storage.sync.set({"notefox-account": data}))
                         .then((result) => {
                             setNotefoxAccountLoginSignupManageButton();
                             notefoxAccountLoginSignupManage("manage");
@@ -6498,7 +6498,7 @@ function logoutResponse(data) {
     if (data !== undefined && data.code !== undefined && data.status !== undefined) {
         if (data.code === 200 || data.code === 451) {
             //Success
-            browser.storage.sync.remove("notefox-account").then((result) => {
+            chrome.storage.sync.remove("notefox-account").then((result) => {
                 removeAccountLocalData()
                     .then((result) => {
                         setNotefoxAccountLoginSignupManageButton();
@@ -6522,7 +6522,7 @@ function logoutAllResponse(data) {
     if (data !== undefined && data.code !== undefined && data.status !== undefined) {
         if (data.code === 200) {
             //Success
-            browser.storage.sync.remove("notefox-account").then((result) => {
+            chrome.storage.sync.remove("notefox-account").then((result) => {
                 removeAccountLocalData()
                     .then((result) => {
                         setNotefoxAccountLoginSignupManageButton();
@@ -6534,7 +6534,7 @@ function logoutAllResponse(data) {
             showMessageNotefoxAccount(getAccountErrorString(data.code), true);
         } else if (data.code === 451) {
             //Login-id already disabled or expired
-            browser.storage.sync.remove("notefox-account").then(() => {
+            chrome.storage.sync.remove("notefox-account").then(() => {
                 removeAccountLocalData()
                     .then(() => {
                         setNotefoxAccountLoginSignupManageButton();
@@ -6845,7 +6845,7 @@ function deleteVerifyResponse(data) {
         if (data.code === 200) {
             //Success
 
-            browser.storage.sync.remove("notefox-account").then((result) => {
+            chrome.storage.sync.remove("notefox-account").then((result) => {
                 removeAccountLocalData()
                     .then((result) => {
                         setNotefoxAccountLoginSignupManageButton();

@@ -70,7 +70,7 @@ async function startSavAccount(section) {
     try {
         let home = null;
         try {
-            const current = await browser.tabs.getCurrent();
+            const current = await chrome.tabs.getCurrent();
             if (current !== undefined && current !== null) home = current.id;
         } catch (e) {
             //the settings are not inside a tab
@@ -85,10 +85,10 @@ async function startSavAccount(section) {
             section: section,
             home: home
         };
-        browser.tabs.onUpdated.addListener(onSavAccountTabUpdated);
-        browser.tabs.onRemoved.addListener(onSavAccountTabRemoved);
+        chrome.tabs.onUpdated.addListener(onSavAccountTabUpdated);
+        chrome.tabs.onRemoved.addListener(onSavAccountTabRemoved);
 
-        const tab = await browser.tabs.create({url: data["url"]});
+        const tab = await chrome.tabs.create({url: data["url"]});
         if (savaccount_flow === null) return; //already answered
         savaccount_flow.tab = tab.id;
         showMessageNotefoxAccount(getString("notefox-account-savaccount-waiting"));
@@ -106,8 +106,8 @@ async function startSavAccount(section) {
 function abortSavAccount() {
     savaccount_flow = null;
     try {
-        browser.tabs.onUpdated.removeListener(onSavAccountTabUpdated);
-        browser.tabs.onRemoved.removeListener(onSavAccountTabRemoved);
+        chrome.tabs.onUpdated.removeListener(onSavAccountTabUpdated);
+        chrome.tabs.onRemoved.removeListener(onSavAccountTabRemoved);
     } catch (e) {
         //nothing was listening
     }
@@ -127,11 +127,11 @@ function onSavAccountTabUpdated(tab_id, change, tab) {
     const flow = savaccount_flow;
     abortSavAccount();
 
-    browser.tabs.remove(tab_id).catch(() => {
+    chrome.tabs.remove(tab_id).catch(() => {
         //already closed by the user
     });
     if (flow.home !== null) {
-        browser.tabs.update(flow.home, {active: true}).catch(() => {
+        chrome.tabs.update(flow.home, {active: true}).catch(() => {
             //the sign-in goes on anyway
         });
     }
@@ -211,7 +211,7 @@ function openSavAccountSession(data) {
         "permissions": data["permissions"]
     };
     //an expired session still stored would be shown instead of the new one
-    browser.storage.sync.remove("notefox-account").then(() => {
+    chrome.storage.sync.remove("notefox-account").then(() => {
         notefoxAccountLoginSignupManage("manage", account, true);
     });
 }

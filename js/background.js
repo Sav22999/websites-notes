@@ -2454,7 +2454,7 @@ function getContextMenuPageKey(pageUrl, settings) {
     return urlKey;
 }
 
-browser.menus.onClicked.addListener((info, tab) => {
+chrome.contextMenus.onClicked.addListener((info, tab) => {
     if (info.menuItemId !== CONTEXT_MENU_ID) return;
     let selectedText = info.selectionText || "";
     if (!selectedText) return;

@@ -34,7 +34,7 @@ function getPopupCurrentNote() {
 }
 
 function getPopupActiveTab() {
-    return browser.tabs.query({active: true, currentWindow: true}).then((tabs) => {
+    return chrome.tabs.query({active: true, currentWindow: true}).then((tabs) => {
         popupActiveTab = tabs[0] || null;
         return popupActiveTab;
     });
@@ -83,7 +83,7 @@ async function renderPopupAttachments(current, attachments) {
         return;
     }
 
-    const quota = await browser.storage.local.get(ATTACHMENTS_QUOTA_FULL_KEY);
+    const quota = await chrome.storage.local.get(ATTACHMENTS_QUOTA_FULL_KEY);
     if (renderId !== popupAttachmentsRenderId) return;
 
     const thumbs = [];
@@ -133,7 +133,7 @@ async function loadAttachmentThumb(img, thumb, id) {
 async function getPopupAttachmentImage(id) {
     const local = await getAttachmentImage(id);
     if (local !== null) return local;
-    const answer = await browser.runtime.sendMessage({from: "attachments", type: "fetch", id: id}).catch(() => null);
+    const answer = await chrome.runtime.sendMessage({from: "attachments", type: "fetch", id: id}).catch(() => null);
     return answer && answer.ok ? answer.data : null;
 }
 
@@ -156,7 +156,7 @@ async function checkPopupAnchors(attachments) {
         applyPopupAnchorResults();
         return;
     }
-    const answer = await browser.runtime.sendMessage({from: "attachments", type: "check", tabId: tab.id, items: items}).catch(() => null);
+    const answer = await chrome.runtime.sendMessage({from: "attachments", type: "check", tabId: tab.id, items: items}).catch(() => null);
     if (answer && answer.ok) {
         items.forEach((item, index) => {
             popupAnchorResults[item.id] = answer.results[index] === true;
@@ -212,7 +212,7 @@ function applyPopupPageCapabilities(injectable) {
 async function probePopupPage() {
     const tab = await getPopupActiveTab();
     if (!tab) return;
-    const answer = await browser.runtime.sendMessage({from: "attachments", type: "probe", tabId: tab.id}).catch(() => null);
+    const answer = await chrome.runtime.sendMessage({from: "attachments", type: "probe", tabId: tab.id}).catch(() => null);
     const injectable = !answer || answer.injectable !== false;
     if (injectable && !popupPageInjectable) document.getElementById("screenshot-link-check").checked = true;
     applyPopupPageCapabilities(injectable);
@@ -284,7 +284,7 @@ async function startPopupScreenshot(mode) {
 
     //from the sidebar there is no "activeTab": the access to the websites is needed (asked within the click)
     let permission = Promise.resolve(true);
-    if (isPopupSidebar()) permission = browser.permissions.request({origins: ["<all_urls>"]}).catch(() => false);
+    if (isPopupSidebar()) permission = chrome.permissions.request({origins: ["<all_urls>"]}).catch(() => false);
     if (!(await permission)) {
         showScreenshotMessage(getScreenshotErrorText("permission"), true);
         return;
@@ -302,7 +302,7 @@ async function startPopupScreenshot(mode) {
     }
     if (mode !== "visible") showScreenshotMessage(popupAttachmentString("screenshot-select-on-page", "Select on the page…"));
 
-    const answer = await browser.runtime.sendMessage({
+    const answer = await chrome.runtime.sendMessage({
         from: "attachments", type: "capture", mode: mode, link: link, url: current.url, noteId: noteId,
         tabId: tab.id, windowId: tab.windowId, pageUrl: tab.url, strings: getPickerStrings()
     }).catch(() => null);
@@ -343,7 +343,7 @@ async function reloadPopupNotes() {
 let popupCrop = null;
 
 async function startPopupCrop(url, noteId, tab) {
-    const shot = await browser.runtime.sendMessage({from: "attachments", type: "capture-raw", windowId: tab.windowId}).catch(() => null);
+    const shot = await chrome.runtime.sendMessage({from: "attachments", type: "capture-raw", windowId: tab.windowId}).catch(() => null);
     if (!shot || !shot.ok) {
         const error = shot ? shot.error : "internal";
         showScreenshotMessage(getScreenshotErrorText(error), error === "permission");
@@ -405,7 +405,7 @@ function initPopupCrop() {
     document.getElementById("screenshot-crop-confirm").onclick = async () => {
         if (!popupCrop || !popupCrop.rect) return;
         document.getElementById("screenshot-crop-confirm").disabled = true;
-        const answer = await browser.runtime.sendMessage({
+        const answer = await chrome.runtime.sendMessage({
             from: "attachments", type: "attach-crop", url: popupCrop.url, noteId: popupCrop.noteId, pageUrl: popupCrop.pageUrl,
             data: popupCrop.data, rect: popupCrop.rect, imageWidth: img.naturalWidth
         }).catch(() => null);
@@ -464,8 +464,8 @@ async function showPopupAttachmentOnPage(attachment) {
     const tab = await getPopupActiveTab();
     const samePage = tab && withoutHash(tab.url) === withoutHash(attachment.page);
     //on another page a new tab is opened: the access to the websites is needed to highlight there
-    if (!samePage && !(await browser.permissions.request({origins: ["<all_urls>"]}).catch(() => false))) return;
-    const answer = await browser.runtime.sendMessage({
+    if (!samePage && !(await chrome.permissions.request({origins: ["<all_urls>"]}).catch(() => false))) return;
+    const answer = await chrome.runtime.sendMessage({
         from: "attachments", type: "show", id: attachment.id, anchor: attachment.anchor,
         tabId: samePage ? tab.id : null, pageUrl: attachment.page,
         strings: {missing: popupAttachmentString("screenshot-element-missing", "The element is no longer on the page")}
@@ -534,7 +534,7 @@ function initPopupAttachments() {
         item.onclick = () => startPopupScreenshot(item.dataset.mode);
     });
     document.getElementById("screenshot-grant-permission").onclick = () => {
-        browser.permissions.request({origins: ["<all_urls>"]}).then((granted) => {
+        chrome.permissions.request({origins: ["<all_urls>"]}).then((granted) => {
             if (granted) showScreenshotMessage("");
         }).catch(() => {
         });
@@ -556,7 +556,7 @@ function initPopupAttachments() {
         } else hideScreenshotMenu();
     }, true);
     //a screenshot chosen on the page while the sidebar is open
-    browser.runtime.onMessage.addListener((message) => {
+    chrome.runtime.onMessage.addListener((message) => {
         if (message && message["attachment-added"]) reloadPopupNotes();
     });
 }

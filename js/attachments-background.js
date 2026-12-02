@@ -16,7 +16,46 @@ const ATTACHMENT_PICKER_TIMEOUT = 10 * 60 * 1000;
 let attachmentPickers = {};
 let attachmentsQueueRunning = false;
 
-browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
+// MV3 (Chrome): the service worker can be stopped while the user is choosing the
+// area/element on the page, losing the module globals. The pending pickers are
+// therefore also kept in storage.session (cleared when the browser closes).
+const ATTACHMENT_PICKERS_SESSION_KEY = "attachment-pickers";
+
+async function loadAttachmentPickers() {
+    try {
+        if (chrome.storage && chrome.storage.session) {
+            const result = await chrome.storage.session.get(ATTACHMENT_PICKERS_SESSION_KEY);
+            const stored = result[ATTACHMENT_PICKERS_SESSION_KEY];
+            if (stored && typeof stored === "object") attachmentPickers = Object.assign({}, stored, attachmentPickers);
+        }
+    } catch (e) {
+        //storage.session not available: only the in-memory pickers are used
+    }
+}
+
+async function saveAttachmentPickers() {
+    try {
+        if (chrome.storage && chrome.storage.session) await chrome.storage.session.set({[ATTACHMENT_PICKERS_SESSION_KEY]: attachmentPickers});
+    } catch (e) {
+        //storage.session not available: only the in-memory pickers are used
+    }
+}
+
+// MV3 (Chrome): chrome.scripting replaces tabs.executeScript. The options are passed
+// through a function (no code strings in MV3) in the same isolated world as the file.
+async function injectAttachmentScript(tabId, globalName, value, file) {
+    await chrome.scripting.executeScript({
+        target: {tabId: tabId},
+        args: [globalName, value],
+        func: (name, data) => {
+            window[name] = data;
+        }
+    });
+    const results = await chrome.scripting.executeScript({target: {tabId: tabId}, files: [file]});
+    return Array.isArray(results) && results[0] ? results[0].result : undefined;
+}
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!message || message.from !== "attachments") return;
     let task = null;
     if (message.type === "capture") task = startAttachmentCapture(message);
@@ -50,7 +89,7 @@ async function startAttachmentCapture(message) {
     if (message.mode === "visible") {
         let shot;
         try {
-            shot = await browser.tabs.captureVisibleTab(message.windowId, {format: "png"});
+            shot = await chrome.tabs.captureVisibleTab(message.windowId, {format: "png"});
         } catch (e) {
             return {ok: false, error: getAttachmentErrorKind(e)};
         }
@@ -60,6 +99,7 @@ async function startAttachmentCapture(message) {
 
     //area or element: the choice happens on the page
     const token = generateSecureUUID();
+    await loadAttachmentPickers();
     Object.keys(attachmentPickers).forEach((key) => {
         if (Date.now() - attachmentPickers[key].created > ATTACHMENT_PICKER_TIMEOUT) delete attachmentPickers[key];
     });
@@ -67,11 +107,12 @@ async function startAttachmentCapture(message) {
         url: message.url, noteId: message.noteId, link: message.link !== false, mode: message.mode === "element" ? "element" : "area",
         pageUrl: message.pageUrl || "", windowId: message.windowId, created: Date.now()
     };
+    await saveAttachmentPickers();
     try {
-        await browser.tabs.executeScript(message.tabId, {code: "window.__notefoxPicker = " + JSON.stringify({token: token, mode: attachmentPickers[token].mode, link: attachmentPickers[token].link, strings: message.strings || {}}) + ";"});
-        await browser.tabs.executeScript(message.tabId, {file: "/js/inject/screenshot-picker.js"});
+        await injectAttachmentScript(message.tabId, "__notefoxPicker", {token: token, mode: attachmentPickers[token].mode, link: attachmentPickers[token].link, strings: message.strings || {}}, "js/inject/screenshot-picker.js");
     } catch (e) {
         delete attachmentPickers[token];
+        await saveAttachmentPickers();
         return {ok: false, error: getAttachmentErrorKind(e)};
     }
     return {ok: true, started: true};
@@ -84,7 +125,7 @@ async function startAttachmentCapture(message) {
  */
 async function probeAttachmentPage(tabId) {
     try {
-        await browser.tabs.executeScript(tabId, {code: "true;"});
+        await chrome.scripting.executeScript({target: {tabId: tabId}, func: () => true});
         return {ok: true, injectable: true};
     } catch (e) {
         return {ok: true, injectable: false};
@@ -96,7 +137,7 @@ async function probeAttachmentPage(tabId) {
  */
 async function captureAttachmentRaw(windowId) {
     try {
-        return {ok: true, data: await browser.tabs.captureVisibleTab(windowId, {format: "png"})};
+        return {ok: true, data: await chrome.tabs.captureVisibleTab(windowId, {format: "png"})};
     } catch (e) {
         return {ok: false, error: getAttachmentErrorKind(e)};
     }
@@ -112,14 +153,16 @@ async function attachAttachmentCrop(message) {
 }
 
 async function finishAttachmentPick(message, sender) {
+    await loadAttachmentPickers();
     const picker = attachmentPickers[message.token];
     if (picker === undefined) return {ok: false, error: "expired"};
     delete attachmentPickers[message.token];
+    await saveAttachmentPickers();
     if (message.cancelled) return {ok: true, cancelled: true};
 
     let shot;
     try {
-        shot = await browser.tabs.captureVisibleTab(sender && sender.tab ? sender.tab.windowId : picker.windowId, {format: "png"});
+        shot = await chrome.tabs.captureVisibleTab(sender && sender.tab ? sender.tab.windowId : picker.windowId, {format: "png"});
     } catch (e) {
         return {ok: false, error: getAttachmentErrorKind(e)};
     }
@@ -158,13 +201,15 @@ function attachmentCanvasToBlob(canvas, type, quality) {
     return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
-function blobToDataUrl(blob) {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(reader.error);
-        reader.readAsDataURL(blob);
-    });
+// FileReader is not available in the MV3 service worker (Chrome): base64 by hand
+async function blobToDataUrl(blob) {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let binary = "";
+    const CHUNK = 0x8000;
+    for (let i = 0; i < bytes.length; i += CHUNK) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
+    }
+    return "data:" + (blob.type || "application/octet-stream") + ";base64," + btoa(binary);
 }
 
 /**
@@ -224,7 +269,7 @@ async function attachImageToNote(url, noteId, image, description) {
     note["attachments"] = getNoteAttachments(note).concat([attachment]);
     note["last-update"] = getDate();
     await sync_local.set({"websites": websites, "last-update": getDate()});
-    browser.runtime.sendMessage({"updated": true, "attachment-added": true}).catch(() => {});
+    chrome.runtime.sendMessage({"updated": true, "attachment-added": true}).catch(() => {});
     return {ok: true, attachment: attachment};
 }
 
@@ -244,9 +289,7 @@ async function fetchAttachmentImage(id) {
 }
 
 async function runAttachmentAnchorScript(tabId, args) {
-    await browser.tabs.executeScript(tabId, {code: "window.__notefoxAnchor = " + JSON.stringify(args) + ";"});
-    const results = await browser.tabs.executeScript(tabId, {file: "/js/inject/screenshot-anchor.js"});
-    return Array.isArray(results) ? results[0] : undefined;
+    return await injectAttachmentScript(tabId, "__notefoxAnchor", args, "js/inject/screenshot-anchor.js");
 }
 
 /**
@@ -270,7 +313,7 @@ async function showAttachmentOnPage(message) {
     try {
         let tabId = message.tabId;
         if (tabId === undefined || tabId === null) {
-            const tab = await browser.tabs.create({url: message.pageUrl});
+            const tab = await chrome.tabs.create({url: message.pageUrl});
             await waitForTabComplete(tab.id);
             tabId = tab.id;
         }
@@ -284,7 +327,7 @@ async function showAttachmentOnPage(message) {
 function waitForTabComplete(tabId) {
     return new Promise((resolve) => {
         const done = () => {
-            browser.tabs.onUpdated.removeListener(listener);
+            chrome.tabs.onUpdated.removeListener(listener);
             clearTimeout(timer);
             resolve();
         };
@@ -292,7 +335,7 @@ function waitForTabComplete(tabId) {
             if (id === tabId && info.status === "complete") done();
         };
         const timer = setTimeout(done, 20000);
-        browser.tabs.onUpdated.addListener(listener);
+        chrome.tabs.onUpdated.addListener(listener);
     });
 }
 
@@ -344,7 +387,7 @@ async function cleanOrphanAttachments() {
 }
 
 async function syncAttachmentsWithServer(account) {
-    const result = await browser.storage.local.get([ATTACHMENTS_INDEX_KEY, ATTACHMENTS_TO_DELETE_KEY]);
+    const result = await chrome.storage.local.get([ATTACHMENTS_INDEX_KEY, ATTACHMENTS_TO_DELETE_KEY]);
 
     const toDelete = Array.isArray(result[ATTACHMENTS_TO_DELETE_KEY]) ? result[ATTACHMENTS_TO_DELETE_KEY] : [];
     for (let i = 0; i < toDelete.length; i += 200) {
@@ -366,9 +409,9 @@ async function syncAttachmentsWithServer(account) {
             await changeAttachmentsIndex(async (current) => {
                 if (current[id]) current[id]["uploaded"] = true;
             });
-            await browser.storage.local.set({[ATTACHMENTS_QUOTA_FULL_KEY]: false});
+            await chrome.storage.local.set({[ATTACHMENTS_QUOTA_FULL_KEY]: false});
         } else if (answer.code === 444) {
-            await browser.storage.local.set({[ATTACHMENTS_QUOTA_FULL_KEY]: true});
+            await chrome.storage.local.set({[ATTACHMENTS_QUOTA_FULL_KEY]: true});
             return;
         } else if (answer.code === 400) {
             //refused by the server (not a valid image): never retried, it stays on this device

@@ -247,11 +247,11 @@ function triggerDownloadJsonBlob(dataStr, filename) {
         setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
     };
 
-    if (browser && browser.permissions && typeof browser.permissions.request === "function") {
+    if (typeof chrome !== "undefined" && chrome.permissions && typeof chrome.permissions.request === "function") {
         try {
-            browser.permissions.request({permissions: ["downloads"]}).then((granted) => {
-                if (granted && browser.downloads && typeof browser.downloads.download === "function") {
-                    browser.downloads.download({
+            chrome.permissions.request({permissions: ["downloads"]}).then((granted) => {
+                if (granted && chrome.downloads && typeof chrome.downloads.download === "function") {
+                    chrome.downloads.download({
                         url: objectUrl,
                         filename: filename,
                         saveAs: false,
@@ -278,7 +278,7 @@ async function exportSelectedNotes() {
         return;
     }
 
-    const manifest = browser.runtime.getManifest();
+    const manifest = chrome.runtime.getManifest();
     const notefoxMeta = {
         version: manifest.version,
         author: manifest.author,
@@ -2674,7 +2674,7 @@ function buildDomainSectionHeader(domain, hasNotes, shouldCollapse) {
             h2.classList.add("link", "go-to-external", "domain");
             h2.onclick = function () {
                 sendTelemetry(`go-to-domain`, "all-notes.js", domain);
-                browser.tabs.create({url: domain});
+                chrome.tabs.create({url: domain});
             };
         }
         let toggleBtn = document.createElement("span");
@@ -3276,7 +3276,7 @@ function onInputText(url, data, pageLastUpdate, noteIndex = 0) {
         if (data["title"] !== undefined) editedNote["title"] = data["title"];
         if (data["lastUpdate"] !== undefined) editedNote["last-update"] = data["lastUpdate"];
     }
-    browser.runtime.sendMessage({from: "all-notes", type: "inline-edit", url: url, data: data, noteIndex: noteIndex});
+    chrome.runtime.sendMessage({from: "all-notes", type: "inline-edit", url: url, data: data, noteIndex: noteIndex});
     pageLastUpdate.textContent = all_strings["last-update-text"].replaceAll("{{date_time}}", datetimeToDisplay(data["lastUpdate"]));
     sendMessageUpdateToBackground();
 }
