@@ -112,7 +112,7 @@ If you want to contribute to the Chrome version, open your pull request against 
 ## How to contribute
 
 You can open an issue and there you must describe the feedback, the bug or the new feature you want.
-You can contribute also translating the add-on on Crowdin.
+You can also help [translate Notefox on Crowdin](https://crowdin.com/project/notefox).
 
 # Terms of Service and Privacy Policy
 
