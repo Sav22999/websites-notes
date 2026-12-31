@@ -14,21 +14,52 @@ RESULTS=$(cd "$RESULTS" && pwd)
 APP=$(cd "$(dirname "$0")/.." && pwd)
 DATA="${NOTEFOX_XCODE_DATA:-$HOME/Library/Caches/notefox-build/mobile-ios}"
 COMMON=(-project App.xcodeproj -scheme App -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath "$DATA" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-)
-run() { # name of the results, seconds given to each test, arguments of xcodebuild
-    local name="$1" limit="$2"; shift 2
+# Xcode can wait forever for a simulator which does not answer any more, and its own limit is only for the single test.
+# In the background, because the shell hears that it has to stop only when it is not busy with a command in front
+within() { # seconds given to the whole command, command
+    local seconds="$1" status=0 start=$SECONDS; shift
+    "$@" &
+    COMMAND=$!
+    while kill -0 "$COMMAND" 2> /dev/null; do
+        if [ $((SECONDS - start)) -ge "$seconds" ]; then
+            echo "error: stopped after $seconds seconds: $1 ${2:-}" >&2
+            stop
+            return 124
+        fi
+        sleep 1
+    done
+    wait "$COMMAND" || status=$?
+    COMMAND=""
+    return $status
+}
+stop() { # the command of within and what it started: first politely
+    [ -n "${COMMAND:-}" ] || return 0
+    local all; all="$COMMAND $(pgrep -P "$COMMAND" || true)"
+    kill $all 2> /dev/null || true
+    for _ in 1 2 3 4 5; do kill -0 "$COMMAND" 2> /dev/null || break; sleep 1; done
+    kill -9 $all 2> /dev/null || true
+    wait "$COMMAND" 2> /dev/null || true
+    COMMAND=""
+}
+trap 'stop; exit 130' INT TERM
+
+run() { # name of the results, seconds given to each test, seconds given to all of it, arguments of xcodebuild
+    local name="$1" limit="$2" all="$3"; shift 3
     rm -rf "$RESULTS/$name.xcresult"
     echo "== $name"
     local status=0
-    xcodebuild "$@" "${COMMON[@]}" -test-timeouts-enabled YES -default-test-execution-time-allowance "$limit" -maximum-test-execution-time-allowance "$limit" \
+    # Without the diagnostics: after a test which fails Xcode collects those of the whole system, for minutes
+    within "$all" xcodebuild "$@" "${COMMON[@]}" -collect-test-diagnostics never \
+        -test-timeouts-enabled YES -default-test-execution-time-allowance "$limit" -maximum-test-execution-time-allowance "$limit" \
         -resultBundlePath "$RESULTS/$name.xcresult" > "$RESULTS/$name.log" 2>&1 || status=$?
     grep -E "error:|\*\* TEST|Test Case.*(passed|failed|skipped)" "$RESULTS/$name.log" | sort -u || true
     return $status
 }
 
-xcrun simctl bootstatus "$DEVICE" -b > /dev/null
+within 600 xcrun simctl bootstatus "$DEVICE" -b > /dev/null
 if [ "${3:-}" = store ]; then
     cd "$APP/ios/App"
-    run store 120 test-without-building -retry-tests-on-failure -test-iterations 2 -test-repetition-relaunch-enabled YES -only-testing "Notefox Tests/SubscriptionTests"
+    run store 120 720 test-without-building -retry-tests-on-failure -test-iterations 2 -test-repetition-relaunch-enabled YES -only-testing "Notefox Tests/SubscriptionTests"
     exit
 fi
 
@@ -41,14 +72,14 @@ cd ios/App
 xcrun simctl uninstall "$DEVICE" eu.notefox.app || true
 # A new simulator explains how to write by sliding a finger, over the keys which the test needs
 xcrun simctl spawn "$DEVICE" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
-run build 60 build-for-testing
+run build 60 1800 build-for-testing
 if [ -z "$(find "$DATA/Build/Products" -path "*Notefox.app/PlugIns/Notefox Extension.appex/manifest.json")" ]; then
     echo "error: the Safari extension is not in the app" >&2
     exit 1
 fi
-run native 60 test-without-building -only-testing "Notefox Tests/StorageTests"
+run native 60 900 test-without-building -only-testing "Notefox Tests/StorageTests"
 status=0
-run note 600 test-without-building -only-testing "Notefox UI Tests" || status=$?
+run note 600 1200 test-without-building -only-testing "Notefox UI Tests" || status=$?
 rm -rf "$RESULTS/pictures"
 xcrun xcresulttool export attachments --path "$RESULTS/note.xcresult" --output-path "$RESULTS/pictures" > /dev/null || true
 # The names of the pictures are in the manifest
