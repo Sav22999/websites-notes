@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { defineTexts, setLocale } from "../src/locale";
 import { formatNoteDate } from "../src/dates";
@@ -40,4 +41,9 @@ it("knows the 27 colours and treats the others as no colour", () => {
   expect([noteColorName("purple"), noteColorName("violet")]).toEqual(["Viola", "Violetto"]);
   expect([toNoteColor("none"), toNoteColor(undefined), toNoteColor("toString"), toNoteColor("teal")]).toEqual([null, null, null, "teal"]);
   expect(noteColorStyle("none")).toEqual({});
+});
+
+it("keeps the lines of an empty place together, also where it is much taller than them", () => {
+  const css = readFileSync(`${import.meta.dirname}/../src/styles/components.css`, "utf8");
+  expect(/\.nf \.nf-empty \{([^}]*)\}/.exec(css)![1]).toContain("align-content: center");
 });
