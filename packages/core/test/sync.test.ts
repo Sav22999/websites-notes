@@ -251,6 +251,25 @@ describe("SyncEngine", () => {
       expect([a, b].map(({ store }) => store.list().map(({ note }) => note.notes))).toEqual([["changed there"], ["changed there"]]);
     });
 
+    it.each([[0, false], [0, true], [3600, false], [3600, true]])("keeps a change to an archived note made %i seconds behind, with another change on the server: %s", async (behind, isServerChanged) => {
+      const server = createFakeServer();
+      const [clock, late] = [createClock(), createClock()];
+      const [a, b] = [await createDevice(server, clock), await createDevice(server, late)];
+      const note = a.store.create(PAGE, "page", { notes: "first" });
+      for (const { engine } of [a, b]) await engine.sync();
+      [clock, late].forEach((item) => item.advance(60));
+      a.store.setArchived([note], true);
+      for (const { engine } of [a, b]) await engine.sync();
+      clock.advance(10);
+      late.advance(10 - behind);
+      if (isServerChanged) a.store.create("https://example.com/other", "page", { notes: "other" });
+      await a.engine.sync();
+      b.store.update(note, { notes: "changed" });
+      for (const { engine } of [b, a, b, a]) await engine.sync();
+      expect([a, b].map(({ store }) => textsOf(store, true))).toEqual([["changed"], ["changed"]]);
+      expect(b.store.versions()).toEqual([]);
+    });
+
     it("does not run ahead of the clock while somebody is writing", async () => {
       const server = createFakeServer();
       const clock = createClock();
