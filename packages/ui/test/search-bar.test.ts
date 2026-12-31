@@ -12,7 +12,7 @@ const rule = ref<string | null>(null);
 const toTerms = (...texts: string[]) => texts.reduce<SearchTerm[]>(addSearchTerm, []);
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const input = () => $<HTMLInputElement>("input");
-const shown = () => Array.from(document.querySelectorAll(".nf-term__text"), (term) => term.textContent!);
+const shown = () => Array.from(document.querySelectorAll(".nf-term__rule"), (term) => term.getAttribute("aria-label")!);
 const settle = async () => { for (let i = 0; i < 4; i++) await nextTick(); };
 
 function mount(start: SearchTerm[] | undefined, { touch = false, pages = true } = {}) {
