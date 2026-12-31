@@ -2,7 +2,7 @@
 # Starts an Android emulator without a window and tries the app on it: android.sh <app.apk> <folder of the pictures>
 # For the Linux machines of GitHub. With an emulator already on: node tools/ci/android.mjs <app.apk> <folder of the pictures>
 set -euo pipefail
-IMAGE="system-images;android-36;google_apis;x86_64"
+IMAGE="system-images;android-${NOTEFOX_ANDROID:-36};google_apis;x86_64"
 TOOLS="$ANDROID_HOME/cmdline-tools/latest/bin"
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 # Without it avdmanager writes the phone in one folder and the emulator looks for it in another
@@ -18,9 +18,20 @@ sudo udevadm trigger --name-match=kvm
 "$TOOLS/sdkmanager" --install emulator "$IMAGE" > /dev/null
 echo no | "$TOOLS/avdmanager" create avd --force --name test --package "$IMAGE" --device pixel_7
 mkdir -p "$2"
-emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -camera-back none -gpu swiftshader_indirect -memory 4096 > "$2/emulator.txt" 2>&1 &
+emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -camera-back none -gpu swiftshader_indirect ${NOTEFOX_EMULATOR:-} -memory 4096 > "$2/emulator.txt" 2>&1 &
 emulator=$!
-trap 'kill $emulator 2> /dev/null || true' EXIT
+end() {
+  if ! kill $emulator 2> /dev/null; then
+    # It has closed by itself: the trial fails because of it and not because of the app
+    code=0; wait $emulator || code=$?
+    echo "The emulator has stopped with $code"
+    tail -n 15 "$pictures/emulator.txt"
+    sudo dmesg | tail -n 15
+    free -m
+  fi
+}
+pictures=$2
+trap end EXIT
 
 timeout 300 adb wait-for-device
 timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d "\r")" = 1 ]; do sleep 2; done'
