@@ -34,4 +34,7 @@ describe("noteHtmlToText", () => {
     expect(noteHtmlToText("<div>a <b>b</b></div><ul><li>c</li><li>d</li></ul>e<br>f")).toBe("a b\nc\nd\ne\nf");
     expect(noteHtmlToText("eggs<div><ul><li>first</li></ul></div>")).toBe("eggs\nfirst");
   });
+  it("divides the words around a picture", () => {
+    expect(noteHtmlToText('two<img src="https://example.com/a.png">pasted <img src="https://example.com/b.png"> end')).toBe("two pasted end");
+  });
 });
