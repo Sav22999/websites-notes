@@ -15,15 +15,18 @@ html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: non
 
 /* Columns */
 .m-list { flex: 1; min-width: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+/* The notes scroll under the clock of the system, never over it */
+.m-list::before { content: ""; position: sticky; top: 0; z-index: 6; display: block; height: var(--safe-top); background: var(--background); }
 .m-app--3 .m-list { flex: none; width: 380px; border-right: 1px solid var(--border); }
 .m-app--1 .m-detail, .m-app--2 .m-detail { flex: 1; }
 .m-detail { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
 .m-list__content {
-  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-12); min-height: 100%;
-  padding: calc(var(--safe-top) + 10px) calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 24px) calc(var(--safe-left) + 16px);
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-12); min-height: calc(100% - var(--safe-top));
+  padding: 10px calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 24px) calc(var(--safe-left) + 16px);
 }
 .m-app--1 .m-list__content { padding-bottom: calc(var(--safe-bottom) + 108px); }
 .m-app:not(.m-app--1) .m-list__content { padding-left: 16px; }
+.m-detail:has(> .m-detail__content)::before { content: ""; flex: none; height: var(--safe-top); }
 .m-app .m-detail__content { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: calc(var(--safe-bottom) + 24px); }
 .m-app:not(.m-app--1) .m-detail__content > * { width: 100%; max-width: 640px; margin-inline: auto; }
 .m-app--2 .m-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -36,7 +39,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: non
 .m-page-title { overflow-wrap: anywhere; text-wrap: balance; }
 .m-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8) var(--space-12); }
 .m-title h1 { flex: 1 1 12ch; min-width: 0; font-size: 24px; overflow-wrap: anywhere; }
-.m-sticky { position: sticky; top: 0; z-index: 5; margin: 0 -16px; padding: var(--safe-top) 16px 6px; margin-top: calc(-1 * var(--safe-top)); background: var(--background); }
+.m-sticky { position: sticky; top: var(--safe-top); z-index: 5; margin: 0 -16px; padding: 0 16px 6px; background: var(--background); }
 .m-sync { position: relative; display: inline-flex; }
 .m-badge { position: absolute; top: -4px; right: -4px; min-width: 20px; padding: 0 5px; border-radius: 10px; background: var(--accent); color: var(--background); font-size: 13px; line-height: 20px; font-weight: 700; text-align: center; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {

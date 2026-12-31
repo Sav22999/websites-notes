@@ -24,7 +24,7 @@ struct ShareView: View {
     private var isItalian: Bool { (context.language ?? Locale.preferredLanguages.first ?? "en").hasPrefix("it") }
     private func t(_ italian: String, _ english: String) -> String { isItalian ? italian : english }
 
-    private var address: String { note.url.replacingOccurrences(of: #"^https?://(www\.)?"#, with: "", options: .regularExpression) }
+    private var address: String { note.url.replacingOccurrences(of: #"^https?://(www\.)?|/$"#, with: "", options: .regularExpression) }
     private var site: String { URL(string: note.url).map { "\($0.scheme ?? "https")://\($0.host() ?? "")" } ?? "" }
     private var existing: Int {
         switch kind {
@@ -124,7 +124,7 @@ struct ShareView: View {
                     if let chosen { Circle().fill(Color(hex: chosen.hex)).stroke(.black.opacity(0.22)).frame(width: 14, height: 14) }
                 }
                 tag(.folder, folder.isEmpty ? t("Nessuna cartella", "No folder") : folder) { Image(systemName: "folder").foregroundStyle(palette.title) }
-                tag(.tags, tags.isEmpty ? t("Etichette", "Tags") : tags.joined(separator: ", ")) { Image(systemName: "tag").foregroundStyle(palette.title) }
+                tag(.tags, tags.isEmpty ? t("Etichette", "Labels") : tags.joined(separator: ", ")) { Image(systemName: "tag").foregroundStyle(palette.title) }
             }
         }
     }

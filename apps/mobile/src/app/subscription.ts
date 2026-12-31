@@ -13,15 +13,15 @@ const KEY = "subscription";
 const OFFLINE_GRACE = 14 * 24 * 60 * 60 * 1000;
 
 export const subscription = shallowRef<NativeSubscription | null>(null);
-/** Last answer in which the subscription was active */
-let lastActive: { expires: number | null } | null = null;
+/** Last answer in which the subscription was active. Google Play does not give the expiry: then it is the day of that answer */
+let lastActive: { expires: number } | null = null;
 const wasActive = shallowRef(false);
 
 export const isUnlocked = computed(() => {
   const state = subscription.value;
   if (state?.active) return true;
   if (!lastActive || (state?.known && online.value)) return false;
-  return Date.now() < (lastActive.expires ?? 0) + OFFLINE_GRACE;
+  return Date.now() < lastActive.expires + OFFLINE_GRACE;
 });
 /** It was active and it is not anymore: another screen, with the notes to export */
 export const isExpired = computed(() => !isUnlocked.value && (wasActive.value || (subscription.value?.expires ?? 0) > 0));
@@ -39,7 +39,7 @@ export async function loadSubscription(): Promise<void> {
 
 async function setSubscription(state: NativeSubscription): Promise<void> {
   if (state.active) {
-    lastActive = { expires: state.expires };
+    lastActive = { expires: state.expires ?? Date.now() };
     wasActive.value = true;
     await keyValues.write({ [KEY]: JSON.stringify(lastActive) });
   }

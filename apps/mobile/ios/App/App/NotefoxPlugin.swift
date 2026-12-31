@@ -9,7 +9,7 @@ final class NotefoxPlugin: CAPPlugin, CAPBridgedPlugin {
     let jsName = "Notefox"
     let pluginMethods: [CAPPluginMethod] = [
         "readValues", "writeValues", "getSecret", "setSecret", "removeSecret", "getShared", "removeShared", "setShareContext", "getSubscription", "buySubscription",
-        "restoreSubscription", "manageSubscription", "openAddress", "getSafariExtension", "openSystemSettings",
+        "restoreSubscription", "manageSubscription", "openAddress", "getSafariExtension", "openSystemSettings", "setTheme",
     ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     private var database: Result<KeyValueDatabase, Error> = .failure(CocoaError(.fileReadUnknown))
@@ -157,6 +157,14 @@ final class NotefoxPlugin: CAPPlugin, CAPBridgedPlugin {
         Task {
             let state = try? await SFSafariExtensionManager.stateOfExtension(withIdentifier: safariExtension)
             call.resolve(["enabled": state?.isEnabled ?? NSNull()])
+        }
+    }
+
+    @objc func setTheme(_ call: CAPPluginCall) {
+        let theme = call.getString("theme")
+        DispatchQueue.main.async { [weak self] in
+            self?.bridge?.viewController?.view.window?.overrideUserInterfaceStyle = theme == "dark" ? .dark : theme == "light" ? .light : .unspecified
+            call.resolve()
         }
     }
 

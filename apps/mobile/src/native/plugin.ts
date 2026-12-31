@@ -28,6 +28,8 @@ export interface NotefoxPlugin {
   /** iPhone and iPad: whether the Safari extension is on. null when the system does not say it */
   getSafariExtension(): Promise<{ enabled: boolean | null }>;
   openSystemSettings(): Promise<void>;
+  /** The parts drawn by the system (what is behind the keyboard, menus, alerts) follow the theme chosen in the app */
+  setTheme(options: { theme: "system" | "light" | "dark"; isDark: boolean }): Promise<void>;
 }
 
 export interface SharedItem {

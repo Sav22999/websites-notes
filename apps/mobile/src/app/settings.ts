@@ -35,7 +35,7 @@ function applySettings(): void {
   root.dataset.theme = isDark ? "dark" : "light";
   root.style.setProperty("--font-note", `"${settings.font}", "Open Sans", sans-serif`);
   root.style.setProperty("--note-size", `${TEXT_SIZES[settings.textSize]}px`);
-  applyTheme(isDark);
+  applyTheme(settings.theme, isDark);
 }
 
 export async function loadSettings(): Promise<void> {
