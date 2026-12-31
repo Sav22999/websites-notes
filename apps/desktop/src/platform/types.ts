@@ -28,6 +28,13 @@ export interface WindowControls {
   toggleMaximize(): Promise<void>;
   setTitle(title: string): Promise<void>;
   setOnTop(onTop: boolean): Promise<void>;
+  /**
+   * Only on macOS, where the page knows of the pointer only while its window is in use: from now on `pointer-over` says
+   * whether it is on this window, and `tooltip` is shown when it stays there. Elsewhere `:hover` and `title` are enough.
+   */
+  watchPointer?(tooltip: string | null): Promise<void>;
+  /** Only on macOS, for the windows without a frame: their shadow does not follow by itself what is drawn in them */
+  refreshShadow?(): void;
   setResizable(resizable: boolean, min?: { width: number; height: number }): Promise<void>;
   getRect(): Promise<Rect>;
   setRect(rect: Partial<Rect>): Promise<void>;

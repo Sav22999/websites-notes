@@ -54,6 +54,7 @@ async function start(): Promise<void> {
   app.config.errorHandler = (error) => console.error("[app]", error);
   if (context.engine) await serveWindows(platform, context.engine);
   app.mount(root);
+  if (platform.kind === "sticky" || platform.kind === "quick") new ResizeObserver(() => platform.window.refreshShadow?.()).observe(root);
 
   platform.window.onFocus((focused) => {
     root.dataset.focused = String(focused);

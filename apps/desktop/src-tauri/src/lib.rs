@@ -1,9 +1,11 @@
 mod api;
 mod files;
+#[cfg(target_os = "macos")]
+mod mac;
 mod storage;
 
 use std::collections::HashMap;
-use tauri::{ipc::Response, AppHandle, Emitter, Manager, RunEvent, State, WebviewUrl, WebviewWindowBuilder};
+use tauri::{ipc::Response, AppHandle, Emitter, Manager, RunEvent, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 const HIDDEN: &str = "--hidden";
 /// Name of the entry in the Keychain, the Credential Manager or the Secret Service
@@ -80,6 +82,33 @@ fn quit(app: AppHandle) {
     app.exit(0);
 }
 
+/// With a new title macOS puts the three buttons of the window back in its corner. Drawing the window again moves them where they were.
+#[tauri::command]
+fn set_title(window: WebviewWindow, title: String) -> Result<(), String> {
+    window.set_title(&title).map_err(|error| error.to_string())?;
+    #[cfg(target_os = "macos")]
+    mac::draw_again(&window)?;
+    Ok(())
+}
+
+/// Only on macOS: elsewhere the page knows by itself where the pointer is
+#[tauri::command]
+fn watch_pointer(window: WebviewWindow, tooltip: Option<String>) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    return mac::watch_pointer(&window, tooltip);
+    #[cfg(not(target_os = "macos"))]
+    Err(format!("not needed by {} for {tooltip:?}", window.label()))
+}
+
+/// Only on macOS, for the windows without a frame
+#[tauri::command]
+fn refresh_shadow(window: WebviewWindow) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    return mac::refresh_shadow(&window);
+    #[cfg(not(target_os = "macos"))]
+    Err(format!("not needed by {}", window.label()))
+}
+
 fn show_main(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
@@ -139,7 +168,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             get_os, is_started_hidden, kv_read, kv_write, secret_get, secret_set, secret_remove, api_call, files::save_file, files::open_file,
-            files::pick_image, files::capture_area, tray_icon, quit
+            files::pick_image, files::capture_area, refresh_shadow, set_title, tray_icon, watch_pointer, quit
         ])
         .build(tauri::generate_context!())
         .expect("Notefox cannot start")
@@ -150,7 +179,12 @@ pub fn run() {
                 let _ = app.emit("quit-request", ());
             }
             #[cfg(target_os = "macos")]
-            RunEvent::Reopen { has_visible_windows: false, .. } => show_main(app),
+            // A click on the Dock. The sticky notes do not count: they stay on the screen when the main window is closed
+            RunEvent::Reopen { .. } => {
+                if app.get_webview_window("main").is_some_and(|window| !window.is_visible().unwrap_or(true)) {
+                    show_main(app);
+                }
+            }
             _ => {}
         });
 }

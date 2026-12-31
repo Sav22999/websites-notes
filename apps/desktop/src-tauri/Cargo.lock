@@ -2493,6 +2493,9 @@ version = "6.0.0"
 dependencies = [
  "base64 0.22.1",
  "keyring",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
  "reqwest 0.12.28",
  "rusqlite",
  "serde",

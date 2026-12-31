@@ -18,7 +18,7 @@ import type { MenuEntry, Os, Platform, Rect, WindowControls, WindowKind, WindowS
 
 const toBlob = async (dataUrl: string | null) => (dataUrl ? (await fetch(dataUrl)).blob() : null);
 
-function createWindowControls(): WindowControls {
+function createWindowControls(os: Os): WindowControls {
   const window = getCurrentWebviewWindow();
   const getRect = async (): Promise<Rect> => {
     const [scale, position, size] = await Promise.all([window.scaleFactor(), window.outerPosition(), window.innerSize()]);
@@ -34,8 +34,13 @@ function createWindowControls(): WindowControls {
     focus: async () => { await window.show(); await window.unminimize(); await window.setFocus(); },
     minimize: () => window.minimize(),
     toggleMaximize: () => window.toggleMaximize(),
-    setTitle: (title) => window.setTitle(title),
+    setTitle: (title) => invoke("set_title", { title }),
     setOnTop: (onTop) => window.setAlwaysOnTop(onTop),
+    watchPointer: os === "mac" ? (tooltip) => invoke("watch_pointer", { tooltip }) : undefined,
+    refreshShadow: os === "mac" ? () => {
+      // Also a little later: the page is drawn by another process, after the window has changed
+      for (const delay of [0, 60, 300]) setTimeout(() => void invoke("refresh_shadow"), delay);
+    } : undefined,
     setResizable: async (resizable, min) => {
       await window.setMinSize(min ? new LogicalSize(min.width, min.height) : null);
       await window.setResizable(resizable);
@@ -92,7 +97,7 @@ export async function createTauriPlatform(): Promise<Platform> {
     label,
     kind: (params.get("window") as WindowKind | null) ?? "main",
     params,
-    window: createWindowControls(),
+    window: createWindowControls(os),
 
     kv: {
       read: (keys) => invoke("kv_read", { keys }),
@@ -115,7 +120,9 @@ export async function createTauriPlatform(): Promise<Platform> {
       const window = new WebviewWindow(spec.label, {
         url: `index.html?${query}`, title: spec.title, width, height, x, y, center: x === undefined, visible: false,
         minWidth: spec.min?.width, minHeight: spec.min?.height, alwaysOnTop: spec.onTop ?? false,
-        decorations: spec.bare ? false : os === "mac", transparent: spec.bare ?? false, skipTaskbar: spec.bare ?? false, shadow: true,
+        decorations: spec.bare ? false : os === "mac", transparent: spec.bare ?? false, skipTaskbar: spec.bare ?? false,
+        // Without a frame Windows would add a white line around the window
+        shadow: !(spec.bare && os === "windows"),
         maximizable: !spec.bare, minimizable: !spec.bare, acceptFirstMouse: true, dragDropEnabled: false, zoomHotkeysEnabled: false,
         ...(os === "mac" && !spec.bare ? { titleBarStyle: "overlay" as const, hiddenTitle: true, trafficLightPosition: new LogicalPosition(20, 26) } : {}),
       });
