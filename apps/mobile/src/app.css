@@ -71,7 +71,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: non
 .m-hint svg { color: var(--icon-accent); }
 
 /* Sites */
-.nf .m-globals { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-12); border: 0; border-radius: var(--radius); background: var(--tint); text-align: left; }
+.nf .m-globals { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-12); border: 0; border-radius: var(--radius); background: var(--tint); text-align: start; }
 .m-globals span:nth-child(2) { flex: 1; min-width: 0; }
 .m-globals strong, .m-globals small { display: block; }
 .m-globals small { font-size: var(--fs-caption); }
@@ -85,7 +85,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: non
 .m-kind header { display: flex; align-items: center; gap: var(--space-10); }
 .m-kind header svg { color: var(--icon-accent); }
 .m-kind small { display: block; font-size: var(--fs-caption); font-weight: 400; color: var(--text-muted); }
-.nf .m-path { display: flex; align-items: center; gap: var(--space-8); min-height: 40px; padding: 0 2px; border: 0; background: none; color: var(--accent); font-size: var(--fs-small); font-weight: 600; text-align: left; }
+.nf .m-path { display: flex; align-items: center; gap: var(--space-8); min-height: 40px; padding: 0 2px; border: 0; background: none; color: var(--accent); font-size: var(--fs-small); font-weight: 600; text-align: start; }
 .m-path span { min-width: 0; overflow-wrap: anywhere; }
 
 /* Bottom bar of the phone */
@@ -102,7 +102,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: non
 .m-app .m-side.nf-rail { width: calc(96px + var(--safe-left)); }
 .m-side__logo { align-self: flex-start; margin: 2px 0 14px 8px; }
 .m-side__account { display: flex; align-items: center; gap: var(--space-8); margin-top: auto; padding: var(--space-12) 0 0 var(--space-8); }
-.nf .m-side__account > button { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; }
+.nf .m-side__account > button { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; text-align: start; }
 .m-side__account :is(strong, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .m-side__account small { font-size: var(--fs-caption); color: var(--text-muted); }
 
@@ -123,7 +123,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: non
 .m-note .nf-note__text { order: 2; }
 .m-images, .m-note > .m-hint { order: 3; }
 .m-where { display: flex; align-items: center; gap: var(--space-8); min-height: 48px; padding: 0 6px 0 12px; border-radius: var(--radius); background: var(--section); font-size: var(--fs-small); }
-.nf .m-where > button:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-10); min-height: 48px; padding: 0; border: 0; background: none; text-align: left; }
+.nf .m-where > button:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-10); min-height: 48px; padding: 0; border: 0; background: none; text-align: start; }
 .m-where > button:first-child svg { color: var(--icon-accent); }
 .m-where > button:first-child span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nf .m-where .nf-button { min-height: 38px; padding: 0 12px; border-radius: var(--radius-inner); background: var(--background); font-size: var(--fs-small); }
@@ -155,7 +155,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: non
 .m-filter h3 { margin: 0; display: flex; justify-content: space-between; font-size: 17px; color: var(--accent); }
 .m-filter h3 span { font-weight: 400; font-size: var(--fs-small); color: var(--text-muted); }
 .m-colour-filter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8); }
-.nf .m-colour-filter button { display: flex; align-items: center; gap: var(--space-8); min-height: 44px; padding: 0 var(--space-12); border: 2px solid transparent; border-radius: var(--radius-inner); background: var(--section); font-size: var(--fs-small); font-weight: 600; text-align: left; }
+.nf .m-colour-filter button { display: flex; align-items: center; gap: var(--space-8); min-height: 44px; padding: 0 var(--space-12); border: 2px solid transparent; border-radius: var(--radius-inner); background: var(--section); font-size: var(--fs-small); font-weight: 600; text-align: start; }
 .nf .m-colour-filter button[aria-pressed="true"] { border-color: var(--primary); }
 .m-colour-filter span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .m-colour-filter small { font-size: var(--fs-small); font-weight: 400; color: var(--text-muted); }
