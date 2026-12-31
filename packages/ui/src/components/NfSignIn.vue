@@ -44,7 +44,7 @@ watch(() => props.step, (step) => {
     <h2>{{ uiText("signin.codeTitle") }}</h2>
     <p class="nf-sign-in__text">{{ uiText("signin.codeText", { email }) }}</p>
     <NfNotice v-if="error" kind="danger" :title="error">{{ errorHelp }}</NfNotice>
-    <NfField v-model="code" :label="uiText('signin.code')" inputmode="numeric" autocomplete="one-time-code" autofocus required :disabled="busy" />
+    <NfField v-model="code" :label="uiText('signin.code')" autocomplete="one-time-code" autocapitalize="characters" autofocus required :disabled="busy" />
     <NfButton type="submit" wide :disabled="busy || !code.trim()">{{ uiText(busy ? "signin.verifying" : "signin.verify") }}</NfButton>
     <div class="nf-sign-in__links">
       <button type="button" class="nf-link" :disabled="busy" @click="$emit('resend')">{{ uiText("signin.resend") }}</button>
