@@ -4,7 +4,6 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: transparent;
 #app[data-window="sticky"], #app[data-window="quick"] { background: transparent; }
 .nf p { margin: 0; text-wrap: pretty; }
 .nf :is(input, textarea, .app-compare, .nf-notice, .nf-dialog p) { -webkit-user-select: text; user-select: text; }
-::highlight(app-search) { background-color: var(--sticky-yellow); color: var(--sticky-ink); }
 .app-failed { margin: 60px 24px; font-family: system-ui, sans-serif; }
 .app-window { display: flex; flex-direction: column; height: 100%; }
 .app-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 228px 356px minmax(0, 1fr); }
@@ -118,6 +117,10 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: transparent;
 .app-main--narrow .app-pane__text { padding-inline: 20px; }
 .app-main--narrow .app-pane__bar { padding: 0 12px 0 20px; }
 .app-pane__text .nf-note { gap: var(--space-12); }
+/* The searched words, over the text: the colours are mixed, so the words stay readable on every background and the cursor is still visible */
+.app-pane__text { position: relative; isolation: isolate; background: var(--background); }
+.app-marks { position: absolute; z-index: 1; pointer-events: none; background: var(--sticky-yellow); mix-blend-mode: multiply; forced-color-adjust: none; }
+[data-theme="dark"] .app-marks { mix-blend-mode: difference; }
 .app-pane .nf-note__text { min-height: 7em; padding-bottom: 1em; }
 .app-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6); font-family: var(--font-ui); font-size: var(--fs-small); }
 .app-meta time { margin-left: auto; color: var(--text-muted); font-size: var(--fs-caption); white-space: nowrap; }

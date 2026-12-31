@@ -22,7 +22,6 @@ beforeAll(() => {
   Element.prototype.scrollTo = () => undefined;
   // Room for all the buttons of the bar
   Object.defineProperty(HTMLElement.prototype, "clientWidth", { value: 900, configurable: true });
-  vi.stubGlobal("CSS", {});
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   vi.stubGlobal("createImageBitmap", async () => ({ width: 100, height: 50 }));
 });

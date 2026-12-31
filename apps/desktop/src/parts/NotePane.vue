@@ -17,7 +17,7 @@ import { getNoteTitle } from "../engine/service";
 import type { NoteSession } from "../note-session";
 import { showNoteDate } from "../notes";
 import { notify } from "../notify";
-import { markSearch } from "../search-marks";
+import { SearchMarks } from "../search-marks";
 import { t } from "../texts";
 import FolderChoice from "./FolderChoice.vue";
 import NoteDetails from "./NoteDetails.vue";
@@ -47,6 +47,7 @@ const images = noteImages(app);
 const editor = shallowRef<NoteEditor | null>(null);
 const text = ref<InstanceType<typeof NfNoteText>>();
 const scroller = ref<HTMLElement>();
+const marksLayer = ref<HTMLElement>();
 const linkOpen = ref(false);
 const shotMenu = ref(false);
 const captureHelp = ref(false);
@@ -184,13 +185,14 @@ watch(() => props.session, (_, before) => {
   coverOpen.value = false;
   scroller.value?.scrollTo(0, 0);
 });
-const mark = () => markSearch(scroller.value?.querySelector(".nf-note__text"), props.query ?? []);
+const marks = new SearchMarks();
+const mark = () => marks.show(scroller.value?.querySelector<HTMLElement>(".nf-note__text"), marksLayer.value, props.query ?? []);
 // In a narrow window the pane is born with the note: its text is there only once it is mounted
 onMounted(mark);
 const unmark = watch(() => [props.query, props.session.id, note.value.notes], mark, { flush: "post" });
 onBeforeUnmount(() => {
   unmark();
-  markSearch(null, []);
+  marks.clear();
   void props.session.save();
 });
 </script>
@@ -238,6 +240,7 @@ onBeforeUnmount(() => {
             ref="text" v-bind="images" :note-id="session.id" :title="note.title" :html="note.notes ?? ''" :spellcheck="state.settings.spellcheck" @ready="editor = $event" @link="linkOpen = true"
             @open-link="platform.openUrl" @update:title="session.type({ title: $event })" @update:html="saveText"
           >
+            <div ref="marksLayer" class="app-marks" aria-hidden="true" />
             <div v-if="!alone" class="app-meta">
               <Popup :title="t('note.colorTitle')">
                 <template #button="{ toggle }"><NfTag :color="color ?? undefined" @click="toggle"><i v-if="!color" class="nf-swatch nf-swatch--none" />{{ color ? noteColorName(color) : t("note.color") }}</NfTag></template>
