@@ -18,8 +18,9 @@ async function run() {
 }
 onMounted(run);
 
-const added = computed(() => allNotes.value.filter(({ key }) => props.before.includes(key)).length);
-const downloaded = computed(() => allNotes.value.length - added.value);
+// The same number as the list which opens next: without the archive
+const added = computed(() => notes.value.filter(({ key }) => props.before.includes(key)).length);
+const downloaded = computed(() => notes.value.length - added.value);
 const images = computed(() => allNotes.value.reduce((total, { note }) => total + getNoteScreenshots(note).length, 0));
 const isEmpty = computed(() => state.value === "done" && allNotes.value.length === 0);
 const title = computed(() => text(state.value === "running" ? "download.title" : state.value === "failed" ? "download.failedTitle" : isEmpty.value ? "download.emptyTitle" : "download.doneTitle"));
