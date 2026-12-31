@@ -1,0 +1,8 @@
+/* Text colour chosen by the user: the note keeps the name, the theme gives the shade */
+.nf [data-text-color="red"] { color: var(--ink-red); }
+.nf [data-text-color="orange"] { color: var(--ink-orange); }
+.nf [data-text-color="green"] { color: var(--ink-green); }
+.nf [data-text-color="blue"] { color: var(--ink-blue); }
+.nf [data-text-color="purple"] { color: var(--ink-purple); }
+/* Highlighted text always stays readable: both nestings lose the colour */
+.nf mark, .nf mark [data-text-color], .nf [data-text-color] mark { color: var(--text); }

@@ -1,0 +1,26 @@
+node_modules/
+dist/
+target/
+.DS_Store
+.idea/
+.vscode/
+*.local
+*.log
+.env*
+# Signing material and store credentials never enter the repository
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+# Local worktrees of the parallel branches
+.worktrees/
+# Native build output
+apps/*/ios/App/build/
+apps/*/ios/App/App/public/
+apps/*/android/.gradle/
+apps/*/android/build/
+apps/*/android/app/build/
+apps/*/android/local.properties

@@ -1,0 +1,18 @@
+{
+  "name": "notefox-app",
+  "version": "6.0.0",
+  "private": true,
+  "license": "MPL-2.0",
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "jsdom": "^27.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

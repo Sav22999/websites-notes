@@ -1,0 +1,9 @@
+{
+  "name": "@notefox/core",
+  "version": "6.0.0",
+  "private": true,
+  "license": "MPL-2.0",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc -p tsconfig.json" }
+}

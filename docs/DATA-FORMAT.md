@@ -1,0 +1,31 @@
+# Data format, version 6.0
+
+Extension 5.1 stays in use next to 6.0, so 6.0 only adds what 5.1 can carry without breaking.
+The server (API v2) does not change: the snapshot is an opaque, encrypted JSON.
+
+## Snapshot
+- Same sections as 5.1: `notefox`, `settings`, `websites`, `websites-archive`, `sticky-notes`, `storage`,
+  `labels-registry`, `deleted-notes`, `last-update`. No new top-level section: the merge of 5.1 would drop it.
+- A client keeps every field it does not know, in the settings and inside the notes.
+- Merging always goes through `mergeSnapshots()`; it gives the same result as the extension.
+- A note is deleted only through `deleted-notes`. A missing note is never a deletion.
+- `last-update` is `YYYY-MM-DD HH:MM:SS`, local time of the device, as in the extension.
+- Global notes are under the key `**global`.
+
+## Text of a note
+- HTML, cleaned with `cleanNoteHtml()` before showing it and before saving it. No `style`, no `class`.
+- Text colour: `<span data-text-color="red">`. Names: `red`, `orange`, `green`, `blue`, `purple`. No span means the
+  normal colour. The shade depends on the theme. 5.1 ignores it, and may remove it when the user pastes or undoes:
+  the text is never lost.
+- Highlight: `<mark>`, without a colour. Highlighted text is always in the normal text colour.
+
+## Two versions of a note
+- The merge is automatic and the newest version wins. Before the other one is dropped, the device keeps it
+  for 30 days, only locally. It is never put in the snapshot.
+
+## Screenshots
+- The note keeps the ids; the images go through `/attachments/*`, one at a time. At most 1 MB each, WebP, JPEG or PNG.
+
+## Network
+- The API sends no CORS headers: the apps use the native HTTP client, never `fetch()` from the web view.
+- Login id and token go in the Keychain, the Keystore or the credential store of the system, never in `localStorage`.

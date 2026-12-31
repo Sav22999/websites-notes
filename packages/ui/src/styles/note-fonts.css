@@ -1,0 +1,9 @@
+/* The other fonts the user can choose for the notes */
+@font-face{font-family:'Inter';src:url('fonts/inter.ttf');font-weight:200 900;font-display:swap}
+@font-face{font-family:'Lora';src:url('fonts/lora.ttf');font-weight:200 900;font-display:swap}
+@font-face{font-family:'Noto Sans';src:url('fonts/notosans.ttf');font-weight:200 900;font-display:swap}
+@font-face{font-family:'Noto Serif';src:url('fonts/notoserif.ttf');font-weight:200 900;font-display:swap}
+@font-face{font-family:'Playfair Display';src:url('fonts/playfairdisplay.ttf');font-weight:200 900;font-display:swap}
+@font-face{font-family:'Roboto';src:url('fonts/roboto.ttf');font-weight:200 900;font-display:swap}
+@font-face{font-family:'Shantell Sans';src:url('fonts/shantellsans.ttf');font-weight:200 900;font-display:swap}
+@font-face{font-family:'Victor Mono';src:url('fonts/victormono.ttf');font-weight:200 900;font-display:swap}
