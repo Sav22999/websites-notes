@@ -35,10 +35,13 @@ function createNoteEditor(element, options) {
         const range = getNoteSelectionRange(element);
         if (range === null) return;
         if (range.collapsed) {
-            //without a selection the whole paragraph is cleaned
-            const block = getNoteTextElement(range.startContainer, element, (node) => /^(H[1-6]|LI|P|DIV|BLOCKQUOTE)$/.test(node.tagName));
-            const link = getNoteTextElement(range.startContainer, element, (node) => node.tagName === "A");
-            range.selectNodeContents(link || block || element);
+            //without a selection only the line of the cursor: its text, images and other links stay
+            const caret = getCaret();
+            if (clearNoteLineFormat(element, range)) {
+                setCaret(caret);
+                changed();
+            }
+            return;
         }
         const lines = window.getSelection().toString();
         document.execCommand("insertText", false, lines);
@@ -243,6 +246,7 @@ function createNoteEditor(element, options) {
         refresh: refresh,
         undo: undo,
         redo: redo,
+        canUndo: typing.canUndo,
         setContent: (html) => {
             element.spellcheck = isSettingOn(settings(), "spellcheck-detection", false);
             typing.setContent(html);

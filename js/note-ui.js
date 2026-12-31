@@ -157,7 +157,10 @@ function renderNoteTags(root, getNote, options) {
     const labelChip = (label) => {
         if (!options.removable) return chip([uiIcon("tag", 13), uiEl("span", {text: label})], getString("labels-title"), openLabels, " note-label");
         const remove = getString("remove-label-button").replace("{{name}}", label);
-        return uiEl("span", {class: "nf-tag note-label"}, uiIcon("tag", 13), uiEl("span", {text: label}),
+        const name = options.onlabelopen
+            ? uiEl("button", {type: "button", class: "note-label-open", title: getString("filter-by-label-button"), text: label, onclick: () => options.onlabelopen(label)})
+            : uiEl("span", {text: label});
+        return uiEl("span", {class: "nf-tag note-label"}, uiIcon("tag", 13), name,
             uiEl("button", {type: "button", class: "note-label-remove", title: remove, "aria-label": remove, onclick: () => options.onlabel(label, false)}, uiIcon("close", 11)));
     };
     const add = root.querySelector(".nf-tag--add");

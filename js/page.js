@@ -59,12 +59,20 @@ function listenAccountProblems(signIn) {
             });
         }
         if (message["check-user--exception"]) {
-            showPageMessage("server", {
-                kind: "warning", title: getString("server-unreachable-title"), text: getString("server-unreachable-text"),
-                action: {label: getString("retry-button"), onclick: () => {
-                    hidePageMessage("server");
-                    checkUser();
-                }}
+            //who has closed it doesn't see it again until the server has answered, see js/api/api-client.js
+            browser.storage.local.get("notefox-server-error-shown").then((result) => {
+                if (result["notefox-server-error-shown"] === true) return;
+                showPageMessage("server", {
+                    kind: "warning", title: getString("server-unreachable-title"), text: getString("server-unreachable-text"),
+                    action: {label: getString("retry-button"), onclick: () => {
+                        hidePageMessage("server");
+                        checkUser();
+                    }},
+                    onclose: () => {
+                        hidePageMessage("server");
+                        browser.storage.local.set({"notefox-server-error-shown": true});
+                    }
+                });
             });
         }
     });

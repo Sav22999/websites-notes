@@ -140,7 +140,7 @@
     background: transparent;
     color: var(--title);
     font-family: var(--note-font, var(--font-note));
-    font-size: 19px;
+    font-size: calc(var(--note-size, 16px) * 1.1875);
     font-weight: 700;
 }
 
@@ -156,8 +156,11 @@
     padding: 9px 12px;
     overflow: auto;
     outline: none;
-    font-size: 16px;
+    font-size: var(--note-size, 16px);
     line-height: 1.5;
+}
+
+.nf #notes:not(.ui-word-wrap-off) {
     white-space: pre-wrap;
 }
 

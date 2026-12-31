@@ -176,7 +176,7 @@ function getSettingsWithDefaults(saved) {
         "allow-resize-popup": false,
         "multiple-notes-per-type": false,
         "expand-all-websites": true,
-        "show-fullscreen-button-in-all-notes": false,
+        "show-fullscreen-button-in-all-notes": false, //only for the 5.1 on the other devices
         "theme": "light",
         "font-family": "Merienda",
         "text-size": "standard",

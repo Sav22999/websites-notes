@@ -5,8 +5,9 @@
  */
 
 const NOTE_HISTORY_MAX = 200;
-//while typing, the changes made in this time are undone together
+//while typing, the changes made in this time are undone together, but not more than some seconds of them
 const NOTE_TYPING_TIME = 800;
+const NOTE_TYPING_MAX = 4000;
 
 /**
  * @param element {HTMLElement} - the contenteditable element
@@ -18,6 +19,7 @@ function createNoteTyping(element, {onchange, onrefresh = () => {}, openLink = (
     let history = [];
     let position = 0;
     let lastTyping = 0;
+    let firstTyping = 0;
     let composing = false;
 
     /* ---------- History ---------- */
@@ -73,13 +75,14 @@ function createNoteTyping(element, {onchange, onrefresh = () => {}, openLink = (
         const html = element.innerHTML;
         if (history[position] !== undefined && history[position].html === html) return;
         const now = Date.now();
-        const join = typing && position > 0 && position === history.length - 1 && now - lastTyping < NOTE_TYPING_TIME;
+        const join = typing && position > 0 && position === history.length - 1 && now - lastTyping < NOTE_TYPING_TIME && now - firstTyping < NOTE_TYPING_MAX;
         history.length = position + 1;
         if (join) history[position] = {html: html, caret: getCaret()};
         else {
             history.push({html: html, caret: getCaret()});
             if (history.length > NOTE_HISTORY_MAX) history.shift();
             position = history.length - 1;
+            firstTyping = now;
         }
         lastTyping = typing ? now : 0;
     };
@@ -163,17 +166,39 @@ function createNoteTyping(element, {onchange, onrefresh = () => {}, openLink = (
         else document.execCommand("insertText", false, text);
         changed();
     });
+    let dragged = null; //the text of this note which is being dragged
+    element.addEventListener("dragstart", () => {
+        const range = getNoteSelectionRange(element);
+        dragged = range !== null && !range.collapsed ? range.cloneRange() : null;
+    });
+    document.addEventListener("dragend", () => dragged = null);
     element.addEventListener("drop", (event) => {
         const html = event.dataTransfer.getData("text/html");
         if (html === "") return;
         event.preventDefault();
         const place = document.caretPositionFromPoint ? document.caretPositionFromPoint(event.clientX, event.clientY) : null;
-        if (place && element.contains(place.offsetNode)) window.getSelection().collapse(place.offsetNode, place.offset);
+        const isInside = place !== null && element.contains(place.offsetNode);
+        const moved = dragged;
+        dragged = null;
+        //as everywhere, with Ctrl (Alt on Mac) it's copied and not moved
+        if (moved !== null && isInside && !event.ctrlKey && !event.altKey) {
+            if (moved.isPointInRange(place.offsetNode, place.offset)) return;
+            const target = document.createRange();
+            target.setStart(place.offsetNode, place.offset);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(moved);
+            document.execCommand("delete");
+            selection.collapse(target.startContainer, target.startOffset);
+        } else if (isInside) window.getSelection().collapse(place.offsetNode, place.offset);
         document.execCommand("insertHTML", false, cleanNoteHtml(html));
         changed();
     });
 
+    //what is written in another place is undone on its own
+    element.addEventListener("pointerdown", () => lastTyping = 0);
     element.addEventListener("keydown", (event) => {
+        if (/^(Arrow|Home|End|Page)/.test(event.key)) lastTyping = 0;
         if (!(event.ctrlKey || event.metaKey) || event.altKey || event.isComposing) return;
         const key = event.key.toLowerCase();
         const shortcuts = {

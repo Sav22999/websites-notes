@@ -20,7 +20,8 @@ const view = {
     archive: false,
     site: null,
     folder: null,
-    query: "",
+    terms: [], //the notes with at least one of them are found
+    query: "", //the term which is being written
     sort: SORTS.includes(savedSort) ? savedSort : "date-90",
     filters: {folder: new Set(), label: new Set(), colour: new Set(), type: new Set()}
 };
@@ -79,6 +80,9 @@ function readAddress() {
         view.section = "all";
         view.archive = false;
         clearFilters();
+        view.terms = [];
+        view.query = "";
+        updateSearchField();
         return;
     }
     view.section = ["sites", "folders"].includes(hash) ? hash : "all";
@@ -158,7 +162,7 @@ function getSiteLabel(site) {
 /* ---------- Search and filters ---------- */
 
 /**
- * All the words must be in the note: in its text, title, address, folder, labels or date
+ * Where the words are looked for: text, title, address, folder, labels and date
  */
 function getSearchText(item) {
     if (item.search === undefined) {
@@ -172,8 +176,23 @@ function getSearchText(item) {
     return item.search;
 }
 
+function isSearching() {
+    return view.terms.length > 0 || view.query !== "";
+}
+
+function getTerms() {
+    return view.query === "" ? view.terms : view.terms.concat([view.query]);
+}
+
+/**
+ * The words of each term: a note must have all the words of at least one term
+ */
+function getTermsWords() {
+    return getTerms().map((term) => term.toLowerCase().split(/\s+/).filter((word) => word !== ""));
+}
+
 function getWords() {
-    return view.query.toLowerCase().split(/\s+/).filter((word) => word !== "");
+    return Array.from(new Set(getTermsWords().flat()));
 }
 
 function getNoteType(item) {
@@ -201,12 +220,12 @@ function clearFilters() {
 }
 
 function getShownItems() {
-    const words = getWords();
+    const terms = getTermsWords();
     return items.filter((item) => {
         if (view.section === "sites" && item.site !== view.site) return false;
         if (view.section === "folders" && getNoteFolder(item.note) !== view.folder) return false;
         if (!matchesFilters(item)) return false;
-        return words.every((word) => getSearchText(item).includes(word));
+        return terms.length === 0 || terms.some((words) => words.every((word) => getSearchText(item).includes(word)));
     });
 }
 
@@ -239,31 +258,38 @@ function getGroups(list) {
 
 /* ---------- Header ---------- */
 
+const search = {input: null, clear: null, terms: null, timer: null};
+
 function createHeader() {
-    const input = uiEl("input", {type: "search", placeholder: getString("search-textbox"), "aria-label": getString("search-notes-label")});
+    const input = uiEl("input", {
+        type: "search", id: "search-input", placeholder: getString("search-textbox"), "aria-label": getString("search-notes-label"), "aria-describedby": "search-hint", autocomplete: "off"
+    });
     const clear = uiIconButton("close", getString("clear-search-button"), {hidden: true, size: 14, onclick: () => {
-        setQuery("");
+        clearSearch();
         input.focus();
     }});
-    let timer = null;
     input.addEventListener("input", () => {
-        clear.hidden = input.value === "";
-        clearTimeout(timer);
-        timer = setTimeout(() => {
-            view.query = input.value.trim();
-            render();
-        }, 150);
+        clear.hidden = input.value === "" && view.terms.length === 0;
+        search.terms.scrollTop = search.terms.scrollHeight;
+        clearTimeout(search.timer);
+        search.timer = setTimeout(readSearch, 150);
     });
     input.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && input.value !== "") setQuery("");
+        //the Enter which ends a composition (Japanese, Chinese) belongs to the keyboard
+        if (event.isComposing || event.keyCode === 229) return;
+        if (event.key === "Escape" && input.value !== "") {
+            input.value = "";
+            readSearch();
+        }
+        if (event.key === "Enter") {
+            event.preventDefault();
+            addSearchTerm(input.value);
+        }
+        //while the key is held down to delete the text, the terms stay
+        if (event.key === "Backspace" && input.value === "" && view.terms.length > 0 && !event.repeat) removeSearchTerm(view.terms[view.terms.length - 1]);
     });
-    const search = uiEl("label", {}, uiIcon("search", 18), input, clear);
-    search.addEventListener("setquery", () => {
-        clearTimeout(timer);
-        input.value = view.query;
-        clear.hidden = view.query === "";
-    });
-    byId("all-notes-search").replaceChildren(search,
+    Object.assign(search, {input: input, clear: clear, terms: uiEl("span", {class: "search-terms"})});
+    byId("all-notes-search").replaceChildren(uiEl("label", {for: "search-input"}, uiIcon("search", 18), search.terms, clear),
         uiButton(getString("filters-button"), {icon: "filter", id: "filters-button", "aria-expanded": "false", "aria-controls": "filters", onclick: () => {
             byId("filters").hidden = !byId("filters").hidden;
             renderHeader();
@@ -271,12 +297,68 @@ function createHeader() {
         }}),
         uiEl("button", {type: "button", class: "nf-button nf-button--secondary", id: "sort-button", "aria-haspopup": "true", onclick: (event) => openSortMenu(event.currentTarget)}),
         uiButton(getString("labels-and-folders-button"), {icon: "tag", id: "labels-button", title: getString("labels-and-folders-button"), onclick: () => openLabelsDialog()}));
+    updateSearchField();
+    //the list of the sites and of the folders stays under the header, which can have more rows
+    new ResizeObserver(() => byId("all-notes-main").style.setProperty("--header-height", byId("all-notes-header").offsetHeight + "px")).observe(byId("all-notes-header"));
 }
 
-function setQuery(query) {
+/**
+ * The terms, in the field before the text which is being written
+ */
+function updateSearchField() {
+    if (search.input === null) return;
+    clearTimeout(search.timer);
+    search.timer = null;
+    search.terms.querySelectorAll(".search-term").forEach((term) => term.remove());
+    const terms = view.terms.map((term) => {
+        const label = getString("search-term-remove-button").replace("{{text}}", term);
+        return uiEl("span", {class: "nf-tag search-term"}, uiEl("span", {text: term, title: term}), uiEl("button", {type: "button", title: label, "aria-label": label, onclick: () => {
+            removeSearchTerm(term);
+            search.input.focus();
+        }}, uiIcon("close", 12)));
+    });
+    if (search.input.parentElement === null) search.terms.append(search.input);
+    search.input.before(...terms);
+    if (search.input.value.trim() !== view.query) search.input.value = view.query;
+    search.clear.hidden = !isSearching();
+    //with many terms the field scrolls: the text which is being written stays in view
+    search.terms.scrollTop = search.terms.scrollHeight;
+}
+
+function readSearch() {
+    clearTimeout(search.timer);
+    search.timer = null;
+    const query = search.input.value.trim();
+    if (query === view.query) return;
     view.query = query;
-    byId("all-notes-search").firstChild.dispatchEvent(new Event("setquery"));
+    search.clear.hidden = !isSearching();
     render();
+    if (isSearching()) uiAnnounce(getPlural("notes-found", shownItems.length));
+}
+
+function changeSearchTerms(terms, message = "") {
+    view.terms = terms;
+    view.query = search.input.value.trim();
+    updateSearchField();
+    render();
+    uiAnnounce((message + (isSearching() ? " " + getPlural("notes-found", shownItems.length) : "")).trim());
+}
+
+function addSearchTerm(text) {
+    const term = text.trim().replace(/\s+/g, " ");
+    if (term === "") return;
+    search.input.value = "";
+    if (view.terms.some((other) => other.toLowerCase() === term.toLowerCase())) changeSearchTerms(view.terms);
+    else changeSearchTerms(view.terms.concat([term]), getString("search-term-added").replace("{{text}}", term) + ".");
+}
+
+function removeSearchTerm(term) {
+    changeSearchTerms(view.terms.filter((other) => other !== term), getString("search-term-removed").replace("{{text}}", term) + ".");
+}
+
+function clearSearch() {
+    search.input.value = "";
+    changeSearchTerms([]);
 }
 
 function openSortMenu(anchor) {
@@ -306,17 +388,15 @@ function renderHeader() {
     }, getString(archive ? "archive-tab-label" : "notes-count-label"))));
     const parts = [scope];
     if (items.length > 0) {
-        if (view.query !== "" || count > 0) parts.push(...renderActiveFilters());
-        else {
-            const all = uiCheckbox(getString("select-all-button"), shownItems.length > 0 && shownItems.every((item) => selectedKeys.has(item.key)), (checked) => {
-                shownItems.forEach((item) => checked ? selectedKeys.add(item.key) : selectedKeys.delete(item.key));
-                renderSelection();
-            });
-            all.input.id = "select-all";
-            all.input.indeterminate = !all.input.checked && shownItems.some((item) => selectedKeys.has(item.key));
-            all.input.disabled = shownItems.length === 0;
-            parts.push(all);
-        }
+        const all = uiCheckbox(getString("select-all-button"), shownItems.length > 0 && shownItems.every((item) => selectedKeys.has(item.key)), (checked) => {
+            shownItems.forEach((item) => checked ? selectedKeys.add(item.key) : selectedKeys.delete(item.key));
+            renderSelection();
+        });
+        all.input.id = "select-all";
+        all.input.indeterminate = !all.input.checked && shownItems.some((item) => selectedKeys.has(item.key));
+        all.input.disabled = shownItems.length === 0;
+        parts.push(all);
+        if (isSearching() || count > 0) parts.push(...renderActiveFilters());
     }
     byId("all-notes-view").replaceChildren(...parts);
     renderFilters();
@@ -344,11 +424,12 @@ function renderActiveFilters() {
             render();
         }}, uiEl("span", {text: text}), uiIcon("close", 12)));
     }));
-    parts.push(uiEl("span", {class: "ui-muted", role: "status", text: getPlural("notes-found", shownItems.length)}));
+    parts.push(uiEl("span", {class: "ui-muted", text: getPlural("notes-found", shownItems.length)}));
     if (countFilters() > 0) parts.push(uiEl("button", {type: "button", class: "link-button", text: getString("clear-filters-button"), onclick: () => {
         clearFilters();
         render();
     }}));
+    if (view.query !== "") parts.push(uiEl("span", {class: "ui-muted", id: "search-hint", text: getString("search-add-hint")}));
     return parts;
 }
 
@@ -488,7 +569,13 @@ function renderList() {
     const words = getWords();
     const next = () => {
         if (token !== renderToken) return;
+        //the notes added now could be reached behind a note as large as the window
+        if (editing !== null && editing.leave !== null) {
+            setTimeout(next, 200);
+            return;
+        }
         queue.splice(0, CARDS_AT_ONCE).forEach(([cards, item]) => cards.append(createCard(item, words)));
+        showFinishedCard();
         if (queue.length > 0) {
             if (document.hidden) setTimeout(next);
             else requestAnimationFrame(next);
@@ -497,8 +584,8 @@ function renderList() {
         list.style.minHeight = "";
         showItemToFind();
     };
-    next();
     list.replaceChildren(root);
+    next();
 }
 
 function showItemToFind() {
@@ -516,13 +603,13 @@ function showItemToFind() {
 
 function createEmptyState() {
     const state = (icon, title, text, ...buttons) => uiEl("div", {class: "nf-empty"}, uiIcon(icon, 56), uiEl("h2", {text: title}), text ? uiEl("p", {text: text}) : null, uiEl("div", {}, buttons));
-    if (view.query !== "" || countFilters() > 0) {
-        const clear = uiButton(getString(view.query !== "" ? "clear-search-button" : "clear-filters-button"), {kind: "", onclick: () => {
+    if (isSearching() || countFilters() > 0) {
+        const clear = uiButton(getString(isSearching() ? "clear-search-button" : "clear-filters-button"), {kind: "", onclick: () => {
             clearFilters();
-            setQuery("");
+            clearSearch();
         }});
         const other = uiButton(getString(view.archive ? "search-notes-button" : "search-archive-button"), {onclick: () => showStore(!view.archive)});
-        const title = view.query !== "" ? getString("no-results-title").replace("{{text}}", view.query) : getString("no-results-filters-title");
+        const title = isSearching() ? getString("no-results-title").replace("{{text}}", getTerms().join(", ")) : getString("no-results-filters-title");
         return state("search", title, "", other, clear);
     }
     if (view.archive) return state("archive", getString("archive-empty-title"), getString("archive-empty-text"));
@@ -533,7 +620,7 @@ function createEmptyState() {
 }
 
 function isCollapsed(site) {
-    if (view.query !== "" || countFilters() > 0 || view.section !== "all") return false;
+    if (isSearching() || countFilters() > 0 || view.section !== "all") return false;
     return collapsedSites.has(site) ? collapsedSites.get(site) : !isSettingOn(settings_json, "expand-all-websites", true);
 }
 
@@ -554,7 +641,9 @@ function createSiteGroup(group, cards) {
         group.items.forEach((item) => select.checked ? selectedKeys.add(item.key) : selectedKeys.delete(item.key));
         renderSelection();
     }});
-    element.append(uiEl("div", {class: "notes-group-head"}, toggle,
+    element.append(uiEl("div", {class: "notes-group-head", onclick: (event) => {
+        if (event.target.closest("a, button, .ui-check") === null) toggle.click();
+    }}, toggle,
         uiEl("span", {class: "ui-check note-select"}, select),
         uiEl("a", {href: isUrlSupported(group.site) ? group.site : null, text: label, onclick: (event) => {
             event.preventDefault();
@@ -613,7 +702,7 @@ function setCardColour(card, note) {
     else card.style.setProperty("--note", colour);
 }
 
-function createTagsRow(item) {
+function createTagsRow(item, isEditing = false) {
     const row = uiEl("div", {class: "full-note-tags"});
     const change = async (action) => {
         await changeNotes(getStoreName(), [item], action);
@@ -626,7 +715,13 @@ function createTagsRow(item) {
             sendTelemetry("change-tag-colour", "all-notes.js", item.url, colour);
         },
         onfolder: (folder) => change((note) => note["tag-folder"] = folder),
-        onlabel: (name, add) => change((note) => setNoteLabel(note, name, add))
+        onlabel: (name, add) => change((note) => setNoteLabel(note, name, add)),
+        onlabelopen: isEditing ? null : (name) => {
+            const label = labels.tags.find((tag) => tag.name.toLowerCase() === name.toLowerCase());
+            view.filters.label.add(label !== undefined ? label.name : name);
+            render();
+            window.scrollTo(0, 0);
+        }
     });
     row.update();
     return row;
@@ -672,16 +767,17 @@ function createCard(item, words = []) {
     const text = uiEl("div", {class: "ui-note full-note-text", dir: "auto"});
     text.innerHTML = safeNoteHtml(note["notes"]);
     text.classList.toggle("ui-word-wrap-off", isSettingOn(settings_json, "disable-word-wrap", false));
-    if (words.length > 0) highlightWords(text, words);
+    const name = uiEl("h3", {class: "nf-note-card__title", title: hasTitle ? title : null, text: hasTitle ? title : ""});
+    const place = createPlace(item);
+    if (words.length > 0) [text, name, place].forEach((part) => highlightWords(part, words));
     listenNoteLinks(text, () => settings_json, sendTelemetry);
     const attachments = getNoteAttachments(note);
 
     card.append(...[
-        uiEl("div", {class: "full-note-head"}, uiEl("span", {class: "ui-check note-select"}, select),
-            uiEl("h3", {class: "nf-note-card__title", title: hasTitle ? title : null, text: hasTitle ? title : ""}), createActions(item)),
+        uiEl("div", {class: "full-note-head"}, uiEl("span", {class: "ui-check note-select"}, select), name, createActions(item)),
         text,
         attachments.length > 0 ? uiEl("div", {class: "full-note-attachments"}, createAttachmentThumbs(attachments, (all, index) => openCardAttachment(item, all, index))) : null,
-        createPlace(item),
+        place,
         uiEl("div", {class: "full-note-foot"}, createTagsRow(item), uiEl("time", {text: note["last-update"] ? datetimeToDisplay(note["last-update"]) : ""}))
     ].filter((part) => part !== null));
     return card;
@@ -694,7 +790,7 @@ function createActions(item) {
         ? [uiButton(getString("unarchive-selected-button"), {icon: "up", onclick: move})]
         : [uiButton(getString("edit-notes-button"), {icon: "edit", onclick: edit})];
     if (item.note["content"]) actions.push(uiIconButton("file", getString("show-content-button"), {size: 17, onclick: () => showSavedPage(item)}));
-    if (isSettingOn(settings_json, "show-fullscreen-button-in-all-notes", false)) actions.push(uiIconButton("expand", getString("fullscreen-button"), {size: 17, onclick: () => showFullscreen(item)}));
+    actions.push(uiIconButton("expand", getString("fullscreen-button"), {size: 17, class: "full-note-expand", onclick: () => startEditing(item, true)}));
     actions.push(uiIconButton("copy", getString("copy-notes-button"), {size: 17, onclick: (event) => copyNote(item, event.currentTarget)}));
     actions.push(view.archive
         ? uiIconButton("edit", getString("edit-notes-button"), {size: 17, onclick: edit})
@@ -704,7 +800,7 @@ function createActions(item) {
 }
 
 function highlightWords(root, words) {
-    const expression = new RegExp("(" + words.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "gi");
+    const expression = new RegExp("(" + words.slice().sort((a, b) => b.length - a.length).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "gi");
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     const texts = [];
     while (walker.nextNode()) texts.push(walker.currentNode);
@@ -742,14 +838,6 @@ function showSavedPage(item) {
     sendTelemetry("show-content", "all-notes.js", item.url);
 }
 
-function showFullscreen(item) {
-    const text = uiEl("div", {class: "ui-note full-note-text", dir: "auto"});
-    text.innerHTML = safeNoteHtml(item.note["notes"]);
-    listenNoteLinks(text, () => settings_json, sendTelemetry);
-    uiDialog({title: getNoteTitleAndText(item.note).title, width: 1400, body: [text]});
-    sendTelemetry("open-fullscreen-notes", "all-notes.js", item.url);
-}
-
 function openCardAttachment(item, attachments, index) {
     openAttachmentViewer(attachments, index, {
         confirmDelete: !isSettingOn(settings_json, "disable-confirmation-popup", false),
@@ -771,8 +859,12 @@ function openCardAttachment(item, attachments, index) {
 
 /* ---------- Edit ---------- */
 
-async function startEditing(item) {
+/**
+ * @param fullscreen {boolean} - the note is opened as large as the window, see openFullscreen()
+ */
+async function startEditing(item, fullscreen = false) {
     await finishEditing();
+    if (search.timer !== null) readSearch();
     const note = item.note;
     const store = getStoreName();
     const card = getCard(item.key);
@@ -780,21 +872,34 @@ async function startEditing(item) {
     const title = uiEl("input", {type: "text", class: "full-note-title", "aria-label": getString("note-title-label"), placeholder: getString("title-notes-placeholder")});
     title.value = note["title"] || "";
     const saved = uiEl("span", {class: "full-note-saved", role: "status"});
-    const done = uiButton(getString("done-button"), {kind: "", icon: "check", onclick: () => finishEditing()});
+    const expand = uiIconButton("expand", getString("fullscreen-button"), {size: 17, class: "full-note-expand", onclick: () => {
+        if (editing.leave === null) openFullscreen();
+        else closeFullscreen();
+    }});
+    //with the mouse the cursor stays in the text
+    expand.addEventListener("mousedown", (event) => event.preventDefault());
+    const done = uiButton(getString("done-button"), {kind: "", icon: "check", class: "full-note-done", onclick: () => finishEditing()});
     const text = uiEl("div", {
         class: "ui-note full-note-text", contenteditable: "true", role: "textbox", "aria-multiline": "true", dir: "auto",
         "aria-label": getString("note-text-label"), "data-placeholder": getString("notes-placeholder")
     });
     text.classList.toggle("ui-word-wrap-off", isSettingOn(settings_json, "disable-word-wrap", false));
     const bar = uiEl("div", {class: "nf-format", role: "toolbar", "aria-label": getString("formatting-label")});
+    const attachments = uiEl("div", {class: "full-note-attachments"});
     const element = uiEl("article", {class: "nf-note-card full-note editing", "data-key": item.key, "aria-label": getNoteTitleAndText(note).title},
-        uiEl("div", {class: "full-note-head"}, title, saved, done), text, bar,
-        uiEl("div", {class: "full-note-foot"}, createTagsRow(item)));
+        uiEl("div", {class: "full-note-head"}, title, saved, expand, done), text, bar, attachments);
     if (item.url !== "**global") element.append(uiEl("div", {class: "full-note-foot"}, createPlace(item), uiEl("button", {
         type: "button", class: "link-button", text: getString("change-address-button"), onclick: () => changeAddress(item)
     })));
+    element.append(uiEl("div", {class: "full-note-foot"}, createTagsRow(item, true), uiEl("time", {text: note["last-update"] ? datetimeToDisplay(note["last-update"]) : ""})));
     setCardColour(element, note);
-    editing = {key: item.key, item: item, store: store, element: element, title: title, text: text, saved: saved, html: note["notes"] || ""};
+    editing = {
+        key: item.key, item: item, store: store, element: element, title: title, text: text, saved: saved, expand: expand, attachments: attachments,
+        html: note["notes"] || "", //the last text which has been saved or read
+        shown: null, //the title and the text on the page, when they were saved or read
+        canBeEmpty: noteHtmlToText(note["notes"]).trim() === "",
+        changed: false, leave: null, fromCard: !fullscreen
+    };
     editing.editor = createNoteEditor(text, {
         bar: bar, wide: true, settings: () => settings_json, onchange: () => saveEditing(), telemetry: sendTelemetry,
         onspellcheck: (on) => {
@@ -803,7 +908,9 @@ async function startEditing(item) {
         }
     });
     editing.editor.setContent(note["notes"] || "");
+    editing.shown = getEditingShown();
     editing.editor.renderBar();
+    renderEditingAttachments();
     title.addEventListener("input", () => saveEditing());
     title.addEventListener("keydown", (event) => {
         if (event.key === "Enter" && !event.isComposing) {
@@ -815,9 +922,90 @@ async function startEditing(item) {
         if (event.key === "Escape" && !event.defaultPrevented) finishEditing();
     });
     card.replaceWith(element);
-    editing.editor.focusEnd();
+    if (fullscreen) {
+        openFullscreen();
+        //a long note is read from its beginning
+        editing.editor.setCaret([0, 0]);
+        text.scrollTop = 0;
+        element.scrollTop = 0;
+    } else editing.editor.focusEnd();
     sendTelemetry("start-edit-notes", "all-notes.js", item.url);
 }
+
+function getEditingShown() {
+    return editing.title.value + "\n" + editing.text.innerHTML;
+}
+
+function renderEditingAttachments() {
+    const attachments = getNoteAttachments(editing.item.note);
+    const row = editing.attachments;
+    const signature = JSON.stringify(attachments.map((attachment) => attachment.id));
+    if (row.dataset.signature === signature) return;
+    row.dataset.signature = signature;
+    row.hidden = attachments.length === 0;
+    row.replaceChildren(...createAttachmentThumbs(attachments, (all, index) => openCardAttachment(editing.item, all, index)));
+}
+
+/* ---------- Full screen ---------- */
+
+function setExpandButton(icon, label) {
+    editing.expand.replaceChildren(uiIcon(icon, 17));
+    editing.expand.title = getString(label);
+    editing.expand.setAttribute("aria-label", editing.expand.title);
+}
+
+/**
+ * The note which is being changed becomes as large as the window. It's the same element of the
+ * list: text, cursor and undo go on from where they were.
+ */
+function openFullscreen() {
+    editing.leave = uiFullscreen(editing.element, closeFullscreen);
+    setExpandButton("close", "fullscreen-close-button");
+    if (editing.fromCard) {
+        if (!editing.element.contains(document.activeElement)) editing.editor.focusEnd();
+        showCaret();
+    }
+    sendTelemetry("open-fullscreen-notes", "all-notes.js", editing.item.url);
+}
+
+/**
+ * A note opened from the list goes back to the list, one which was already being changed there goes on
+ */
+function closeFullscreen() {
+    if (editing === null || editing.leave === null) return;
+    if (!editing.fromCard) {
+        finishEditing(true);
+        return;
+    }
+    leaveFullscreen();
+    saveEditing();
+}
+
+function leaveFullscreen() {
+    if (editing === null || editing.leave === null) return;
+    const {leave} = editing;
+    const scroll = window.scrollY;
+    editing.leave = null;
+    leave();
+    setExpandButton("expand", "fullscreen-button");
+    window.scrollTo(window.scrollX, scroll);
+}
+
+/**
+ * The line of the cursor in the part of the text which is seen
+ */
+function showCaret() {
+    const selection = window.getSelection();
+    if (selection.rangeCount === 0) return;
+    const range = selection.getRangeAt(0);
+    const rect = range.getClientRects()[0] || (range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement).getBoundingClientRect();
+    const {text, element} = editing;
+    const box = text.scrollHeight > text.clientHeight ? text : element;
+    const area = box.getBoundingClientRect();
+    if (rect.top < area.top || rect.bottom > area.bottom) box.scrollTop += rect.top - area.top - area.height / 2;
+}
+
+/* ---------- Save ---------- */
 
 let waitingEdit = null;
 
@@ -826,12 +1014,20 @@ function isEditedTextEmpty(text) {
 }
 
 /**
- * A note without a text can't exist: while it's empty nothing is saved, see finishEditing()
+ * A note without a text can't exist: while it's empty nothing is saved, see finishEditing(). Only the
+ * notes which were already like this, for example with only a title or a screenshot, stay.
  */
 function saveEditing() {
-    if (editing === null || isEditedTextEmpty(editing.text)) return saveQueue;
-    const {item, store, saved} = editing;
-    const values = {html: editing.text.innerHTML, title: editing.title.value};
+    if (editing === null) return saveQueue;
+    const empty = isEditedTextEmpty(editing.text);
+    if (empty && !editing.canBeEmpty) return saveQueue;
+    //what hasn't been touched isn't written again: it could be written in another way, or be older
+    const shown = getEditingShown();
+    if (shown === editing.shown) return saveQueue;
+    editing.shown = shown;
+    editing.changed = true;
+    const {item, store, saved, element} = editing;
+    const values = {html: empty ? "" : editing.text.innerHTML, title: editing.title.value};
     editing.html = values.html;
     if (waitingEdit !== null && waitingEdit.key === item.key) {
         Object.assign(waitingEdit.values, values);
@@ -850,6 +1046,7 @@ function saveEditing() {
         note["last-update"] = getChangeDate(websites[item.url]);
         await writeNoteStores({[store]: websites});
         saved.textContent = getString("saved-now-text");
+        element.querySelector("time").textContent = datetimeToDisplay(note["last-update"]);
     });
 }
 
@@ -859,6 +1056,7 @@ function saveEditing() {
 function updateEditing() {
     const fresh = items.find((item) => item.key === editing.key);
     if (fresh === undefined) {
+        leaveFullscreen();
         const taken = editing;
         editing = null;
         taken.element.remove();
@@ -867,28 +1065,60 @@ function updateEditing() {
     }
     Object.assign(editing.item, fresh, {search: undefined});
     const html = fresh.note["notes"] || "";
-    if (waitingEdit === null && html !== editing.html && !isEditedTextEmpty(editing.text)) {
+    if (waitingEdit === null && html !== editing.html && (editing.html === "" || !isEditedTextEmpty(editing.text))) {
         const caret = document.activeElement === editing.text ? editing.editor.getCaret() : null;
         editing.editor.setContent(html);
         editing.html = html;
+        editing.shown = getEditingShown();
         if (caret !== null) editing.editor.setCaret(caret);
     }
-    if (document.activeElement !== editing.title) editing.title.value = fresh.note["title"] || "";
+    if (document.activeElement !== editing.title && waitingEdit === null && editing.title.value !== (fresh.note["title"] || "")) {
+        const same = getEditingShown() === editing.shown;
+        editing.title.value = fresh.note["title"] || "";
+        if (same) editing.shown = getEditingShown();
+    }
     editing.element.querySelector(".full-note-tags").update();
+    editing.element.querySelector("time").textContent = fresh.note["last-update"] ? datetimeToDisplay(fresh.note["last-update"]) : "";
+    renderEditingAttachments();
     setCardColour(editing.element, fresh.note);
 }
 
-async function finishEditing() {
+let finishedCard = null; //{key, show} the note which was being changed, as soon as it's in the list again
+
+function showFinishedCard() {
+    const card = finishedCard === null ? null : getCard(finishedCard.key);
+    if (card === null) return;
+    const {show} = finishedCard;
+    finishedCard = null;
+    show(card);
+}
+
+/**
+ * @param focus {boolean} - true to put the focus on the button of the note which opens it as large as the window
+ */
+async function finishEditing(focus = false) {
     if (editing === null) return;
-    const {item, text, element} = editing;
-    const empty = isEditedTextEmpty(text);
+    leaveFullscreen();
+    const {item, text, element, canBeEmpty} = editing;
+    const empty = isEditedTextEmpty(text) && !canBeEmpty;
     if (!empty) saveEditing();
+    const same = !editing.changed && !refreshWhenDone;
     editing = null;
     refreshWhenDone = false;
     await saveQueue;
     sendTelemetry("finish-edit-notes", "all-notes.js", item.url);
     if (empty) {
         await removeItems([item], false);
+        return;
+    }
+    const showFocus = (card) => {
+        if (focus) card.querySelector(".full-note-expand").focus({preventScroll: true});
+    };
+    if (same) {
+        const card = createCard(item, getWords());
+        element.replaceWith(card);
+        renderSelection();
+        showFocus(card);
         return;
     }
     await load();
@@ -901,9 +1131,11 @@ async function finishEditing() {
     element.replaceWith(card);
     //the note can go to another place of the list (date, folder, filters) without moving the page
     const top = card.getBoundingClientRect().top;
+    finishedCard = {key: item.key, show: (moved) => {
+        if (top > 0) window.scrollBy(0, moved.getBoundingClientRect().top - top);
+        showFocus(moved);
+    }};
     render();
-    const moved = getCard(item.key);
-    if (moved !== null && top > 0) window.scrollBy(0, moved.getBoundingClientRect().top - top);
 }
 
 /**
@@ -936,6 +1168,7 @@ async function changeAddress(item) {
         await forgetDeletedNotes([{url: target.url, id: note["note-id"]}]);
         await writeNoteStores({[store]: websites});
     });
+    leaveFullscreen();
     editing = null;
     itemToFind = {url: target.url, id: item.id};
     refresh();
@@ -1061,7 +1294,10 @@ async function deleteItems(list, site = null) {
 async function removeItems(list, move) {
     const store = getStoreName();
     const removed = await takeNotesAway(store, list, move);
-    if (editing !== null && list.some((item) => item.key === editing.key)) editing = null;
+    if (editing !== null && list.some((item) => item.key === editing.key)) {
+        leaveFullscreen();
+        editing = null;
+    }
     list.forEach((item) => selectedKeys.delete(item.key));
     await refresh();
     if (removed.notes.length === 0) return;

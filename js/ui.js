@@ -201,6 +201,63 @@ document.addEventListener("keydown", (event) => {
 }, true);
 
 /**
+ * An element of the page as large as the window. It stays where it is in the document, so the text
+ * which is being written, its cursor and its history don't change; the rest of the page can't be reached.
+ *
+ * @param close {function()} - called by Esc, when nothing else is open above
+ * @returns {function()} to go back to the page as it was
+ */
+function uiFullscreen(element, close) {
+    uiClosePopover();
+    const others = [];
+    for (let node = element; node !== document.body; node = node.parentElement) {
+        Array.from(node.parentElement.children).forEach((other) => {
+            if (other === node || other.inert || other.matches("script, .ui-layer, .ui-toast, .ui-announcement")) return;
+            other.inert = true;
+            others.push(other);
+        });
+    }
+    //its place in the page stays as high as it was
+    const room = uiEl("div", {"aria-hidden": "true"});
+    room.style.height = element.offsetHeight + "px";
+    element.before(room);
+    const role = element.getAttribute("role");
+    element.classList.add("ui-fullscreen");
+    element.setAttribute("role", "dialog");
+    element.setAttribute("aria-modal", "true");
+    const dialog = {element: element, closable: true, close: close};
+    uiOpenDialogs.push(dialog);
+    document.documentElement.classList.add("ui-has-dialog");
+    return () => {
+        const index = uiOpenDialogs.indexOf(dialog);
+        if (index === -1) return;
+        uiClosePopover();
+        uiOpenDialogs.splice(index, 1);
+        if (uiOpenDialogs.length === 0) document.documentElement.classList.remove("ui-has-dialog");
+        others.forEach((other) => other.inert = false);
+        element.classList.remove("ui-fullscreen");
+        element.removeAttribute("aria-modal");
+        if (role === null) element.removeAttribute("role");
+        else element.setAttribute("role", role);
+        room.remove();
+    };
+}
+
+/**
+ * Something which has changed on the page, for who doesn't see it
+ */
+function uiAnnounce(text) {
+    let region = document.querySelector(".ui-announcement");
+    if (region === null) {
+        region = uiEl("div", {class: "ui-hidden-text ui-announcement", role: "status"});
+        document.body.append(region);
+    }
+    //the same words again are a new message
+    region.textContent = "";
+    setTimeout(() => region.textContent = text, 50);
+}
+
+/**
  * The only shape of dialog of the add-on.
  *
  * @param options.title {string}
@@ -445,12 +502,13 @@ function uiCheckbox(label, checked = false, onchange = null) {
  * @param options.kind {string} - "info", "success", "warning" or "danger"
  * @param options.action {{label: string, onclick: function}}
  */
-function uiNotice({kind = "info", title = "", text = "", action = null, icon = null}) {
+function uiNotice({kind = "info", title = "", text = "", action = null, icon = null, onclose = null}) {
     const icons = {info: "cloud", success: "check", warning: "warning", danger: "warning"};
     return uiEl("div", {class: "nf-notice" + (kind === "info" ? "" : " nf-notice--" + kind), role: kind === "danger" ? "alert" : "status"},
         uiIcon(icon || icons[kind], 20),
         uiEl("div", {}, title ? uiEl("strong", {text: title}) : null, text ? uiRichText(text) : null),
-        action ? uiButton(action.label, {onclick: action.onclick}) : null);
+        action ? uiButton(action.label, {onclick: action.onclick}) : null,
+        onclose ? uiIconButton("close", getString("close-button", "Close"), {size: 16, onclick: onclose}) : null);
 }
 
 let uiToastTimer = null;

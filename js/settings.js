@@ -135,8 +135,7 @@ function getGeneralGroups() {
                 });
             }}),
             createToggleRow({name: "allow-resize-popup", title: "resize-popup-title", text: "resize-popup-text"}),
-            createToggleRow({name: "expand-all-websites", title: "open-sites-title", text: "open-sites-text"}),
-            createToggleRow({name: "show-fullscreen-button-in-all-notes", title: "fullscreen-button-title"})
+            createToggleRow({name: "expand-all-websites", title: "open-sites-title", text: "open-sites-text"})
         ]}
     ];
 }

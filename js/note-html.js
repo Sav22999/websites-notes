@@ -391,6 +391,39 @@ function getNoteFormat(root) {
     return format;
 }
 
+const NOTE_BLOCKS = /^(H[1-6]|LI|UL|OL|P|DIV|BLOCKQUOTE|PRE|TABLE)$/;
+const NOTE_INLINE_FORMATS = "b, strong, i, em, u, s, strike, del, mark, code, small, big, sub, sup, span, font";
+
+/**
+ * Take the formats away from the line of the cursor, and the link if the cursor is in one
+ * @returns {boolean} - true if there was something to take away
+ */
+function clearNoteLineFormat(root, range) {
+    const isBlock = (node) => node.nodeType === Node.ELEMENT_NODE && NOTE_BLOCKS.test(node.tagName);
+    const link = getNoteTextElement(range.startContainer, root, (element) => element.tagName === "A");
+    const heading = getNoteTextElement(range.startContainer, root, (element) => /^H[1-6]$/.test(element.tagName));
+    let container = range.startContainer;
+    while (container !== root && !isBlock(container)) container = container.parentNode;
+    let node = range.startContainer === container ? container.childNodes[Math.min(range.startOffset, container.childNodes.length - 1)] : range.startContainer;
+    if (node === undefined) return false;
+    while (node.parentNode !== container) node = node.parentNode;
+    //the line goes from a <br> or a block to the next one
+    const isEnd = (other) => other === null || other.nodeName === "BR" || isBlock(other);
+    const line = isEnd(node) ? [] : [node];
+    for (let other = node.previousSibling; !isEnd(other); other = other.previousSibling) line.unshift(other);
+    if (line.length > 0) for (let other = node.nextSibling; !isEnd(other); other = other.nextSibling) line.push(other);
+    const formats = line.filter((part) => part.nodeType === Node.ELEMENT_NODE)
+        .flatMap((part) => [part, ...part.querySelectorAll("*")]).filter((part) => part === link || part.matches(NOTE_INLINE_FORMATS));
+    formats.forEach((part) => part.replaceWith(...part.childNodes));
+    if (heading !== null) {
+        const plain = root.ownerDocument.createElement("div");
+        plain.append(...heading.childNodes);
+        heading.replaceWith(plain);
+    }
+    root.normalize();
+    return formats.length > 0 || heading !== null;
+}
+
 /**
  * Heading of the line with the cursor: the same one again takes it away
  */

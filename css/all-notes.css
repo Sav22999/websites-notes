@@ -19,6 +19,69 @@
     width: 14px;
 }
 
+/* The terms of the search are in the field, which can have more rows */
+.nf #all-notes-search {
+    align-items: flex-start;
+}
+
+.nf #all-notes-search label {
+    height: auto;
+    min-height: var(--control);
+    cursor: text;
+}
+
+.nf #all-notes-search label > svg {
+    flex: none;
+}
+
+.nf .search-terms {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    max-height: 118px;
+    overflow-y: auto;
+}
+
+.nf .search-terms:has(.search-term) {
+    padding-block: 6px;
+}
+
+.nf .search-terms input {
+    flex: 1 1 110px;
+    height: 32px;
+}
+
+.nf .search-term {
+    max-width: 100%;
+    padding-inline-end: 4px;
+}
+
+.nf .search-term > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nf .search-term > button {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+}
+
+.nf .search-term > button:hover {
+    background: var(--selected);
+}
+
 .nf #all-notes-search label .nf-icon-button {
     width: 30px;
     height: 30px;
@@ -109,13 +172,13 @@
 
 .nf #sections-list {
     position: sticky;
-    top: 116px;
+    top: var(--header-height, 116px);
     flex: none;
     display: flex;
     flex-direction: column;
     gap: 4px;
     width: 268px;
-    max-height: calc(100vh - 128px);
+    max-height: calc(100vh - var(--header-height, 116px) - 12px);
     overflow-y: auto;
 }
 
@@ -201,6 +264,10 @@
     padding: 4px 2px 0;
 }
 
+.notes-group-head {
+    cursor: pointer;
+}
+
 .nf .notes-group-head > button:first-child {
     width: 28px;
     height: 32px;
@@ -243,7 +310,12 @@
     gap: 8px;
     padding-inline-end: 12px;
     content-visibility: auto;
-    contain-intrinsic-size: auto 180px;
+    /* only the height: with the width too, the cards out of view would stay wide in a window made narrower */
+    contain-intrinsic-height: auto 180px;
+}
+
+.nf #all-notes-list .nf-cards {
+    grid-template-columns: minmax(0, 1fr);
 }
 
 .nf .full-note.selected {
@@ -294,7 +366,22 @@
     white-space: normal;
 }
 
-.nf .full-note-text mark.search-result {
+.nf .note-label-open {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+}
+
+.nf .note-label-open:hover {
+    text-decoration: underline;
+}
+
+.nf mark.search-result {
     background: var(--sticky-yellow);
     color: #111111;
 }
@@ -404,6 +491,80 @@
     font-size: 13px;
     white-space: nowrap;
     color: var(--text-muted);
+}
+
+/* The note as large as the window: the text scrolls, everything else stays */
+.nf .full-note.editing.ui-fullscreen {
+    position: fixed;
+    inset: 10px;
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-block: 16px;
+    padding-inline-end: 20px;
+    border: 2px solid var(--primary);
+    box-shadow: 0 0 0 100vmax var(--backdrop);
+    scroll-padding-block: 72px;
+}
+
+.nf .full-note.editing.ui-fullscreen.nf-note-card--no-color {
+    padding-inline-start: 20px;
+}
+
+.ui-fullscreen > * {
+    flex: none;
+}
+
+.nf .ui-fullscreen .full-note-text {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.nf .ui-fullscreen .nf-format {
+    align-self: flex-start;
+}
+
+.nf .ui-fullscreen .full-note-attachments {
+    max-height: 120px;
+    overflow-y: auto;
+}
+
+.nf .ui-fullscreen .full-note-done {
+    display: none;
+}
+
+/* A low window: everything scrolls, but not the title and the formats */
+@media (max-height: 560px) {
+    .nf .full-note.editing.ui-fullscreen {
+        overflow-y: auto;
+        padding-block: 0;
+    }
+
+    .nf .ui-fullscreen .full-note-text {
+        flex: 1 0 auto;
+        overflow-y: visible;
+    }
+
+    .nf .ui-fullscreen .full-note-head {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        padding-block: 10px 4px;
+        background: var(--background);
+    }
+
+    .nf .ui-fullscreen .nf-format {
+        position: sticky;
+        bottom: 8px;
+        z-index: 1;
+    }
+
+    .ui-fullscreen > :last-child {
+        padding-bottom: 14px;
+    }
 }
 
 .nf #all-notes-list > .nf-empty {

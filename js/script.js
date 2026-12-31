@@ -436,7 +436,8 @@ function updateEditorState() {
     const notes = getAllNotesForUrl(currentUrl[selected_tab]);
     byId("notes").classList.toggle("empty", empty);
     byId("title-notes").hidden = empty || !isSettingOn(settings_json, "show-title-textbox", false);
-    byId("format-buttons").hidden = empty || !isSettingOn(settings_json, "html-text-formatting", true);
+    //who has just deleted all the text can take it back
+    byId("format-buttons").hidden = (empty && !editor.canUndo()) || !isSettingOn(settings_json, "html-text-formatting", true);
 
     showNotePlace(empty);
     renderNoteToolbar(notes);
