@@ -15,6 +15,8 @@ describe("cleanNoteHtml", () => {
 
   it("removes what could run code", () => {
     expect(cleanNoteHtml('<img src="x" onerror="alert(1)">')).toBe('<img src="x">');
+    expect(cleanNoteHtml('<img/onerror="alert(1)" src=x>')).toBe('<img src="x">');
+    expect(cleanNoteHtml('<img src="x"onerror="alert(1)">')).toBe('<img src="x">');
     expect(cleanNoteHtml("<script>alert(1)</script><svg onload=alert(1)></svg>a")).toBe("a");
     expect(cleanNoteHtml('<a href="java\nscript:alert(1)">a</a>')).toBe("<a>a</a>");
     expect(cleanNoteHtml('<a href="data:text/html,x">a</a>')).toBe("<a>a</a>");
