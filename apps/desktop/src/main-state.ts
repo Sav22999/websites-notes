@@ -1,5 +1,5 @@
 /** What the main window shows: section, filters, open note, dialogs. */
-import { countFilters, filterNotes, getNoteFolder, groupBySite, type NoteFilters, type NoteItem, type NoteRef } from "@notefox/core";
+import { countFilters, filterNotes, getNoteFolder, groupBySite, joinSearch, type NoteFilters, type NoteItem, type NoteRef, type SearchTerm } from "@notefox/core";
 import type { Section } from "@notefox/ui";
 import { computed, inject, nextTick, reactive, ref, shallowRef, watch, type InjectionKey } from "vue";
 import type { App } from "./app";
@@ -40,7 +40,7 @@ export function createMainState({ state, notes, engine }: App & { engine: Servic
   const site = ref<string | null>(null);
   const archive = ref(false);
   const settingsPage = ref<SettingsPage>("general");
-  const filters = reactive({ ...NO_FILTERS, terms: [] as string[], kinds: [] as NoteItem["kind"][], colours: [] as string[], tags: [] as string[], folder: null as string | null });
+  const filters = reactive({ ...NO_FILTERS, query: "" as string, terms: [] as SearchTerm[], kinds: [] as NoteItem["kind"][], colours: [] as string[], tags: [] as string[], folder: null as string | null });
   const filterOpen = ref(false);
   const session = shallowRef<NoteSession | null>(null);
   const selected = ref<Set<string>>(new Set());
@@ -68,7 +68,7 @@ export function createMainState({ state, notes, engine }: App & { engine: Servic
   }));
   const list = computed(() => filterNotes(all.value, listFilters.value));
   /** What is looked for: the terms and the text which is being written */
-  const searches = computed(() => [...filters.terms, filters.query.trim()].filter(Boolean));
+  const searches = computed(() => joinSearch(filters.terms, filters.query));
   const filterCount = computed(() => countFilters({ ...filters, kinds: filters.kinds.length > 1 ? filters.kinds : [] }));
   const selectedItems = computed(() => all.value.filter((item) => selected.value.has(item.key)));
   const currentKey = computed(() => {
@@ -100,7 +100,8 @@ export function createMainState({ state, notes, engine }: App & { engine: Servic
 
   /** A draft: it becomes a note with the first letter. In a folder it already belongs to it */
   async function newNote(place: Place = { url: GLOBAL_KEY, kind: "global" }) {
-    if (section.value === "settings" || archive.value) goTo("notes");
+    // Only these two have a place for the open note
+    if ((section.value !== "notes" && section.value !== "folders") || archive.value) goTo("notes");
     const inside = section.value === "folders" ? folder.value : null;
     await setSession(NoteSession.draft(notes, place, inside ? { "tag-folder": inside } : {}));
     showsNote.value = true;

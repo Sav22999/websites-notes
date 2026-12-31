@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** A note to read and write: in the main window and in its own one */
-import { getNoteScreenshots, getNoteTags, getNoteText, type Screenshot } from "@notefox/core";
+import { getNoteScreenshots, getNoteTags, getNoteText, type Screenshot, type SearchTerm } from "@notefox/core";
 import {
   NfButton, NfFormatBar, NfIcon, NfIconButton, NfLinkDialog, NfMenu, NfNoteColor, NfNoteText, NfNotice, NfPopover, NfTag, noteColorName, toNoteColor, uiText,
   type NoteEditor,
@@ -37,7 +37,7 @@ const props = defineProps<{
   /** Its own window: the title and the actions are in the bar at the top */
   alone?: boolean;
   /** What is looked for in the list: marked in the text */
-  query?: string[];
+  query?: SearchTerm[];
 }>();
 const emit = defineEmits<{ search: [tag: string]; deleted: []; open: [note: { url: string; id: string }] }>();
 const app = useApp();

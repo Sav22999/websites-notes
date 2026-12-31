@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { NoteItem, NoteOrder } from "@notefox/core";
-import { NfButton, NfEmptyState, NfIcon, NfMenu, NfNoteCard, NfPopover, NfScopeSwitch, NfSearchBar, uiText, type MenuItem } from "@notefox/ui";
+import { findPagePhrase, hasSavedPages, type NoteItem, type NoteOrder } from "@notefox/core";
+import { NfButton, NfEmptyState, NfIcon, NfMenu, NfNoteCard, NfPopover, NfScopeSwitch, NfSearchBar, NfSearchSummary, uiText, type MenuItem } from "@notefox/ui";
 import { computed, nextTick, ref, watch } from "vue";
 import { useEngine } from "../app";
 import { SHORTCUTS, showShortcut } from "../commands";
@@ -27,7 +27,7 @@ function onScroll() {
   const { scrollTop, scrollHeight, clientHeight } = scroller.value!;
   if (scrollHeight - scrollTop - clientHeight < 800 && limit.value < list.value.length) limit.value += STEP;
 }
-watch(() => [section.value, folder.value, archive.value, searches.value.join("\n"), filters.kinds.length, filters.tags.length, filters.colours.length, filters.folder, state.settings.order], () => {
+watch(() => [section.value, folder.value, archive.value, JSON.stringify(searches.value), filters.kinds.length, filters.tags.length, filters.colours.length, filters.folder, state.settings.order], () => {
   limit.value = STEP;
   scroller.value?.scrollTo(0, 0);
 });
@@ -128,7 +128,8 @@ function runFolder(id: string) {
   <section class="app-list" :class="!narrow && 'nf-panel'" :aria-label="t('list.label')">
     <div class="app-list__top" data-tauri-drag-region>
       <NfSearchBar
-        ref="search" v-model="filters.query" v-model:terms="filters.terms" :found="list.length" filterable :filters="filterCount" :filter-open="filterOpen" :shortcut="showShortcut(SHORTCUTS.find, platform.os)" @filter="filterOpen = !filterOpen"
+        ref="search" v-model="filters.query" v-model:terms="filters.terms" :found="list.length" :pages="hasSavedPages(all)" filterable :filters="filterCount" :filter-open="filterOpen"
+        :shortcut="showShortcut(SHORTCUTS.find, platform.os)" @filter="filterOpen = !filterOpen"
       />
     </div>
     <div v-if="section === 'folders'" class="app-list__folder">
@@ -146,9 +147,7 @@ function runFolder(id: string) {
     <FilterPanel v-if="filterOpen" />
 
     <div class="app-list__info">
-      <!-- The terms are already written in the field -->
-      <template v-if="filters.terms.length"><strong>{{ t("list.count", { count: list.length }) }}</strong></template>
-      <template v-else-if="filters.query.trim()"><strong>{{ t("list.results", { query: filters.query.trim() }) }}</strong> · {{ t("list.count", { count: list.length }) }}</template>
+      <NfSearchSummary v-if="searches.length" :count="list.length" :terms="filters.terms" :query="filters.query" />
       <template v-else-if="archive"><strong>{{ t("list.archive", { count: archivedCount }) }}</strong> · <button type="button" class="nf-link" @click="main.goTo('notes')">{{ t("list.back") }}</button></template>
       <template v-else>
         <strong>{{ t("list.count", { count: list.length }) }}</strong>
@@ -163,7 +162,7 @@ function runFolder(id: string) {
 
     <div ref="scroller" class="app-list__scroll" @scroll.passive="onScroll" @keydown="onKey">
       <NfNoteCard
-        v-for="(item, index) in shown" :key="item.key" v-bind="cardProps(item)" :current="isCurrent(item)" :query="searches" @click="press($event, item, index)"
+        v-for="(item, index) in shown" :key="item.key" v-bind="cardProps(item)" :current="isCurrent(item)" :query="searches" :page="findPagePhrase(item, searches)" @click="press($event, item, index)"
         @dblclick="notes.openNoteWindow(item)" @contextmenu.prevent="openMenu($event, item)"
       />
       <NfEmptyState v-if="list.length === 0 && isFiltered" icon="search" :title="t('empty.search')">
@@ -172,7 +171,8 @@ function runFolder(id: string) {
       <NfEmptyState v-else-if="list.length === 0 && archive" icon="archive" :title="t('empty.archive')">{{ t("empty.archiveText") }}</NfEmptyState>
       <NfEmptyState v-else-if="list.length === 0 && section === 'folders'" icon="folder" :title="t('empty.folder', { name: folder ?? '' })">{{ t("empty.folderText") }}</NfEmptyState>
       <NfEmptyState v-else-if="all.length === 0 || list.length === 0" icon="all-notes" :title="t('empty.notes')">
-        {{ t("empty.notesText") }}<template #actions><NfButton icon="plus" @click="main.newNote()">{{ uiText("nav.new") }}</NfButton></template>
+        <!-- Next to the list there is already a place with the same button -->
+        {{ t("empty.notesText") }}<template v-if="narrow || all.length" #actions><NfButton icon="plus" @click="main.newNote()">{{ uiText("nav.new") }}</NfButton></template>
       </NfEmptyState>
     </div>
     <ContextMenu v-if="menu" :key="`${menu.x}-${menu.y}`" :x="menu.x" :y="menu.y" :items="menuItems" :label="t('note.actions')" @select="runMenu" @close="nextTick(() => { menu = null; })" />

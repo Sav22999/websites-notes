@@ -161,6 +161,13 @@ const back = () => { showsNote.value = false; };
       <main v-if="showsPane" class="app-main__pane">
         <SettingsPage v-if="section === 'settings'" />
         <SitePage v-else-if="section === 'sites' && site !== null" :key="site" :site="site" />
+        <NfEmptyState v-else-if="main.all.value.length === 0 && !(usesNotes && session)" icon="edit" :title="t('empty.first')">
+          {{ t("empty.firstText") }}
+          <template #actions>
+            <NfButton icon="plus" @click="main.newNote()">{{ uiText("nav.new") }}</NfButton>
+            <NfButton variant="secondary" icon="import" @click="dialog = { kind: 'import' }">{{ t("command.import") }}</NfButton>
+          </template>
+        </NfEmptyState>
         <template v-else-if="usesNotes">
           <NfEmptyState v-if="selected.size > 1" icon="all-notes" :title="t('list.selected', { count: selected.size })">
             {{ t("list.selectedText") }}

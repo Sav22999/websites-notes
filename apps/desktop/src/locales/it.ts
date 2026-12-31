@@ -14,7 +14,7 @@ const it = {
   // Lists
   "list.count": "{count} nota|{count} note", "list.archive": "Archivio ({count})", "list.back": "Tutte le note", "list.archiveTitle": "Archivio",
   "list.order.newest": "Ultimo aggiornamento", "list.order.oldest": "Meno recenti", "list.order.title": "Titolo: A-Z", "list.order": "Ordina per",
-  "list.results": "Risultati per: {query}", "list.clearFilters": "Togli i filtri", "list.selected": "{count} nota selezionata|{count} note selezionate",
+  "list.clearFilters": "Togli i filtri", "list.selected": "{count} nota selezionata|{count} note selezionate",
   "list.selectedText": "Puoi archiviarle, eliminarle o esportarle insieme.", "list.unselect": "Annulla la selezione", "list.exportSelected": "Esporta",
   "filter.kind": "Tipo", "filter.color": "Colore", "filter.folder": "Cartella", "filter.tags": "Etichette", "filter.screenshots": "Solo note con screenshot",
   "filter.moreColors": "Altri…", "filter.moreTags": "Altre…", "filter.noFolder": "Senza cartella",
@@ -23,6 +23,7 @@ const it = {
   "empty.archive": "L’archivio è vuoto", "empty.archiveText": "Le note archiviate restano qui, senza comparire tra le altre.",
   "empty.folder": "Nessuna nota in «{name}»", "empty.folderText": "Apri una nota e scegli questa cartella per metterla qui.",
   "empty.folders": "Ancora nessuna cartella", "empty.foldersText": "Le cartelle tengono insieme le note di un argomento, anche se sono su siti diversi.",
+  "empty.first": "Scrivi la prima nota", "empty.firstText": "Se hai già delle note in un file esportato da Notefox, puoi importarle.",
   "empty.choose": "Scegli una nota", "empty.chooseText": "Oppure scrivine una nuova.", "empty.sites": "Ancora nessun sito", "empty.sitesText": "Qui trovi i siti su cui hai scritto una nota.",
 
   // Sites and folders

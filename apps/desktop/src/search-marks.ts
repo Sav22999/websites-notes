@@ -1,7 +1,7 @@
-import { findSearchWords } from "@notefox/core";
+import { findSearchWords, type SearchTerm } from "@notefox/core";
 
 /** Shows the searched words in the text of a note without touching it: the marks are only drawn */
-export function markSearch(root: Element | null | undefined, searches: readonly string[]): void {
+export function markSearch(root: Element | null | undefined, searches: readonly SearchTerm[]): void {
   if (!("highlights" in CSS)) return;
   CSS.highlights.delete("app-search");
   if (!root || searches.length === 0) return;
