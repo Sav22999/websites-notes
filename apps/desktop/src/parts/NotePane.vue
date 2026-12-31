@@ -5,7 +5,7 @@ import {
   NfButton, NfFormatBar, NfIcon, NfIconButton, NfLinkDialog, NfMenu, NfNoteColor, NfNoteText, NfNotice, NfPopover, NfTag, noteColorName, toNoteColor, uiText,
   type NoteEditor,
 } from "@notefox/ui";
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { useApp } from "../app";
 import { showShortcut, SHORTCUTS, type CommandId } from "../commands";
 import { undoOrRedo } from "../composables";
@@ -181,7 +181,10 @@ watch(() => props.session, (_, before) => {
   coverOpen.value = false;
   scroller.value?.scrollTo(0, 0);
 });
-const unmark = watch(() => [props.query, props.session.id, note.value.notes], () => markSearch(scroller.value?.querySelector(".nf-note__text"), props.query ?? []), { flush: "post", immediate: true });
+const mark = () => markSearch(scroller.value?.querySelector(".nf-note__text"), props.query ?? []);
+// In a narrow window the pane is born with the note: its text is there only once it is mounted
+onMounted(mark);
+const unmark = watch(() => [props.query, props.session.id, note.value.notes], mark, { flush: "post" });
 onBeforeUnmount(() => {
   unmark();
   markSearch(null, []);
