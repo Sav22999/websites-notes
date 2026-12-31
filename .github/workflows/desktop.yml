@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: mac, os: macos-latest, args: --target universal-apple-darwin, folder: universal-apple-darwin/release }
+          - { name: mac, os: macos-latest, args: --target universal-apple-darwin --bundles app, folder: universal-apple-darwin/release }
           - { name: windows, os: windows-latest, args: "", folder: release }
           # The oldest system still supported, so that the packages also start on the newer ones
           - { name: linux, os: ubuntu-22.04, args: "", folder: release }
@@ -45,6 +45,10 @@ jobs:
       - name: Installers
         working-directory: apps/desktop
         run: npx tauri build ${{ matrix.args }}
+      - name: Disk image for the Mac
+        if: matrix.name == 'mac'
+        working-directory: apps/desktop
+        run: scripts/mac-dmg.sh
       - uses: actions/upload-artifact@v4
         with:
           name: notefox-${{ matrix.name }}

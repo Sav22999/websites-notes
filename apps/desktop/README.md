@@ -36,7 +36,7 @@ Keep `CARGO_TARGET_DIR` outside a folder synchronised with iCloud or similar: it
 
 ```bash
 npx tauri build                                      # what the system in use can make
-npx tauri build --target universal-apple-darwin      # Mac: Apple silicon and Intel together
+npm run package:mac                                  # Mac: Apple silicon and Intel together, .app and .dmg
 ```
 
 | System | Files | Tried |
