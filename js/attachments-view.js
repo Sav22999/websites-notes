@@ -31,7 +31,7 @@ function createAttachmentThumbs(attachments, onopen) {
         const thumb = uiEl("button", {
             type: "button", class: "attachment-thumb", "aria-label": getString("open-screenshot-label").replace("{{index}}", index + 1),
             title: getAttachmentKindLabel(attachment), "data-attachment-id": attachment.id, onclick: () => onopen(all, index)
-        }, img);
+        }, img, attachment.anchor ? uiEl("span", {class: "attachment-thumb-linked"}, uiIcon("link", 10)) : null);
         getAttachmentPicture(attachment.id).then((data) => {
             if (data !== null) {
                 img.src = data;

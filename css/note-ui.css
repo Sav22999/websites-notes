@@ -131,6 +131,25 @@
     border-color: var(--warning);
 }
 
+/* linked to an element of the page */
+.attachment-thumb-linked {
+    position: absolute;
+    inset-inline-end: 2px;
+    bottom: 2px;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--on-primary);
+}
+
+.attachment-thumb-element-missing .attachment-thumb-linked {
+    background: var(--warning);
+    color: var(--background);
+}
+
 .nf .screenshot-viewer {
     display: grid;
     gap: 10px;
