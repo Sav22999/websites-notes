@@ -26,6 +26,8 @@ answers_within() { local end=$((SECONDS + $1)); until answers; do is_on && [ $SE
 # try_on <version of Android>: 0 the app passed, 1 it did not, 2 the emulator stopped or never started, which says nothing about the app
 try_on() {
     local image="system-images;android-$1;google_apis;x86_64" folder="$PICTURES/android-$1" result=0 status=0
+    # The pictures of a trial which has stopped halfway are not of this one
+    rm -rf "$folder"
     mkdir -p "$folder"
     "$TOOLS/sdkmanager" --install emulator "$image" > /dev/null || return 2
     echo no | "$TOOLS/avdmanager" create avd --force --name test --package "$image" --device pixel_7 || return 2
@@ -57,11 +59,13 @@ try_on() {
     return 2
 }
 
-result=0
-try_on 36 || result=$?
-if [ $result = 2 ]; then
-    echo "::warning::The emulator with Android 16 stopped by itself: only one more try, with Android 15"
+# The emulator crashes at random on these machines, while it draws: only then the trial starts again, on another version.
+# An app which does not pass is never tried twice.
+result=2
+for version in 36 35 34 36; do
     result=0
-    try_on 35 || result=$?
-fi
+    try_on "$version" || result=$?
+    [ $result = 2 ] || break
+    echo "::warning::The emulator with API $version stopped by itself: this says nothing about the app"
+done
 exit $result
