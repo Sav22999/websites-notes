@@ -10,7 +10,7 @@ import { formatSnapshotDate } from "./dates";
 import { DELETED_NOTES_KEY, applyDeletedNotes, ensureNoteIds, getDeletedNoteKey, getNoteFingerprint, hashNoteText, mergeDeletedNotes } from "./identity";
 import { compareSyncNotes, getSyncNotes, mergeSnapshots } from "./merge";
 import { getEntryLastUpdate, migrateWebsites, syncDateToTime } from "./model";
-import { getNoteState, type SyncBase } from "./store";
+import { getContent, getNoteState, getText, type SyncBase } from "./store";
 import type { Note, Snapshot, WebsiteEntry, Websites } from "./types";
 import type { NoteVersion } from "./versions";
 
@@ -30,7 +30,6 @@ export interface MergeResult {
 
 const copyWebsites = (websites: Websites | null | undefined): Websites => migrateWebsites(JSON.parse(JSON.stringify(websites ?? {})));
 const getState = (note: Note) => getNoteState(note, false);
-const getContent = (state: string) => state.split(":")[0];
 const withoutDate = (note: Note) => getNoteFingerprint({ ...note, "last-update": "" });
 
 function isEmptySyncNote(note: Note): boolean {
@@ -175,8 +174,8 @@ function findLostNotes(local: Snapshot, server: Snapshot, base: SyncBase | null,
       const id = note["note-id"]!;
       const key = getDeletedNoteKey(url, id);
       const known = base?.[key];
-      // Only archived or taken back: its text is the known one
-      if ((known !== undefined && getContent(known) === getContent(getState(note))) || isEmptySyncNote(note)) continue;
+      // Archived, taken back or only with another colour: its text is the known one
+      if ((known !== undefined && getText(known) === getText(getState(note))) || isEmptySyncNote(note)) continue;
       const notes = STORES.flatMap((name) => getSyncNotes(result[name], url));
       const final = notes.find((item) => item["note-id"] === id);
       if (final ? withoutDate(final) === withoutDate(note) : notes.some((item) => item.notes === note.notes && item.title === note.title)) continue;

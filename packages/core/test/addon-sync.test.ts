@@ -45,7 +45,13 @@ function createAddOn(session: { loginId: string; token: string }, websites: any)
   });
   const { background } = JSON.parse(readFileSync(join(DIR, "manifest.json"), "utf8"));
   runInContext(background.scripts.map((file: string) => readFileSync(join(DIR, file), "utf8")).join("\n;\n"), context);
-  return { local: local.values, sync: () => runInContext("syncPull()", context) as Promise<unknown>, version: JSON.parse(readFileSync(join(DIR, "manifest.json"), "utf8")).version };
+  /** As its pages do: the note leaves its address, and its deletion is recorded */
+  const remove = async (url: string) => {
+    (context as any).removed = [{ url, notes: copy(local.values.websites[url]["all-notes"]) }];
+    await runInContext("recordDeletedNotes(removed)", context);
+    delete local.values.websites[url];
+  };
+  return { local: local.values, remove, sync: () => runInContext("syncPull()", context) as Promise<unknown>, version: JSON.parse(readFileSync(join(DIR, "manifest.json"), "utf8")).version };
 }
 
 const transport: Transport = async ({ url, method, headers, body }) => {
@@ -138,12 +144,52 @@ describe.skipIf(!isAvailable)("an app and the add-on on the same account", { tim
     expect(inAddOn("websites").map((note) => note.notes).sort()).toEqual(all);
 
     // Nothing left to exchange: the two do not keep on sending their own version. 5.1 may write once more, with its own "notefox" section
+    const expectSilence = async () => {
+      await addOn.sync();
+      await app.engine.sync();
+      const revision = addOn.local["sync-revision"];
+      for (let i = 0; i < 3; i++) {
+        await addOn.sync();
+        await app.engine.sync();
+      }
+      await addOn.sync();
+      expect(addOn.local["sync-revision"]).toBe(revision);
+    };
+    await expectSilence();
+
+    // The page has the date of this very second, or it is ahead: the new note is seen there at once
+    for (const [text, seconds] of [["same second", 0], ["page ahead", 30]] as const) {
+      entry["all-notes"] = addOn.local.websites["https://example.com/recipes"]["all-notes"];
+      entry["all-notes"][0]["last-update"] = addOn.local["last-update"] = formatSnapshotDate(new Date(Date.now() + seconds * 1000));
+      addOn.local.websites["https://example.com/recipes"] = entry;
+      await addOn.sync();
+      await app.engine.sync();
+      app.store.create("https://example.com/recipes", "page", { notes: text });
+      await app.engine.sync();
+      await addOn.sync();
+      expect(inAddOn("websites").map((note) => note.notes)).toContain(text);
+    }
+
+    // Deleted in the add-on, after another change, by who did not know what had been written in the app: it comes back on both
+    const address = "https://example.org/new";
+    app.store.update(app.store.list().find(({ note }) => note.notes === "written in the app")!, { notes: "written while it was deleted" });
+    const deleted = addOn.local.websites[address]["all-notes"][0];
+    deleted.notes = "changed before the deletion";
+    deleted["last-update"] = addOn.local["last-update"] = formatSnapshotDate(new Date(Date.now() + 60_000));
+    await addOn.remove(address);
     await addOn.sync();
     await app.engine.sync();
-    const revision = addOn.local["sync-revision"];
+    await addOn.sync();
+    expect(texts()).toContain("written while it was deleted");
+    expect(addOn.local.websites[address]["all-notes"].map((note: any) => note.notes)).toEqual(["written while it was deleted"]);
+    await expectSilence();
+
+    // Deleted by who knew its text: it does not come back
+    await addOn.remove(address);
     await addOn.sync();
     await app.engine.sync();
-    await addOn.sync();
-    expect(addOn.local["sync-revision"]).toBe(revision);
+    await expectSilence();
+    expect(texts()).not.toContain("written while it was deleted");
+    expect(addOn.local.websites[address]).toBeUndefined();
   });
 });
