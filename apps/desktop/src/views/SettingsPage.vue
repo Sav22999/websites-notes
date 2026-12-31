@@ -161,6 +161,7 @@ const links: [icon: string, text: AppText, url: string][] = [
         </NfNotice>
         <NfSettingsGroup :title="t('settings.account')">
           <NfSettingRow icon="login" :name="state.account.username || state.account.email" :help="state.account.username ? state.account.email : undefined" />
+          <NfSettingRow icon="sync" :name="t('settings.data')" :help="t('account.dataText')" opens @open="main.goTo('settings', { page: 'data' })" />
           <NfSettingRow icon="edit" :name="t('account.password')" :help="t('account.passwordText')" opens @open="main.dialog.value = { kind: 'password' }" />
           <NfSettingRow icon="logout" :name="t('account.signOut')" opens @open="main.dialog.value = { kind: 'sign-out' }" />
         </NfSettingsGroup>

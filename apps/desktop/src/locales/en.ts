@@ -97,6 +97,7 @@ const en: Record<AppText, string> = {
   "signin.repeat": "Repeat the password", "signin.different": "The two passwords are different", "signin.create": "Create the account", "signin.creating": "Creating…", "signin.haveAccount": "Do you already have an account?",
   "signin.signupCode": "We have sent a code to {email}. Write it here to activate the account.", "signin.codeSent": "We have sent another code", "signin.continue": "Continue", "signin.welcome": "Signed in",
   "account.title": "Account", "account.none": "You are not signed in", "account.noneText": "Sign in to have the same notes on all your devices.", "account.user": "User name and email",
+  "account.open": "Account settings", "account.dataText": "Sync, export, import or delete the notes",
   "account.password": "Change the password", "account.passwordText": "The other devices are disconnected", "account.oldPassword": "Current password", "account.newPassword": "New password", "account.change": "Change",
   "account.changed": "Password changed", "account.code": "Code received by email", "account.codeText": "We have sent a code to {email}.", "account.signOut": "Sign out",
   "account.signOutTitle": "Sign out of {name}?", "account.signOutText": "The notes stay in the account and leave this computer.", "account.signOutPending": "{count} note is not in the account yet: it will be lost.|{count} notes are not in the account yet: they will be lost.",

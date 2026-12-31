@@ -62,7 +62,10 @@ const toSession = (session: AccountSession) => ({ id: session.id, current: sessi
           <NfConnectedDevices v-if="devices.list.value.length" :devices="devices.list.value.map(toSession)" :busy="devices.busy.value" @disconnect="devices.asking.value = $event" @disconnect-others="devices.asking.value = 'others'" />
           <NfNotice v-else-if="devices.failed.value" kind="warning" :title="t('account.devicesError')" />
         </template>
-        <NfSettingsGroup><NfSettingRow icon="settings" :name="t('sync.data')" opens @open="close(); main.goTo('settings', { page: 'data' })" /></NfSettingsGroup>
+        <NfSettingsGroup>
+          <NfSettingRow v-if="state.account" icon="login" :name="state.account.username || state.account.email" :help="t('account.open')" opens @open="close(); main.goTo('settings', { page: 'account' })" />
+          <NfSettingRow icon="settings" :name="t('sync.data')" opens @open="close(); main.goTo('settings', { page: 'data' })" />
+        </NfSettingsGroup>
       </div>
     </template>
   </NfPopover></div>

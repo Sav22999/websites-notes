@@ -102,6 +102,7 @@ const it = {
   "signin.repeat": "Ripeti la password", "signin.different": "Le due password sono diverse", "signin.create": "Crea l’account", "signin.creating": "Creazione…", "signin.haveAccount": "Hai già un account?",
   "signin.signupCode": "Abbiamo inviato un codice a {email}. Scrivilo qui per attivare l’account.", "signin.codeSent": "Abbiamo inviato un altro codice", "signin.continue": "Continua", "signin.welcome": "Accesso effettuato",
   "account.title": "Account", "account.none": "Non hai effettuato l’accesso", "account.noneText": "Accedi per avere le stesse note su tutti i dispositivi.", "account.user": "Nome utente ed email",
+  "account.open": "Impostazioni dell’account", "account.dataText": "Sincronizza, esporta, importa o elimina le note",
   "account.password": "Cambia la password", "account.passwordText": "Gli altri dispositivi vengono disconnessi", "account.oldPassword": "Password attuale", "account.newPassword": "Nuova password", "account.change": "Cambia",
   "account.changed": "Password cambiata", "account.code": "Codice ricevuto via email", "account.codeText": "Abbiamo inviato un codice a {email}.", "account.signOut": "Esci dall’account",
   "account.signOutTitle": "Uscire da {name}?", "account.signOutText": "Le note restano nell’account e spariscono da questo computer.", "account.signOutPending": "{count} nota non è ancora nell’account: si perde.|{count} note non sono ancora nell’account: si perdono.",
