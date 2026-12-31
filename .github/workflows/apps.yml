@@ -1,0 +1,270 @@
+# Builds the apps for every system and tries them as a person does: open, write a note, close, open again, the note is still there.
+# It publishes nothing and signs nothing. In a public repository everybody can read the logs and take the packages: no real notes, no
+# secrets, and no app which opens without its subscription. See tools/ci/README.md.
+name: Apps
+
+on:
+  push:
+    branches: [apps]
+  # GitHub shows the button only when this file is also in the default branch
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apps-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  NODE: 22
+
+jobs:
+  checks:
+    name: Tests of the shared code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "${{ env.NODE }}", cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+
+  mac:
+    name: Mac
+    needs: checks
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "${{ env.NODE }}", cache: npm }
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: npm ci
+      - name: Build
+        run: |
+          npm run package:mac -w @notefox/desktop
+          mkdir packages
+          mv apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg packages/
+      - name: Native tests
+        run: cargo test --release --manifest-path apps/desktop/src-tauri/Cargo.toml
+      - name: Try it
+        run: tools/ci/mac.sh packages/*.dmg pictures
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: mac, path: packages, if-no-files-found: error, retention-days: 7 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: pictures-mac, path: pictures, retention-days: 7 }
+
+  windows:
+    name: Windows
+    needs: checks
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "${{ env.NODE }}", cache: npm }
+      - run: npm ci
+      - name: Build
+        run: |
+          cd apps/desktop
+          npx tauri build --bundles nsis
+          mkdir ../../packages
+          mv src-tauri/target/release/bundle/nsis/*.exe ../../packages/
+      - name: Native tests
+        run: cargo test --release --manifest-path apps/desktop/src-tauri/Cargo.toml
+      - name: Install it
+        shell: pwsh
+        run: |
+          # Larger than the window of the app, when the machine allows it
+          try { Set-DisplayResolution -Width 1600 -Height 1000 -Force } catch { Write-Host "The screen stays as it is: $_" }
+          $installer = Get-ChildItem packages/*.exe | Select-Object -First 1
+          $result = Start-Process -Wait -PassThru -FilePath $installer.FullName -ArgumentList "/S"
+          if ($result.ExitCode -ne 0) { throw "The installer ended with $($result.ExitCode)" }
+          Get-ChildItem "$env:LOCALAPPDATA/Notefox"
+      - name: Try it
+        run: node tools/ci/desktop.mjs "$LOCALAPPDATA/Notefox/notefox.exe" pictures
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: windows, path: packages, if-no-files-found: error, retention-days: 7 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: pictures-windows, path: pictures, retention-days: 7 }
+
+  linux:
+    name: Linux
+    needs: checks
+    # The oldest system still supported, so that the packages also start on the newer ones
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "${{ env.NODE }}", cache: npm }
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libdbus-1-dev libssl-dev patchelf file \
+            webkit2gtk-driver xvfb dbus-x11 gnome-keyring imagemagick
+      - run: npm ci
+      - name: Build
+        run: |
+          cd apps/desktop
+          npx tauri build --bundles deb,appimage
+          mkdir ../../packages
+          mv src-tauri/target/release/bundle/deb/*.deb src-tauri/target/release/bundle/appimage/*.AppImage ../../packages/
+      - name: Native tests
+        run: cargo test --release --manifest-path apps/desktop/src-tauri/Cargo.toml
+      - name: Try the deb
+        run: |
+          sudo apt-get install -y ./packages/*.deb
+          tools/ci/linux.sh /usr/bin/notefox pictures/deb
+      - name: Try the AppImage
+        env: { APPIMAGE_EXTRACT_AND_RUN: 1 }
+        run: |
+          sudo apt-get remove -y notefox
+          chmod +x packages/*.AppImage
+          tools/ci/linux.sh "$(realpath packages/*.AppImage)" pictures/appimage
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: linux, path: packages, if-no-files-found: error, retention-days: 7 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: pictures-linux, path: pictures, retention-days: 7 }
+
+  mac-intel:
+    name: Mac, the same package on an Intel processor
+    needs: mac
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: mac, path: packages }
+      - run: tools/ci/mac.sh packages/*.dmg pictures
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: pictures-mac-intel, path: pictures, retention-days: 7 }
+
+  linux-newer:
+    name: Linux, the same package on the newest Ubuntu
+    needs: linux
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: linux, path: packages }
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y webkitgtk-webdriver xvfb dbus-x11 gnome-keyring imagemagick ./packages/*.deb
+          tools/ci/linux.sh /usr/bin/notefox pictures
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: pictures-linux-newer, path: pictures, retention-days: 7 }
+
+  android:
+    name: Android phones and tablets
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      NOTEFOX_RELEASE_DIR: ${{ github.workspace }}/release
+      NOTEFOX_ANDROID_BUILD: ${{ github.workspace }}/release/gradle
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "${{ env.NODE }}", cache: npm }
+      - run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      - run: npm ci
+      - name: Build the app for the test
+        # Only for the emulator, where there is no Google Play: it starts the trial by itself. It is not among the packages
+        env: { VITE_TEST_STORE: 1 }
+        run: |
+          cd apps/mobile
+          npm run build
+          npx cap sync android
+          cd android
+          ./gradlew :app:assembleDebug --no-daemon
+          mv "$NOTEFOX_ANDROID_BUILD/_app/outputs/apk/debug/app-debug.apk" "$RUNNER_TEMP/test.apk"
+      - name: Try it on an emulator
+        run: tools/ci/android.sh "$RUNNER_TEMP/test.apk" pictures
+      - name: Build the packages, without anything of the test
+        run: |
+          apps/mobile/scripts/release.sh android
+          (cd apps/mobile/android && ./gradlew :app:assembleDebug --no-daemon)
+          mkdir packages
+          mv release/*.aab packages/
+          mv "$NOTEFOX_ANDROID_BUILD/_app/outputs/apk/debug/app-debug.apk" packages/notefox-debug.apk
+          found=$(unzip -p packages/notefox-debug.apk "assets/public/assets/*" | grep -ac "notefox.test-store" || true)
+          if [ "$found" != 0 ]; then echo "::error::This package opens without a subscription"; exit 1; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: android, path: packages, if-no-files-found: error, retention-days: 7 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: pictures-android, path: pictures, retention-days: 7 }
+
+  ios:
+    name: iPhone and iPad
+    needs: checks
+    runs-on: xcode-27
+    timeout-minutes: 75
+    env:
+      # The newest Xcode which has on this machine the simulators of its own iOS
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      NOTEFOX_XCODE_DATA: ${{ github.workspace }}/xcode
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "${{ env.NODE }}", cache: npm }
+      - name: Which Safari extension
+        id: extension
+        run: echo "commit=$(cat apps/mobile/safari-extension.txt)" >> "$GITHUB_OUTPUT"
+      - name: The Safari extension, from its own branch of this repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.extension.outputs.commit }}
+          path: safari-extension
+          persist-credentials: false
+      - run: npm ci
+      - name: The notes are merged by the app and by the extension with the same rules
+        env: { NOTEFOX_ADDON_DIR: "${{ github.workspace }}/safari-extension" }
+        run: npx vitest run packages/core/test/addon-parity.test.ts
+      - name: Web files
+        run: |
+          apps/mobile/scripts/update-safari-extension.sh safari-extension
+          git diff --exit-code -- apps/mobile
+          cd apps/mobile
+          npm run build
+          npx cap sync ios
+      - name: Try it on an iPhone
+        run: apps/mobile/scripts/test-ios.sh "$(tools/ci/simulator.sh "iPhone 18 Pro")" results/iphone
+      - name: Try it on an iPad
+        run: apps/mobile/scripts/test-ios.sh "$(tools/ci/simulator.sh "iPad Pro 11-inch (M5)")" results/ipad
+      - name: Package for the simulators
+        run: |
+          mkdir packages
+          ditto -c -k --keepParent "$NOTEFOX_XCODE_DATA/Build/Products/Debug-iphonesimulator/Notefox.app" packages/notefox-simulator.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: ios-simulator, path: packages, if-no-files-found: error, retention-days: 7 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: pictures-ios
+          path: |
+            results/*/pictures
+            results/*/*.log
+          retention-days: 7

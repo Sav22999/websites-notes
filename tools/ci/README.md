@@ -1,0 +1,29 @@
+# The apps on GitHub Actions
+
+`.github/workflows/apps.yml` builds every app and tries it as a person does: first start, a note, close, open again, the note is still
+there. It starts with a push on the branch `apps`. Each job keeps for 7 days its packages and its pictures (`pictures-…`).
+
+| Job | What it builds | How it is tried |
+| --- | --- | --- |
+| Mac | `.dmg` for both processors | installed from the image, then keyboard, mouse and reading of the screen (`mac.mjs`), also on an Intel Mac |
+| Windows | installer | installed, then driven through the DevTools of WebView2 (`desktop.mjs`) |
+| Linux | `.deb`, `.AppImage` | both, driven through WebDriver (`desktop.mjs`); the `.deb` also on the newest Ubuntu |
+| Android | `.aab`, debug `.apk` | emulator, with the size of a phone and of a tablet (`android.mjs`) |
+| iPhone and iPad | app for the simulators, with the Safari extension | native tests, then `UITests/NoteTests.swift` on an iPhone and on an iPad (`apps/mobile/scripts/test-ios.sh`) |
+
+The desktop packages which are tried are the ones to give to people: nothing is added to them.
+
+## Rules, because the repository is public
+
+- Nothing is signed and no secret is used. Permissions: only reading the code.
+- No `pull_request` or `pull_request_target`: only who can push starts the jobs.
+- Actions only from GitHub, each one fixed to a commit. To update one, change the commit and the version next to it.
+- Everybody can take the packages and read the logs. The Android app which is tried opens without a subscription (`VITE_TEST_STORE=1`):
+  it stays on the machine of the job and must never be among the packages.
+- `desktop.mjs`, `mac.mjs` and `linux.sh` use the real data folder of the app, so they refuse to start when `CI` is not set.
+
+## The Safari extension
+
+Its code is in another branch of this repository. `apps/mobile/safari-extension.txt` has the commit to take, written by
+`apps/mobile/scripts/update-safari-extension.sh`: a new commit there does not change the app until somebody runs that script and commits.
+The job checks that app and extension merge the notes with the same rules.
