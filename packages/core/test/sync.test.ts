@@ -379,6 +379,23 @@ describe("SyncEngine", () => {
         expect(server.revision).toBe(revision);
       });
 
+      it.each([["first", true], ["last", false]])("wins when both devices have archived the note and the one which has written synchronises %s", async (_, isWriterFirst) => {
+        const { server, clock, a, b, note, syncAll } = await prepare();
+        await syncAll();
+        a.store.update(note, { notes: "NEW TEXT" });
+        clock.advance(5);
+        a.store.setArchived([note], true);
+        clock.advance(60);
+        b.store.setArchived([note], true);
+        if (isWriterFirst) await a.engine.sync();
+        for (let i = 0; i < 2; i++) await syncAll();
+        expect([a, b].map(({ store }) => [textsOf(store), textsOf(store, true)])).toEqual([[[], ["NEW TEXT"]], [[], ["NEW TEXT"]]]);
+        expect([a, b].map(({ store }) => store.versions())).toEqual([[], []]);
+        const { revision } = server;
+        await syncAll();
+        expect(server.revision).toBe(revision);
+      });
+
       it("does not win when both devices have written: the newest one stays, the other one is among the versions", async () => {
         const { clock, a, b, note, syncAll } = await prepare();
         await syncAll();
