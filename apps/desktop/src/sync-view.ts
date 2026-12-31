@@ -30,5 +30,6 @@ export function describeSync({ account, sync, conflicts, saveError }: SharedStat
   }
   if (conflicts) return view("info", "info", t("sync.conflicts", { count: conflicts }), t("sync.conflictsText"), "versions", t("sync.see"));
   if (sync.status === "idle") return view("info", "sync", t("sync.never"), count ? t("sync.pending", { count }) : "", "retry", t("sync.now"));
-  return view("success", "sync", t("sync.synced"), count ? t("sync.pending", { count }) : timeAgo(sync.lastSync, now));
+  if (count) return view("info", "sync", t("sync.pending", { count }), t("sync.pendingText"));
+  return view("success", "sync", t("sync.synced"), timeAgo(sync.lastSync, now));
 }

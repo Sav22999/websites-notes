@@ -82,7 +82,7 @@ const it = {
   "sync.expired": "Accesso scaduto", "sync.expiredText": "Accedi di nuovo per sincronizzare.", "sync.tooLarge": "Le note sono troppe per l’account", "sync.tooLargeText": "Elimina o esporta qualche nota, poi riprova.",
   "sync.failed": "Sincronizzazione non riuscita", "sync.failedText": "Le note sono al sicuro su questo computer. Codice {code}.", "sync.local": "Solo su questo computer", "sync.localText": "Accedi per sincronizzare",
   "sync.conflicts": "{count} nota con due versioni|{count} note con due versioni", "sync.conflictsText": "Scegli quale tenere.", "sync.see": "Vedi", "sync.now": "Sincronizza ora", "sync.never": "Non ancora sincronizzato",
-  "sync.justNow": "Adesso", "sync.minutes": "{count} minuto fa|{count} minuti fa", "sync.pending": "{count} nota da inviare|{count} note da inviare", "sync.status": "Stato della sincronizzazione",
+  "sync.justNow": "Adesso", "sync.minutes": "{count} minuto fa|{count} minuti fa", "sync.pending": "{count} nota da inviare|{count} note da inviare", "sync.pendingText": "Partenza tra pochi secondi", "sync.status": "Stato della sincronizzazione",
   "sync.data": "Dati e sincronizzazione", "sync.signIn": "Accedi", "sync.saveError": "Le ultime modifiche non sono salvate", "sync.saveErrorText": "Controlla lo spazio sul disco.",
   "other.title": "Le note sono di un altro account", "other.text": "Su questo computer ci sono note sincronizzate con un altro account. Che cosa vuoi farne?", "other.merge": "Uniscile a questo account",
   "other.mergeText": "Compariranno su tutti i dispositivi di {name}.", "other.replace": "Tieni solo quelle di questo account", "other.replaceText": "Le note di adesso spariscono da questo computer. Restano nell’altro account.",

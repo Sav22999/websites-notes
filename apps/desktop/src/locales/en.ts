@@ -78,7 +78,7 @@ const en: Record<AppText, string> = {
   "sync.expired": "Sign-in expired", "sync.expiredText": "Sign in again to sync.", "sync.tooLarge": "Too many notes for the account", "sync.tooLargeText": "Delete or export some notes, then try again.",
   "sync.failed": "Sync did not work", "sync.failedText": "The notes are safe on this computer. Code {code}.", "sync.local": "Only on this computer", "sync.localText": "Sign in to sync",
   "sync.conflicts": "{count} note with two versions|{count} notes with two versions", "sync.conflictsText": "Choose which one to keep.", "sync.see": "See", "sync.now": "Sync now", "sync.never": "Not synced yet",
-  "sync.justNow": "Just now", "sync.minutes": "{count} minute ago|{count} minutes ago", "sync.pending": "{count} note to send|{count} notes to send", "sync.status": "Sync status",
+  "sync.justNow": "Just now", "sync.minutes": "{count} minute ago|{count} minutes ago", "sync.pending": "{count} note to send|{count} notes to send", "sync.pendingText": "Leaving in a few seconds", "sync.status": "Sync status",
   "sync.data": "Data and sync", "sync.signIn": "Sign in", "sync.saveError": "The last changes are not saved", "sync.saveErrorText": "Check the free space on the disk.",
   "other.title": "The notes belong to another account", "other.text": "On this computer there are notes synced with another account. What do you want to do with them?", "other.merge": "Add them to this account",
   "other.mergeText": "They will appear on all the devices of {name}.", "other.replace": "Keep only those of this account", "other.replaceText": "The current notes leave this computer. They stay in the other account.",

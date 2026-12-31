@@ -9,6 +9,11 @@ const HIDDEN: &str = "--hidden";
 /// Name of the entry in the Keychain, the Credential Manager or the Secret Service
 const SERVICE: &str = "eu.notefox.desktop";
 
+/// Another folder only in the development builds, so that the tests never touch the real notes and the real account
+fn test_folder() -> Option<std::path::PathBuf> {
+    if cfg!(debug_assertions) { std::env::var_os("NOTEFOX_DATA_DIR").map(Into::into) } else { None }
+}
+
 #[tauri::command]
 fn get_os() -> &'static str {
     match std::env::consts::OS {
@@ -34,7 +39,8 @@ async fn kv_write(storage: State<'_, storage::Storage>, changes: HashMap<String,
 }
 
 fn secret(key: &str) -> Result<keyring::Entry, String> {
-    keyring::Entry::new(SERVICE, key).map_err(|error| error.to_string())
+    let service = if test_folder().is_some() { format!("{SERVICE}.test") } else { SERVICE.into() };
+    keyring::Entry::new(&service, key).map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -115,9 +121,7 @@ pub fn run() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
-            // Another folder only in the development builds, so that the tests never touch the real notes
-            let test_folder = if cfg!(debug_assertions) { std::env::var_os("NOTEFOX_DATA_DIR").map(Into::into) } else { None };
-            let folder = match test_folder {
+            let folder = match test_folder() {
                 Some(folder) => folder,
                 None => app.path().app_data_dir()?,
             };

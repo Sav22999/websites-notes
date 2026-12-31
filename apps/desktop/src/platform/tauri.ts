@@ -166,6 +166,8 @@ export async function createTauriPlatform(): Promise<Platform> {
       currentShortcut = null;
       if (!accelerator) return true;
       try {
+        // A page loaded again (only while developing) finds its own shortcut still taken
+        if (import.meta.env.DEV) await shortcuts.unregister(accelerator).catch(() => undefined);
         await shortcuts.register(accelerator, (event) => { if (event.state === "Pressed") handler(); });
         currentShortcut = accelerator;
         return true;

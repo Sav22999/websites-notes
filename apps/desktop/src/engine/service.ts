@@ -403,10 +403,10 @@ export class Service {
     this.flow = null;
   }
 
-  /** The browser came back to the app. null: nobody was waiting for it */
+  /** The browser came back to the app. null: nobody was waiting for it. Any page can open such an address: another state does not stop the sign-in */
   async finishSavAccount(address: string): Promise<SignInResult | null> {
-    if (!this.flow) return null;
     const { flow } = this;
+    if (!flow || new URLSearchParams(address.split("?")[1]).get("state") !== flow.state) return null;
     this.flow = null;
     return this.afterSignIn(await this.account.finishSavAccount(flow, address));
   }
