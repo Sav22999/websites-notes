@@ -5,13 +5,15 @@ import {
   NfButton, NfFormatBar, NfIcon, NfIconButton, NfLinkDialog, NfMenu, NfNoteColor, NfNoteText, NfNotice, NfPopover, NfTag, noteColorName, toNoteColor, uiText,
   type NoteEditor,
 } from "@notefox/ui";
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { useApp } from "../app";
 import { showShortcut, SHORTCUTS, type CommandId } from "../commands";
 import { undoOrRedo } from "../composables";
+import CaptureDialog from "../dialogs/CaptureDialog.vue";
 import DeleteDialog from "../dialogs/DeleteDialog.vue";
 import ShotDialog from "../dialogs/ShotDialog.vue";
 import { getDisplayAddress, toOpenAddress, type Place } from "../engine/place";
+import { getNoteTitle } from "../engine/service";
 import type { NoteSession } from "../note-session";
 import { showNoteDate } from "../notes";
 import { notify } from "../notify";
@@ -33,7 +35,8 @@ const props = defineProps<{
   overlay?: boolean;
   /** Its own window: the title and the actions are in the bar at the top */
   alone?: boolean;
-  query?: string;
+  /** What is looked for in the list: marked in the text */
+  query?: string[];
 }>();
 const emit = defineEmits<{ search: [tag: string]; deleted: []; open: [note: { url: string; id: string }] }>();
 const app = useApp();
@@ -44,13 +47,14 @@ const text = ref<InstanceType<typeof NfNoteText>>();
 const scroller = ref<HTMLElement>();
 const linkOpen = ref(false);
 const shotMenu = ref(false);
+const captureHelp = ref(false);
 const deleting = ref(false);
 const openShot = ref<Screenshot | null>(null);
 const coverOpen = ref(false);
 const sticky = ref(false);
 
 const note = computed(() => props.session.note.value);
-const place = props.session.place;
+const place = computed(() => props.session.place);
 const color = computed(() => toNoteColor(note.value["tag-colour"]));
 const folder = computed(() => note.value["tag-folder"] ?? "");
 const tags = computed(() => getNoteTags(note.value));
@@ -59,7 +63,7 @@ const isDraft = computed(() => props.session.isDraft.value);
 const archived = computed(() => props.session.archived.value);
 const covers = computed(() => props.compact || props.overlay);
 const detailsOpen = computed(() => (covers.value ? coverOpen.value : state.settings.details));
-const kindIcon = computed(() => ({ global: "all-notes", domain: "website", page: "page" } as const)[place.kind]);
+const kindIcon = computed(() => ({ global: "all-notes", domain: "website", page: "page" } as const)[place.value.kind]);
 
 const toggleDetails = () => {
   if (covers.value) coverOpen.value = !coverOpen.value;
@@ -99,11 +103,11 @@ async function readSticky() {
 watch(() => [props.session.ref.value, state.revision], readSticky, { immediate: true });
 
 function openPage() {
-  const address = toOpenAddress(place.url);
+  const address = toOpenAddress(place.value.url);
   if (address) void platform.openUrl(address);
 }
 async function copyLink() {
-  const address = toOpenAddress(place.url);
+  const address = toOpenAddress(place.value.url);
   if (!address) return;
   await platform.writeClipboard(address);
   notify(t("note.copied"));
@@ -127,17 +131,27 @@ async function remove() {
   emit("deleted");
 }
 
-const chooseShot = (source: string) => {
+async function chooseShot(source: string) {
   shotMenu.value = false;
-  void addShot(app, props.session, source as ShotSource);
-};
+  const { session } = props;
+  const result = await addShot(app, session, source as ShotSource);
+  if (result === "not-allowed") captureHelp.value = true;
+  else if (result === "attached") await showLastShot(session);
+}
+/** The new image is under the text, which can be long. If another note is open by now, a message says where it went */
+async function showLastShot(session: NoteSession) {
+  if (session !== props.session) return notify(t("shots.added", { title: getNoteTitle(session.note.value) || uiText("note.untitled") }));
+  await nextTick();
+  Array.from(scroller.value?.querySelectorAll(".app-shot:not(.app-shot--add)") ?? []).pop()?.scrollIntoView({ block: "nearest" });
+}
 /** An image pasted in the text becomes a screenshot of the note */
 function onPaste(event: ClipboardEvent) {
   const file = Array.from(event.clipboardData?.files ?? []).find(({ type }) => type.startsWith("image/"));
   if (!file || event.clipboardData?.types.includes("text/html")) return;
   event.preventDefault();
   event.stopPropagation();
-  void attachBlob(app, props.session, file);
+  const { session } = props;
+  void attachBlob(app, session, file).then((isAttached) => { if (isAttached) void showLastShot(session); });
 }
 async function removeShot(id: string) {
   openShot.value = null;
@@ -167,10 +181,13 @@ watch(() => props.session, (_, before) => {
   coverOpen.value = false;
   scroller.value?.scrollTo(0, 0);
 });
-const unmark = watch(() => [props.query, props.session.id, note.value.notes], () => markSearch(scroller.value?.querySelector(".nf-note__text"), props.query ?? ""), { flush: "post", immediate: true });
+const mark = () => markSearch(scroller.value?.querySelector(".nf-note__text"), props.query ?? []);
+// In a narrow window the pane is born with the note: its text is there only once it is mounted
+onMounted(mark);
+const unmark = watch(() => [props.query, props.session.id, note.value.notes], mark, { flush: "post" });
 onBeforeUnmount(() => {
   unmark();
-  markSearch(null, "");
+  markSearch(null, []);
   void props.session.save();
 });
 </script>
@@ -267,6 +284,7 @@ onBeforeUnmount(() => {
 
     <NfLinkDialog v-if="linkOpen && editor" :editor="editor" @close="linkOpen = false" />
     <ShotDialog v-if="openShot" :shot="openShot" @close="openShot = null" @delete="removeShot(openShot.id)" />
+    <CaptureDialog v-if="captureHelp" @close="captureHelp = false" />
     <DeleteDialog v-if="deleting" :count="1" :title="note.title || getNoteText(note).split('\n', 1)[0].slice(0, 60)" @close="deleting = false" @confirm="remove" />
   </div>
 </template>

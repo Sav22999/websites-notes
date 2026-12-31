@@ -20,6 +20,8 @@ export interface AppSettings {
   order: NoteOrder;
   /** The details of the note are open next to it */
   details: boolean;
+  /** The folders are listed in the sidebar */
+  foldersOpen: boolean;
   /** The first screen has been seen */
   welcomed: boolean;
 }
@@ -27,7 +29,7 @@ export interface AppSettings {
 export const DEFAULT_SETTINGS: AppSettings = {
   language: "auto", theme: "auto", noteFont: "Merienda", textSize: 1, tray: true, quickNoteShortcut: "Alt+CommandOrControl+N", reopenStickies: true,
   multipleNotes: true, confirmDelete: true, spellcheck: true, stickyTheme: "yellow", stickyOpacity: 1, stickyOnTop: true, order: "newest",
-  details: false, welcomed: false,
+  details: false, foldersOpen: false, welcomed: false,
 };
 
 export const TEXT_SIZES = [0.85, 1, 1.15, 1.3, 1.5];

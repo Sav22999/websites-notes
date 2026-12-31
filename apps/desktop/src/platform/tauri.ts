@@ -165,7 +165,11 @@ export async function createTauriPlatform(): Promise<Platform> {
     saveFile: (name, text) => invoke("save_file", { name, text }),
     openFile: () => invoke("open_file"),
     pickImage: async () => toBlob(await invoke("pick_image")),
-    captureArea: os === "mac" ? async () => toBlob(await invoke("capture_area")) : undefined,
+    capture: os !== "mac" ? undefined : {
+      isAllowed: () => invoke("can_capture"),
+      area: async () => toBlob(await invoke("capture_area")),
+      openSettings: () => invoke("open_capture_settings"),
+    },
 
     getAutostart: () => autostart.isEnabled(),
     setAutostart: (active) => (active ? autostart.enable() : autostart.disable()),

@@ -41,7 +41,8 @@ async fn kv_write(storage: State<'_, storage::Storage>, changes: HashMap<String,
 }
 
 fn secret(key: &str) -> Result<keyring::Entry, String> {
-    let service = if test_folder().is_some() { format!("{SERVICE}.test") } else { SERVICE.into() };
+    // Each test folder has its own session: a copy for tests never finds the account used in another one
+    let service = test_folder().map_or_else(|| SERVICE.into(), |folder| format!("{SERVICE}.test:{}", folder.display()));
     keyring::Entry::new(&service, key).map_err(|error| error.to_string())
 }
 
@@ -168,7 +169,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             get_os, is_started_hidden, kv_read, kv_write, secret_get, secret_set, secret_remove, api_call, files::save_file, files::open_file,
-            files::pick_image, files::capture_area, refresh_shadow, set_title, tray_icon, watch_pointer, quit
+            files::pick_image, files::can_capture, files::capture_area, files::open_capture_settings, refresh_shadow, set_title, tray_icon, watch_pointer, quit
         ])
         .build(tauri::generate_context!())
         .expect("Notefox cannot start")

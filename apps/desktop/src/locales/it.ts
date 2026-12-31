@@ -48,6 +48,14 @@ const it = {
   "shots.paste": "Incolla dagli appunti", "shots.kind.area": "Area", "shots.kind.visible": "Pagina visibile", "shots.kind.full": "Pagina intera", "shots.kind.image": "Immagine",
   "shots.linked": "Collegato alla pagina", "shots.notLinked": "Non collegato", "shots.open": "Apri", "shots.delete": "Elimina lo screenshot", "shots.loading": "Caricamento…",
   "shots.missing": "Non è su questo computer", "shots.tooMany": "Una nota può avere al massimo 20 screenshot", "shots.notValid": "Questa immagine non si può allegare",
+  "shots.added": "Immagine aggiunta a «{title}»", "shots.newNote": "Immagine in una nota nuova", "shots.newNoteText": "La nota di prima è stata eliminata nel frattempo.",
+  "shots.notSaved": "L’immagine non è stata salvata", "shots.notSavedText": "Controlla lo spazio sul disco e riprova.",
+  "shots.failed": "Cattura non riuscita", "shots.failedText": "Riprova. Oppure premi Control + Maiuscole + Command + 4, disegna l’area e scegli «Incolla dagli appunti».",
+  "capture.title": "Notefox non può catturare lo schermo", "capture.settings": "Apri le impostazioni",
+  "capture.text": "macOS chiede un permesso per catturare un’area dello schermo. Notefox lo usa solo quando scegli «Cattura un’area dello schermo», mai in altri momenti.",
+  "capture.open": "Apri Impostazioni di Sistema > Privacy e sicurezza > Registrazione schermo e audio di sistema.", "capture.allow": "Attiva Notefox.",
+  "capture.restart": "Esci da Notefox e riaprilo: prima il permesso non vale.",
+  "capture.without": "Puoi anche farne a meno: premi Control + Maiuscole + Command + 4, disegna l’area e poi scegli «{paste}» in Notefox.",
   "shots.empty": "Negli appunti non c’è un’immagine", "shots.deleteTitle": "Eliminare lo screenshot?", "shots.deleteText": "Sparisce anche dagli altri dispositivi. Il testo della nota resta com’è.",
 
   // Windows
@@ -102,6 +110,7 @@ const it = {
   "signin.repeat": "Ripeti la password", "signin.different": "Le due password sono diverse", "signin.create": "Crea l’account", "signin.creating": "Creazione…", "signin.haveAccount": "Hai già un account?",
   "signin.signupCode": "Abbiamo inviato un codice a {email}. Scrivilo qui per attivare l’account.", "signin.codeSent": "Abbiamo inviato un altro codice", "signin.continue": "Continua", "signin.welcome": "Accesso effettuato",
   "account.title": "Account", "account.none": "Non hai effettuato l’accesso", "account.noneText": "Accedi per avere le stesse note su tutti i dispositivi.", "account.user": "Nome utente ed email",
+  "account.open": "Impostazioni dell’account", "account.dataText": "Sincronizza, esporta, importa o elimina le note",
   "account.password": "Cambia la password", "account.passwordText": "Gli altri dispositivi vengono disconnessi", "account.oldPassword": "Password attuale", "account.newPassword": "Nuova password", "account.change": "Cambia",
   "account.changed": "Password cambiata", "account.code": "Codice ricevuto via email", "account.codeText": "Abbiamo inviato un codice a {email}.", "account.signOut": "Esci dall’account",
   "account.signOutTitle": "Uscire da {name}?", "account.signOutText": "Le note restano nell’account e spariscono da questo computer.", "account.signOutPending": "{count} nota non è ancora nell’account: si perde.|{count} note non sono ancora nell’account: si perdono.",

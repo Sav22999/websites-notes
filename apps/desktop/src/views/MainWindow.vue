@@ -126,19 +126,17 @@ const back = () => { showsNote.value = false; };
     <Welcome v-if="!state.settings.welcomed" />
     <div v-else class="app-main" :class="`app-main--${shape}`">
       <NfNavigation
-        v-if="!narrow" :shape="shape === 'wide' ? 'sidebar' : 'rail'" :current="section === 'folders' && folder !== null && shape === 'wide' ? null : section" :counts="counts"
-        :shortcut="showShortcut(SHORTCUTS['new-note'], platform.os)" @select="select" @new="main.newNote()"
+        v-if="!narrow" :shape="shape === 'wide' ? 'sidebar' : 'rail'" :current="section" :counts="counts" :folders="folders" :folder="section === 'folders' ? folder : null"
+        :folders-open="state.settings.foldersOpen" :shortcut="showShortcut(SHORTCUTS['new-note'], platform.os)" @select="select" @new="main.newNote()"
+        @folder="main.goTo('folders', { folder: $event })" @update:folders-open="notes.changeSettings({ foldersOpen: $event })"
       >
         <template v-if="isMac" #top><div class="app-lights" data-tauri-drag-region /></template>
-        <template v-if="shape === 'wide'" #folders>
-          <a v-for="{ name, count } in folders" :key="name" href="#" class="nf-sidebar__folder" :aria-current="section === 'folders' && folder === name ? 'page' : undefined" @click.prevent="main.goTo('folders', { folder: name })">
-            <span>{{ name }}</span><small>{{ count }}</small>
-          </a>
-        </template>
         <template #bottom>
           <div class="app-nav-bottom">
             <SyncBox :icon="shape !== 'wide'" />
-            <button v-if="state.account && shape === 'wide'" type="button" class="app-account" @click="main.goTo('settings', { page: 'account' })">{{ state.account.username || state.account.email }}</button>
+            <button v-if="state.account && shape === 'wide'" type="button" class="app-account" :title="t('account.open')" @click="main.goTo('settings', { page: 'account' })">
+              <NfIcon name="login" :size="20" /><span>{{ state.account.username || state.account.email }}</span><NfIcon name="right" :size="16" />
+            </button>
           </div>
         </template>
       </NfNavigation>
@@ -176,7 +174,7 @@ const back = () => { showsNote.value = false; };
             </template>
           </NfEmptyState>
           <NotePane
-            v-else-if="session" ref="pane" :session="session" :compact="shape !== 'wide'" :overlay="width < 1200" :query="main.filters.query" @search="main.goTo('notes'); main.filters.tags = [$event]"
+            v-else-if="session" ref="pane" :session="session" :compact="shape !== 'wide'" :overlay="width < 1200" :query="main.searches.value" @search="main.goTo('notes'); main.filters.tags = [$event]"
             @deleted="main.setSession(null); showsNote = false" @open="main.revealNote"
           />
           <NfEmptyState v-else icon="edit" :title="t('empty.choose')">

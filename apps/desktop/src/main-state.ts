@@ -31,7 +31,7 @@ export function useMain(): MainState {
   return main;
 }
 
-const NO_FILTERS = { query: "", kinds: [], colours: [], folder: null, tags: [], withScreenshots: false } as const;
+const NO_FILTERS = { query: "", terms: [], kinds: [], colours: [], folder: null, tags: [], withScreenshots: false } as const;
 
 export function createMainState({ state, notes, engine }: App & { engine: Service }) {
   const section = ref<Section>("notes");
@@ -40,7 +40,7 @@ export function createMainState({ state, notes, engine }: App & { engine: Servic
   const site = ref<string | null>(null);
   const archive = ref(false);
   const settingsPage = ref<SettingsPage>("general");
-  const filters = reactive({ ...NO_FILTERS, kinds: [] as NoteItem["kind"][], colours: [] as string[], tags: [] as string[], folder: null as string | null });
+  const filters = reactive({ ...NO_FILTERS, terms: [] as string[], kinds: [] as NoteItem["kind"][], colours: [] as string[], tags: [] as string[], folder: null as string | null });
   const filterOpen = ref(false);
   const session = shallowRef<NoteSession | null>(null);
   const selected = ref<Set<string>>(new Set());
@@ -67,6 +67,8 @@ export function createMainState({ state, notes, engine }: App & { engine: Servic
     folder: section.value === "folders" ? folder.value : filters.folder,
   }));
   const list = computed(() => filterNotes(all.value, listFilters.value));
+  /** What is looked for: the terms and the text which is being written */
+  const searches = computed(() => [...filters.terms, filters.query.trim()].filter(Boolean));
   const filterCount = computed(() => countFilters({ ...filters, kinds: filters.kinds.length > 1 ? filters.kinds : [] }));
   const selectedItems = computed(() => all.value.filter((item) => selected.value.has(item.key)));
   const currentKey = computed(() => {
@@ -75,7 +77,7 @@ export function createMainState({ state, notes, engine }: App & { engine: Servic
   });
 
   function clearFilters() {
-    Object.assign(filters, { ...NO_FILTERS, kinds: [], colours: [], tags: [] });
+    Object.assign(filters, { ...NO_FILTERS, terms: [], kinds: [], colours: [], tags: [] });
   }
 
   async function setSession(next: NoteSession | null) {
@@ -139,7 +141,7 @@ export function createMainState({ state, notes, engine }: App & { engine: Servic
 
   return {
     section, folder, site, archive, settingsPage, filters, filterOpen, session, selected, dialog, showsNote, focusRequest,
-    all, active, archivedCount, sites, folders, tags, list, filterCount, selectedItems, currentKey,
+    all, active, archivedCount, sites, folders, tags, list, searches, filterCount, selectedItems, currentKey,
     clearFilters, setSession, openNote, newNote, goTo, revealNote,
   };
 }
