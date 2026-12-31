@@ -22,6 +22,8 @@
 		92A7DCBC820AC51838B45565 /* Subscription.swift */ = {isa = PBXBuildFile; fileRef = 34F63FF4E71E488B09E27630; };
 		5E6DA8F1B05C16D8A6505845 /* ShareInbox.swift */ = {isa = PBXBuildFile; fileRef = 29B34756AC08141029B3D686; };
 		8BBE237B4602104FCED58062 /* PrivacyInfo */ = {isa = PBXBuildFile; fileRef = 7563AF7802ACCFECC7FBE599; };
+		5A0C1E7B2D3F4A6B8C9D0E22 /* PrivacyInfo */ = {isa = PBXBuildFile; fileRef = 5A0C1E7B2D3F4A6B8C9D0E21; };
+		5A0C1E7B2D3F4A6B8C9D0E12 /* PrivacyInfo */ = {isa = PBXBuildFile; fileRef = 5A0C1E7B2D3F4A6B8C9D0E11; };
 		E501309FA6F384C1F9D573B7 /* InfoPlist */ = {isa = PBXBuildFile; fileRef = BDFD3863E4F867AE13B00DE7; };
 		6D320C19DB44B6EAA5268689 /* ShareViewController.swift */ = {isa = PBXBuildFile; fileRef = AF3CE3970EDD727128B28261; };
 		48CBE0053FAA79BEF49762BC /* ShareView.swift */ = {isa = PBXBuildFile; fileRef = B3EB209BDCDF441F589E5593; };
@@ -57,6 +59,8 @@
 		DDA672D3E093F6CE75B3AD5C /* SubscriptionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SubscriptionStore.swift"; sourceTree = "<group>"; };
 		5691534AF169D802D1260599 /* NotefoxPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NotefoxPlugin.swift"; sourceTree = "<group>"; };
 		7563AF7802ACCFECC7FBE599 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
+		5A0C1E7B2D3F4A6B8C9D0E21 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
+		5A0C1E7B2D3F4A6B8C9D0E11 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
 		BDFD3863E4F867AE13B00DE7 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = "InfoPlist.xcstrings"; sourceTree = "<group>"; };
 		34F63FF4E71E488B09E27630 /* Subscription.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Subscription.swift"; sourceTree = "<group>"; };
 		29B34756AC08141029B3D686 /* ShareInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ShareInbox.swift"; sourceTree = "<group>"; };
@@ -174,6 +178,7 @@
 				76914EA72388837AB9991F5E,
 				16487CD35487AC44D5A1259F,
 				11D1C73C82782AE7283479C4,
+				5A0C1E7B2D3F4A6B8C9D0E21,
 			);
 			path = "ShareExtension";
 			sourceTree = "<group>";
@@ -182,6 +187,7 @@
 			isa = PBXGroup;
 			children = (
 				8B6774B5025B8213E883A7BC,
+				5A0C1E7B2D3F4A6B8C9D0E11,
 			);
 			path = "SafariExtension";
 			sourceTree = "<group>";
@@ -342,6 +348,7 @@
 				2941ED5505C82E28FB61C243,
 				1120FDC741A3E3A95F43D4E5,
 				8F22F2A9F26AD7E8AF044143,
+				5A0C1E7B2D3F4A6B8C9D0E22,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -349,6 +356,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5A0C1E7B2D3F4A6B8C9D0E12,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

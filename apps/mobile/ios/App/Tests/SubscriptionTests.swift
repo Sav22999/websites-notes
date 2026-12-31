@@ -43,13 +43,11 @@ final class SubscriptionTests: XCTestCase {
         XCTAssertEqual(SharedSubscription.load()?.state, .trial)
 
         try session.forceRenewalOfSubscription(productIdentifier: Subscription.productID)
-        try await Task.sleep(for: .seconds(1))
-        status = await store.status()
+        status = await store.status(when: .active)
         XCTAssertEqual(status.subscription.state, .active)
 
         try session.expireSubscription(productIdentifier: Subscription.productID)
-        try await Task.sleep(for: .seconds(1))
-        status = await store.status()
+        status = await store.status(when: .expired)
         XCTAssertEqual(status.subscription.state, .expired)
         XCTAssertEqual(SharedSubscription.load()?.state, .expired)
     }
@@ -76,7 +74,7 @@ final class SubscriptionTests: XCTestCase {
         let transaction = try XCTUnwrap(session.allTransactions().last)
         try session.refundTransaction(identifier: UInt(transaction.identifier))
         try await Task.sleep(for: .seconds(1))
-        let state = await SubscriptionStore().status().subscription.state
+        let state = await SubscriptionStore().status(when: .expired).subscription.state
         XCTAssertEqual(state, .expired)
     }
 
@@ -88,9 +86,20 @@ final class SubscriptionTests: XCTestCase {
         if wanted != "none" { _ = await store.buy(in: nil) }
         if wanted == "expired" {
             try session.expireSubscription(productIdentifier: Subscription.productID)
-            try await Task.sleep(for: .seconds(1))
         }
-        let state = await store.status().subscription.state
+        let state = await store.status(when: SubscriptionState(rawValue: wanted) ?? .none).subscription.state
         XCTAssertEqual(state.rawValue, wanted)
+    }
+}
+
+private extension SubscriptionStore {
+    /// The changes made by the test session arrive after a moment, longer when the Mac is busy: asks again for up to 20 seconds
+    func status(when wanted: SubscriptionState) async -> SubscriptionStore.Status {
+        var status = await status()
+        for _ in 0..<40 where status.subscription.state != wanted {
+            try? await Task.sleep(for: .milliseconds(500))
+            status = await self.status()
+        }
+        return status
     }
 }
