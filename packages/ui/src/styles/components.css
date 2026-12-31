@@ -310,6 +310,9 @@
 .nf .nf-note__text blockquote { padding-left: var(--space-12); border-left: 3px solid var(--border); }
 .nf .nf-note__text a { text-underline-offset: 3px; }
 .nf .nf-note__text img { max-width: 100%; height: auto; border-radius: var(--radius-inner); }
+/* Something is being dragged over the text: the line is where it will go */
+.nf .nf-note__text[data-drop] { outline: 2px dashed var(--accent); outline-offset: 6px; border-radius: var(--radius-inner); }
+.nf .nf-note__text[data-drop]::after { content: ""; position: absolute; top: var(--drop-y, 0); left: var(--drop-x, -9px); width: 2px; height: var(--drop-height, 0); border-radius: 1px; background: var(--accent); pointer-events: none; }
 .nf .nf-note__text code { padding: 1px 6px; border-radius: 6px; background: var(--section); font-family: var(--font-mono); font-size: 0.85em; white-space: pre-wrap; }
 .nf .nf-note__text code:has(br) { display: block; margin: 0 0 0.6em; padding: var(--space-12) 14px; border-radius: var(--radius-inner); line-height: 1.6; }
 /* Shades which keep the text readable on every sheet of a sticky note, whatever the theme of the device */

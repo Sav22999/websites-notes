@@ -5,7 +5,7 @@ export * from "./dates";
 export * from "./note-colors";
 export * from "./sticky";
 export * from "./themes";
-export { NoteEditor, normalizeLink, type EditorState, type NoteEditorOptions, type SimpleFormat } from "./editor/NoteEditor";
+export { NoteEditor, type ImageProblem, normalizeLink, type EditorState, type NoteEditorOptions, type SimpleFormat } from "./editor/NoteEditor";
 export { default as NfButton } from "./components/NfButton.vue";
 export { default as NfChoiceList } from "./components/NfChoiceList.vue";
 export { default as NfConnectedDevices, type ConnectedDevice } from "./components/NfConnectedDevices.vue";
@@ -23,6 +23,7 @@ export { default as NfNavigation, type Section } from "./components/NfNavigation
 export { default as NfNoteCard } from "./components/NfNoteCard.vue";
 export { default as NfNoteColor } from "./components/NfNoteColor.vue";
 export { default as NfNoteText } from "./components/NfNoteText.vue";
+export { NOTE_IMAGE_MAX_BYTES, NOTE_IMAGE_MAX_SIDE, takePictures, toNoteImage } from "./editor/images";
 export { default as NfNotice } from "./components/NfNotice.vue";
 export { default as NfPopover } from "./components/NfPopover.vue";
 export { default as NfProgress } from "./components/NfProgress.vue";

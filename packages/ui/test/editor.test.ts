@@ -246,3 +246,142 @@ it("understands the addresses written by hand", () => {
   expect(normalizeLink("javascript:alert(1)")).toBe("");
   expect(normalizeLink("")).toBe("");
 });
+
+describe("pictures in the text", () => {
+  const PNG = "data:image/png;base64,iVBORw0KGgo=";
+  const long = (letter: string) => `data:image/png;base64,${letter.repeat(400)}`;
+  let problems: string[];
+  let room: number;
+  let bitmap: { width: number; height: number } | null;
+  let canvas: string[];
+  const file = (type = "image/png", size = 10) => new File([new Uint8Array(size)], "a", { type });
+  const transfer = (files: File[], texts: Record<string, string> = {}) =>
+    ({ files, types: [...Object.keys(texts), ...(files.length ? ["Files"] : [])], getData: (type: string) => texts[type] ?? "", dropEffect: "none" });
+  const fire = (type: string, field: string, data: unknown) => {
+    const event = Object.assign(new Event(type, { bubbles: true, cancelable: true }), { [field]: data });
+    root.dispatchEvent(event);
+    return event;
+  };
+  const paste = async (files: File[], texts?: Record<string, string>) => {
+    const event = fire("paste", "clipboardData", transfer(files, texts));
+    await settle();
+    return event;
+  };
+  const settle = () => vi.waitFor(() => { if (busy > 0) throw new Error("busy"); });
+  let busy = 0;
+
+  beforeEach(() => {
+    vi.useRealTimers();
+    problems = [];
+    room = Number.POSITIVE_INFINITY;
+    bitmap = { width: 100, height: 50 };
+    canvas = [];
+    Object.defineProperty(root, "isContentEditable", { value: true, configurable: true });
+    vi.stubGlobal("createImageBitmap", async () => { if (!bitmap) throw new Error("not a picture"); return bitmap; });
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:x", revokeObjectURL: () => undefined }));
+    // jsdom loads no picture
+    vi.stubGlobal("Image", class { onerror?: () => void; set src(_: string) { setTimeout(() => this.onerror?.()); } });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage: () => undefined, fillRect: () => undefined } as never);
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockImplementation(function (this: HTMLCanvasElement, type?: string, quality?: number) {
+      canvas.push(`${this.width}x${this.height} ${type} ${quality}`);
+      // Like WebKit: no WebP. A PNG is too large, and so is a JPEG of the best quality
+      return type === "image/webp" ? `data:image/png;base64,${"A".repeat(300_000)}` : `data:image/jpeg;base64,${"A".repeat(quality! > 0.7 ? 300_000 : 100)}`;
+    });
+    editor.destroy();
+    editor = new NoteEditor(root, { onChange: (html) => saved.push(html), onImageProblem: (problem) => problems.push(problem), hasRoomFor: (length) => length <= room });
+    const { insertImages } = editor;
+    editor.insertImages = (sources) => { busy++; return insertImages.call(editor, sources).finally(() => busy--); };
+    editor.setHtml("prima dopo");
+    root.focus();
+    caretAfter("prima");
+  });
+
+  it("puts a pasted picture where the caret is, as the add-on writes it", async () => {
+    const event = await paste([file()]);
+    expect(event.defaultPrevented).toBe(true);
+    expect(editor.getHtml()).toMatch(/^prima<img src="data:image\/png;base64,[A-Za-z0-9+/=]+"> dopo$/);
+    editor.undo();
+    expect(editor.getHtml()).toBe("prima dopo");
+    editor.redo();
+    expect(editor.getHtml()).toContain("<img");
+  });
+
+  it("makes a large picture small, and writes it as JPEG where there is no WebP", async () => {
+    bitmap = { width: 3024, height: 1964 };
+    await paste([file("image/png", 500)]);
+    expect(editor.getHtml()).toContain('<img src="data:image/jpeg;base64,');
+    expect(canvas).toEqual(["1200x779 image/webp 0.85", "1200x779 image/jpeg 0.85", "1200x779 image/jpeg 0.7"]);
+  });
+
+  it("uses the picture when its HTML could not be shown, and the HTML in the other cases", async () => {
+    await paste([file()], { "text/html": '<img src="http://localhost/a.png">' });
+    expect(editor.getHtml()).toContain('<img src="data:image/png');
+    editor.setHtml("x");
+    caretAfter("x");
+    await paste([file()], { "text/html": '<img src="https://example.com/a.png" class="b">' });
+    expect(editor.getHtml()).toBe('x<img src="https://example.com/a.png">');
+    editor.setHtml("x");
+    caretAfter("x");
+    await paste([file()], { "text/html": "<b>cella</b>" });
+    expect(editor.getHtml()).toBe("x<b>cella</b>");
+  });
+
+  it("goes where the caret was, and who goes on writing keeps the caret", async () => {
+    const pasted = paste([file()]);
+    caretAfter("dopo");
+    type(" ancora");
+    await pasted;
+    expect(editor.getHtml()).toMatch(/^prima<img [^>]+> dopo ancora$/);
+    type("!");
+    expect(editor.getHtml()).toMatch(/ dopo ancora!$/);
+  });
+
+  it("says why a picture is not in the text", async () => {
+    bitmap = null;
+    await paste([file()]);
+    bitmap = { width: 100, height: 50 };
+    room = 20;
+    await paste([file()]);
+    room = 1e6;
+    const pasted = paste([file()]);
+    editor.setHtml("un'altra nota");
+    await pasted;
+    expect(problems).toEqual(["not-valid", "too-large", "gone"]);
+    expect(editor.getHtml()).toBe("un'altra nota");
+  });
+
+  it("leaves a block of code before writing the picture", async () => {
+    editor.setHtml("<code>riga</code>");
+    caretAfter("riga");
+    await paste([file()]);
+    expect(editor.getHtml()).toMatch(/^<code>riga<\/code><img /);
+  });
+
+  it("takes a picture dropped from another app, not what is moved inside the text", async () => {
+    const over = fire("dragover", "dataTransfer", transfer([file()]));
+    expect([over.defaultPrevented, root.hasAttribute("data-drop")]).toEqual([true, true]);
+    expect(fire("drop", "dataTransfer", transfer([file("image/jpeg")])).defaultPrevented).toBe(true);
+    await settle();
+    expect(root.hasAttribute("data-drop")).toBe(false);
+    expect(editor.getHtml()).toContain('<img src="data:image/jpeg');
+    fire("dragstart", "dataTransfer", transfer([]));
+    expect(fire("drop", "dataTransfer", transfer([file()])).defaultPrevented).toBe(false);
+    fire("drop", "dataTransfer", transfer([file("application/pdf")]));
+    expect(problems).toEqual(["not-valid"]);
+  });
+
+  it("undoes and redoes with the right pictures, which are kept only once", () => {
+    editor.setHtml(`a<img src="${long("A")}">b<img src="${PNG}">`);
+    caretAfter("b");
+    for (const letter of "cdef") {
+      type(letter);
+      editor.toggle("bold");
+    }
+    const steps = JSON.stringify((editor as unknown as { history: { steps: unknown } }).history.steps);
+    expect(steps).not.toContain("AAAA");
+    while (editor.state.canUndo) editor.undo();
+    expect(editor.getHtml()).toBe(`a<img src="${long("A")}">b<img src="${PNG}">`);
+    editor.redo();
+    expect(editor.getHtml()).toContain(long("A"));
+  });
+});
