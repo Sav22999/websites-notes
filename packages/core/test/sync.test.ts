@@ -294,6 +294,29 @@ describe("SyncEngine", () => {
         expect([a, b].map(({ store }) => store.versions())).toEqual([[], []]);
       });
 
+      it("wins also when it is written after the other device has put the note back", async () => {
+        const { clock, a, b, note, syncAll } = await prepare();
+        b.store.create(PAGE, "page", { notes: "note of B" });
+        clock.advance(60);
+        await b.engine.sync();
+        a.store.update(note, { notes: "NEW TEXT" });
+        await syncAll();
+        expect([a, b].map(({ store }) => textsOf(store))).toEqual([["NEW TEXT", "note of B"], ["NEW TEXT", "note of B"]]);
+        expect([a, b].map(({ store }) => store.versions())).toEqual([[], []]);
+      });
+
+      it("wins when it comes from the web page, which writes the snapshot of the server", async () => {
+        const { server, clock, a, b, syncAll } = await prepare();
+        b.store.create(PAGE, "page", { notes: "note of B" });
+        clock.advance(60);
+        const snapshot = JSON.parse(server.data!);
+        Object.assign(snapshot.websites[PAGE]["all-notes"][0], { notes: "from the web", "last-update": formatSnapshotDate(clock.now()) });
+        Object.assign(server, { data: JSON.stringify({ ...snapshot, "last-update": formatSnapshotDate(clock.now()) }), revision: server.revision + 1 });
+        clock.advance(60);
+        await syncAll();
+        expect([a, b].map(({ store }) => textsOf(store))).toEqual([["from the web", "note of B"], ["from the web", "note of B"]]);
+      });
+
       it("wins when the other device has changed only the colour, later", async () => {
         const { server, clock, a, b, note, syncAll } = await prepare();
         await syncAll();
@@ -302,6 +325,8 @@ describe("SyncEngine", () => {
         b.store.update(note, { "tag-colour": "red" });
         await syncAll();
         expect([a, b].map(({ store }) => textsOf(store))).toEqual([["NEW TEXT"], ["NEW TEXT"]]);
+        // The copy with the other colour has the known text: nothing has been lost
+        expect([a, b].map(({ store }) => store.versions())).toEqual([[], []]);
         const { revision } = server;
         await syncAll();
         expect(server.revision).toBe(revision);
@@ -317,6 +342,10 @@ describe("SyncEngine", () => {
         expect([a, b].map(({ store }) => textsOf(store))).toEqual([["from B"], ["from B"]]);
         expect(a.store.versions().map((version) => version.note.notes)).toEqual(["from A"]);
       });
+
+      // For 6.0.1, together with the add-on: A creates a note and synchronises; B, which does not have it yet, writes in the same page
+      // and the merge puts the note of A back with a newer date; A deletes the note before it receives that merge
+      it.todo("a deleted note which nobody else has touched does not come back");
     });
 
     it("does not run ahead of the clock while somebody is writing", async () => {
