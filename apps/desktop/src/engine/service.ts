@@ -12,7 +12,7 @@ import type { Platform, Rect } from "../platform";
 import type { PlaceKind } from "./place";
 import { SyncScheduler } from "./scheduler";
 import { DEFAULT_SETTINGS, readSettings, type AppSettings } from "./settings";
-import { STICKY_MIN, placeSticky, keepOnScreen, readStickies, stickyKey, windowLabel, type Sticky } from "./stickies";
+import { STICKY_MIN, placeSticky, placeTab, keepOnScreen, readStickies, stickyKey, windowLabel, type Sticky } from "./stickies";
 
 /** What every window knows. `revision` grows each time the notes change */
 export interface SharedState {
@@ -347,6 +347,16 @@ export class Service {
     if (!this.findSticky(ref)) return;
     this.stickies = this.stickies.map((sticky) => (stickyKey(sticky) === stickyKey(ref) ? { ...sticky, ...change } : sticky));
     await this.saveStickies();
+  }
+
+  /** Leaves only the tab, and answers with its place. Decided here because no window knows where the tabs of the others are */
+  async reduceSticky(ref: NoteRef, area: Rect, wanted?: Sticky["tab"]): Promise<Rect | null> {
+    const sticky = this.findSticky(ref);
+    if (!sticky) return null;
+    const others = this.stickies.flatMap((other) => (other !== sticky && other.minimized && other.tab ? [other.tab] : []));
+    const { side, ...rect } = placeTab(sticky.rect, area, wanted ?? sticky.tab, others);
+    await this.updateSticky(ref, { minimized: true, tab: { y: rect.y, side } });
+    return rect;
   }
 
   async closeSticky(ref: NoteRef): Promise<void> {

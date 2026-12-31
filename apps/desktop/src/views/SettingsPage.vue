@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { NfButton, NfConnectedDevices, NfEmptyState, NfField, NfNotice, NfPopover, NfSettingRow, NfSettingsGroup, NOTE_FONTS, STICKY_THEMES, formatNoteDate, uiText, type NoteFont, type StickyTheme } from "@notefox/ui";
+import { NfButton, NfConnectedDevices, NfEmptyState, NfField, NfNotice, NfPopover, NfSettingRow, NfSettingsGroup, NfTextSize, NOTE_FONTS, STICKY_THEMES, formatNoteDate, uiText, type NoteFont, type StickyTheme } from "@notefox/ui";
 import { computed, onMounted, ref, shallowRef, watch } from "vue";
 import { useEngine } from "../app";
 import { commandLabel, EDITOR_SHORTCUTS, GROUPS, SHORTCUTS, showShortcut, type CommandId } from "../commands";
@@ -42,7 +42,7 @@ const shortcutOpen = ref(false);
 /** Registered now: another app may already have it */
 const tryShortcut = (shortcut: string) => platform.setGlobalShortcut(shortcut || null, () => void platform.emit("main", MESSAGES.openQuick));
 
-const sizes = computed(() => TEXT_SIZES.map((value) => ({ value: String(value), label: t(`size.${value}` as AppText) })));
+const sizes = computed(() => TEXT_SIZES.map((value) => ({ value, label: t(`size.${value}` as AppText) })));
 const shortcutGroups = computed(() => [
   { title: t("menu.file"), items: [...(GROUPS[0].items as CommandId[]), "settings", "quit"] }, { title: t("menu.view"), items: ["find", ...GROUPS[2].items] }, { title: t("menu.note"), items: GROUPS[3].items },
 ].map((group) => ({ ...group, items: (group.items as (CommandId | "-")[]).filter((id): id is CommandId => id !== "-" && SHORTCUTS[id] !== undefined) })));
@@ -100,9 +100,8 @@ const links: [icon: string, text: AppText, url: string][] = [
             </template>
           </NfPopover>
         </NfSettingRow>
-        <NfSettingRow icon="heading" :name="t('settings.size')">
-          <NfField class="app-field--bare app-field--row" :label="t('settings.size')" :model-value="String(state.settings.textSize)" :options="sizes" @update:model-value="set({ textSize: Number($event) })" />
-        </NfSettingRow>
+        <NfSettingRow icon="heading" :name="t('settings.size')" />
+        <NfTextSize :label="t('settings.size')" :model-value="state.settings.textSize" :sizes="sizes" @update:model-value="set({ textSize: $event })" />
       </NfSettingsGroup>
     </template>
 

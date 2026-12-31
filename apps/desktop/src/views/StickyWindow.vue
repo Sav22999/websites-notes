@@ -2,11 +2,11 @@
 /** A note kept on the desktop, or only its tab on the edge of the screen */
 import { getNoteText } from "@notefox/core";
 import { NfNoteText, NfPopover, NfStickyNote, NfStickyTab, NfTextColor, uiText, type NoteEditor, type StickyTheme } from "@notefox/ui";
-import { computed, onMounted, ref, shallowRef, watch } from "vue";
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from "vue";
 import { useApp } from "../app";
 import type { CommandId } from "../commands";
 import { undoOrRedo, useCommands } from "../composables";
-import { STICKY_MIN, TAB_HEIGHT, TAB_WIDTH, keepOnScreen, placeTab, type Sticky } from "../engine/stickies";
+import { STICKY_MIN, TAB_HEIGHT, TAB_WIDTH, keepOnScreen, type Sticky } from "../engine/stickies";
 import { NoteSession } from "../note-session";
 import { MESSAGES } from "../windows";
 
@@ -23,7 +23,7 @@ const title = computed(() => {
   const content = session.value?.note.value;
   return content?.title || (content && getNoteText(content).split("\n", 1)[0].slice(0, 60)) || uiText("nav.new");
 });
-watch(title, (value) => void win.setTitle(value));
+watch(title, (value) => void win.setTitle(value), { immediate: true });
 
 const update = (change: Partial<Sticky>) => {
   if (sticky.value) sticky.value = { ...sticky.value, ...change };
@@ -32,14 +32,18 @@ const update = (change: Partial<Sticky>) => {
 
 /** While the window is being moved by us, its new place is not a choice of the user */
 let moving = false;
-async function showTab() {
-  if (!sticky.value) return;
+async function showTab(wanted?: Sticky["tab"]) {
   moving = true;
-  const { side, ...rect } = placeTab(sticky.value.rect, await win.getWorkArea(), sticky.value.tab);
-  await win.setResizable(false, { width: 40, height: TAB_HEIGHT });
-  await win.setRect(rect);
-  await win.setOnTop(true);
-  await update({ minimized: true, tab: { y: rect.y, side } });
+  const rect = await notes.reduceSticky(note, await win.getWorkArea(), wanted);
+  if (rect) {
+    await win.setResizable(false, { width: TAB_WIDTH, height: TAB_HEIGHT });
+    await win.setRect(rect);
+    await win.setOnTop(true);
+    sticky.value = await notes.getSticky(note);
+    // On the other edge it has the same size but not the same shape
+    await nextTick();
+    win.refreshShadow?.();
+  }
   moving = false;
 }
 async function showNote() {
@@ -69,7 +73,10 @@ onMounted(async () => {
   session.value.flushEditor = () => editor.value?.flush();
   if (sticky.value.minimized) await showTab();
   focused.value = document.hasFocus();
-  if (!session.value.note.value.notes) text.value?.focusText();
+  if (session.value.note.value.notes) return;
+  // The text is drawn only now that the note is known
+  await nextTick();
+  text.value?.focusText();
 });
 watch(() => state.revision, async () => {
   const open = session.value;
@@ -97,19 +104,26 @@ function run(id: CommandId) {
 }
 useCommands(run);
 
+// On macOS the page is told: the window of the tab is almost never the one in use
+const over = ref(false);
+void platform.listen<boolean>("pointer-over", (value) => { over.value = value; });
+watch(() => (sticky.value?.minimized ? title.value : null), (tooltip) => void win.watchPointer?.(tooltip));
+
 // The tab moves along its edge, and to the other one
-let start: { x: number; y: number; top: number } | null = null;
+let start: { x: number; y: number; top?: number } | null = null;
 let moved = false;
 let frame = 0;
 async function press(event: PointerEvent) {
   (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   moved = false;
-  start = { x: event.screenX, y: event.screenY, top: (await win.getRect()).y };
+  // Known at once: a quick click ends before the place of the window arrives
+  const pressed = start = { x: event.screenX, y: event.screenY } as NonNullable<typeof start>;
+  pressed.top = (await win.getRect()).y;
 }
 function drag(event: PointerEvent) {
   if (!start) return;
   const distance = event.screenY - start.y;
-  if (!moved && Math.abs(distance) + Math.abs(event.screenX - start.x) < 5) return;
+  if (start.top === undefined || (!moved && Math.abs(distance) + Math.abs(event.screenX - start.x) < 5)) return;
   moved = true;
   const y = start.top + distance;
   cancelAnimationFrame(frame);
@@ -119,24 +133,25 @@ async function release(event: PointerEvent) {
   const from = start;
   start = null;
   if (!from || !sticky.value) return;
-  if (!moved) return showNote();
+  if (!moved || from.top === undefined) return showNote();
   cancelAnimationFrame(frame);
   const area = await win.getWorkArea();
   const side = event.screenX < area.x + area.width / 2 ? "left" as const : "right" as const;
-  await update({ tab: { y: from.top + event.screenY - from.y, side } });
-  await showTab();
+  await showTab({ y: from.top + event.screenY - from.y, side });
 }
 </script>
 
 <template>
   <template v-if="session && sticky">
-    <NfStickyTab
-      v-if="sticky.minimized" titled class="app-tab" :class="`app-tab--${sticky.tab?.side ?? 'right'}`" :style="{ width: `${TAB_WIDTH}px` }" :title="title" :color="session.note.value['tag-colour']"
-      @pointerdown="press" @pointermove="drag" @pointerup="release" @keydown.enter.prevent="showNote" @keydown.space.prevent="showNote"
-    />
+    <div
+      v-if="sticky.minimized" class="app-tab" :class="`app-tab--${sticky.tab?.side ?? 'right'}`" :title="win.watchPointer ? undefined : title"
+      @pointerdown="press" @pointermove="drag" @pointerup="release" @pointercancel="start = null" @keydown.enter.prevent="showNote" @keydown.space.prevent="showNote"
+    >
+      <NfStickyTab :class="{ 'nf-sticky-tab--open': over }" :title="title" :color="session.note.value['tag-colour']" />
+    </div>
     <NfStickyNote
       v-else class="app-sticky" drag-region :title="title" :theme="sticky.theme" :opacity="sticky.opacity" :active="focused" :pinned="sticky.onTop" @update:theme="update({ theme: $event as StickyTheme })"
-      @update:opacity="update({ opacity: $event })" @update:pinned="win.setOnTop($event); update({ onTop: $event })" @open="session.save().then(() => notes.showNote(note))" @minimize="showTab" @close="close"
+      @update:opacity="update({ opacity: $event })" @update:pinned="win.setOnTop($event); update({ onTop: $event })" @open="session.save().then(() => notes.showNote(note))" @minimize="showTab()" @close="close"
     >
       <NfNoteText
         ref="text" hide-title :note-id="session.id" :html="session.note.value.notes ?? ''" :spellcheck="state.settings.spellcheck" @ready="editor = $event" @open-link="platform.openUrl"

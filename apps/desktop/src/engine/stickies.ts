@@ -20,8 +20,10 @@ export interface Sticky extends NoteRef {
 
 export const STICKY_SIZE = { width: 312, height: 256 };
 export const STICKY_MIN = { width: 180, height: 120 };
-export const TAB_HEIGHT = 42;
-export const TAB_WIDTH = 200;
+/** The same tab as on the web pages */
+export const TAB_WIDTH = 44;
+export const TAB_HEIGHT = 96;
+const TAB_GAP = 8;
 
 export const stickyKey = (ref: NoteRef) => getDeletedNoteKey(ref.url, ref.id);
 /** Labels of the windows allow only a few characters */
@@ -69,8 +71,19 @@ export function keepOnScreen(rect: Rect, area: Rect): Rect {
   };
 }
 
-export function placeTab(rect: Rect, area: Rect, tab: Sticky["tab"], width = TAB_WIDTH): Rect & { side: "left" | "right" } {
-  const side = tab?.side ?? (rect.x + rect.width / 2 < area.x + area.width / 2 ? "left" : "right");
-  const y = Math.min(Math.max(tab?.y ?? rect.y, area.y), area.y + area.height - TAB_HEIGHT);
-  return { side, y, x: side === "left" ? area.x : area.x + area.width - width, width, height: TAB_HEIGHT };
+/** On the edge of the screen, as near as possible to the wanted place without covering the tabs of the other notes */
+export function placeTab(rect: Rect, area: Rect, wanted: Sticky["tab"], others: NonNullable<Sticky["tab"]>[] = []): Rect & { side: "left" | "right" } {
+  const bottom = area.y + area.height - TAB_HEIGHT;
+  const y = Math.min(Math.max(wanted?.y ?? rect.y, area.y), bottom);
+  const place = (side: "left" | "right", top: number) =>
+    ({ side, y: top, x: side === "left" ? area.x : area.x + area.width - TAB_WIDTH, width: TAB_WIDTH, height: TAB_HEIGHT });
+  const side = wanted?.side ?? (rect.x + rect.width / 2 < area.x + area.width / 2 ? "left" : "right");
+  // The other edge only when this one is full
+  for (const edge of [side, side === "left" ? "right" : "left"] as const) {
+    const taken = others.filter((other) => other.side === edge).map((other) => other.y);
+    const free = [y, ...taken.flatMap((other) => [other - TAB_HEIGHT - TAB_GAP, other + TAB_HEIGHT + TAB_GAP])]
+      .filter((top) => top >= area.y && top <= bottom && taken.every((other) => Math.abs(other - top) >= TAB_HEIGHT + TAB_GAP));
+    if (free.length) return place(edge, free.reduce((best, top) => (Math.abs(top - y) < Math.abs(best - y) ? top : best)));
+  }
+  return place(side, y);
 }

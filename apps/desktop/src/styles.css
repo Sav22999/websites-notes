@@ -259,6 +259,10 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: transparent;
 .nf-dialog .nf-sign-in { max-width: none; }
 .app-messages { position: fixed; left: 50%; bottom: 24px; z-index: 60; display: grid; gap: var(--space-8); width: max-content; max-width: min(460px, calc(100vw - 32px)); transform: translateX(-50%); }
 .app-messages .nf-notice { box-shadow: var(--shadow-popover); }
+/* A notice with a button: without room for both, the button goes under the text */
+.nf .nf-notice:has(> .nf-button) { flex-wrap: wrap; }
+.nf .nf-notice:has(> .nf-button) > div { flex-basis: min(240px, calc(100% - 34px)); }
+.nf .nf-notice > .nf-button { margin-inline-start: auto; }
 
 /* First start */
 .app-welcome { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(320px, 2fr) 3fr; }
@@ -313,13 +317,20 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: transparent;
 
 /* Sticky notes and quick note: they draw the whole window */
 [data-window="sticky"] .app-sticky { width: 100%; height: 100%; box-sizing: border-box; --note-size: calc(14px * var(--note-scale, 1)); }
-.nf .app-sticky .nf-note { --note-size: calc(14px * var(--note-scale, 1)); min-height: 100%; }
+/* The note is as large as its window: its shadow would only be seen as a grey ground in the corners. The system draws the one of the window */
+.nf .app-sticky.nf-sticky { box-shadow: none; }
+.nf .app-sticky .nf-note { --note-size: calc(14px * var(--note-scale, 1)); min-height: 100%; margin: 0; }
 .app-sticky .nf-note__text { min-height: 100%; }
-.app-sticky__color { position: absolute; right: 10px; bottom: 6px; }
-.app-sticky .app-sticky__color { bottom: 40px; }
+/* At the bottom of the text which is seen, also while it scrolls, and over the controls whatever their height: when the note is narrow they take two lines */
+.nf .app-sticky__color { position: sticky; bottom: 0; z-index: 1; width: 30px; height: 30px; margin: -30px -4px 0 auto; }
 .app-sticky__color button { display: grid; justify-items: center; gap: 1px; width: 30px; height: 30px; padding: 2px; border: 0; border-radius: 8px; background: color-mix(in srgb, currentColor 6%, transparent); color: inherit; font: inherit; font-weight: 700; line-height: 1.2; }
-.app-tab { touch-action: none; }
-.nf .app-tab--left { border-radius: 0 var(--radius) var(--radius) 0; }
+/* As wide as its window also under the pointer: a wider one would have an invisible part which takes the clicks */
+.app-tab { height: 100%; touch-action: none; }
+.nf .app-tab .nf-sticky-tab { width: 100%; height: 100%; }
+.nf .app-tab .nf-sticky-tab:active { background: var(--sticky-tab); }
+.nf .app-tab--left .nf-sticky-tab { flex-direction: row-reverse; border-radius: 0 var(--radius) var(--radius) 0; }
+.nf .app-tab--left .nf-sticky-tab[style*="--note"]::before { border-right: 0; border-left: 2px solid var(--on-sticky-tab); }
+.nf .app-tab--left .nf-sticky-tab svg { transform: scaleX(-1); }
 [data-window="quick"] { display: grid; }
 .nf .app-quick { display: flex; flex-direction: column; gap: var(--space-8); height: 100%; box-sizing: border-box; padding: 14px; border-radius: var(--radius); background: var(--section); overflow: hidden; }
 .app-quick > * { flex: none; }
@@ -332,6 +343,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: transparent;
 .app-quick__address input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; text-overflow: ellipsis; }
 .app-quick__address .nf-tag { flex: none; background: var(--tint); }
 .nf .app-quick__text { position: relative; flex: 1; min-height: 60px; padding: var(--space-10) 14px; border: 2px solid var(--primary); border-radius: var(--radius); background: var(--background); --note-size: calc(15px * var(--note-scale, 1)); overflow-y: auto; }
+.nf .app-quick__text .nf-note { min-height: 100%; }
 .app-quick .app-meta .nf-tag { background: var(--tint); }
 .app-quick__recent { display: grid; gap: 2px; padding-top: var(--space-6); border-top: 1px solid var(--border); }
 .app-quick__recent h2 { margin: 0 0 2px var(--space-8); color: var(--accent); font-size: var(--fs-small); }

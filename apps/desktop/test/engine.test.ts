@@ -95,6 +95,27 @@ describe("sticky notes of the desktop", () => {
     expect((await service.getSticky(moved))!.theme).toBe("pink");
   });
 
+  it("reduces many notes without covering any tab", async () => {
+    const { service } = await start();
+    const area = { x: 0, y: 25, width: 1440, height: 800 };
+    const items = Array.from({ length: 9 }, (_, index) => service.store.create("**global", "global", { notes: `nota ${index}` }));
+    for (const item of items) await service.openSticky(item);
+    // All together, as at the start of the app, with the places of the tabs of the previous version: 42 px high
+    for (const [index, item] of items.entries()) await service.updateSticky(item, { minimized: true, tab: { y: 100 + index * 50, side: "right" } });
+    const rects = (await Promise.all(items.map((item) => service.reduceSticky(item, area)))).map((rect) => rect!);
+    for (const [index, a] of rects.entries()) {
+      expect(a.y).toBeGreaterThanOrEqual(25);
+      expect(a.y + a.height).toBeLessThanOrEqual(825);
+      for (const b of rects.slice(index + 1)) expect(a.x !== b.x || Math.abs(a.y - b.y) >= 96).toBe(true);
+    }
+    // Seven on one edge, the others on the opposite one
+    expect(rects.filter((rect) => rect.x === 0).length).toBeGreaterThan(0);
+    // The place chosen by hand is kept, when it is free
+    await service.updateSticky(items[0], { minimized: false });
+    await service.closeSticky(items[1]);
+    expect(await service.reduceSticky(items[0], area, { y: 700, side: "left" })).toMatchObject({ x: 0, width: 44, height: 96 });
+  });
+
   it("stays inside the screen", () => {
     const area = { x: 0, y: 25, width: 1000, height: 700 };
     expect(keepOnScreen({ x: 2400, y: -300, width: 300, height: 200 }, area)).toEqual({ x: 700, y: 25, width: 300, height: 200 });
@@ -102,7 +123,7 @@ describe("sticky notes of the desktop", () => {
     const first = placeSticky([], area);
     const second = placeSticky([first], area);
     expect(second).not.toEqual(first);
-    expect(placeTab({ x: 650, y: 690, width: 300, height: 200 }, area, null)).toMatchObject({ side: "right", x: 800, y: 683 });
+    expect(placeTab({ x: 650, y: 690, width: 300, height: 200 }, area, null)).toEqual({ side: "right", x: 956, y: 629, width: 44, height: 96 });
     expect(placeTab({ x: 10, y: 100, width: 300, height: 200 }, area, null)).toMatchObject({ side: "left", x: 0, y: 100 });
     expect(readStickies('[{"url":"a","id":"b"},{"url":"a","id":"b","rect":{"x":1,"y":2,"width":3,"height":4},"theme":"no","opacity":9}]'))
       .toEqual([{ url: "a", id: "b", rect: { x: 1, y: 2, width: 3, height: 4 }, theme: "yellow", opacity: 1, onTop: true, minimized: false, tab: null }]);

@@ -6,7 +6,7 @@ import type { Service, SharedState } from "./service";
 const METHODS = [
   "getState", "getNote", "createNote", "updateNote", "findNotesAt", "removeEmptyNote", "removeNotes", "setArchived", "changePlace", "getLabels", "getSharedSettings",
   "getRecentNotes", "loadScreenshot", "attachImage", "detachScreenshot", "openNoteWindow", "showNote", "showMain", "getSticky", "openSticky", "updateSticky",
-  "closeSticky", "changeSettings",
+  "reduceSticky", "closeSticky", "changeSettings",
 ] as const satisfies readonly (keyof Service)[];
 export type NotesService = Pick<Service, (typeof METHODS)[number]>;
 
