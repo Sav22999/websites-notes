@@ -349,58 +349,6 @@ function dateToReadableText(date, also_time = true) {
     return day + ", " + new Intl.DateTimeFormat(locale, {hour: "numeric", minute: "2-digit"}).format(date);
 }
 
-/**
- * Use this function to capture errors and save on the local storage (to be used as logs)
- * @param context {string} - context of the error (where it happened) || use format "file::function[::line]"
- * @param text {string} - text to be saved as error || it's automatically saved also the date and time
- * @param url {string} - url of the page where the error happened (if applicable)
- */
-const MAX_ERROR_LOGS = 200;
-
-// Only the website is recorded, and only when it is a real one: never the full address of a page,
-// which may say what somebody was reading.
-function sanitizeErrorUrl(url) {
-    if (IS_SAFARI || typeof url !== "string" || !/^https?:\/\//.test(url) || url.startsWith("https://addons.mozilla.org")) return ""; //nothing at all in Safari
-    try {
-        return new URL(url).origin;
-    } catch (e) {
-        return "";
-    }
-}
-
-function sanitizeErrorText(text) {
-    return String(text).replace(/https?:\/\/[^\s"'<>]+/g, (url) => sanitizeErrorUrl(url) || "(address)");
-}
-
-function onError(context, text, url = undefined) {
-    try {
-        let safeUrl = sanitizeErrorUrl(url);
-        browser.storage.sync.get("anonymous-userid").then((resultSync) => {
-            let anonymous_userid = resultSync["anonymous-userid"];
-            if (anonymous_userid === undefined) {
-                anonymous_userid = generateSecureUUID();
-                browser.storage.sync.set({"anonymous-userid": anonymous_userid});
-            }
-            const error = {
-                datetime: getDate(),
-                context: context,
-                error: sanitizeErrorText(text),
-                url: safeUrl,
-                "notefox-version": browser.runtime.getManifest().version,
-                "anonymous-userid": anonymous_userid,
-            };
-            browser.storage.local.get("error-logs").then((result) => {
-                let error_logs = Array.isArray(result["error-logs"]) ? result["error-logs"] : [];
-                error_logs.push(error);
-                if (error_logs.length > MAX_ERROR_LOGS) error_logs = error_logs.slice(error_logs.length - MAX_ERROR_LOGS);
-                browser.storage.local.set({"error-logs": error_logs});
-            });
-        });
-    } catch (e) {
-        // never let error logging throw
-    }
-}
-
 function onTelemetry(action, context = null, url = null, os, other = null) {
     //only if somebody has chosen to send it
     if (settings_json["send-telemetry"] !== true && settings_json["send-telemetry"] !== "yes") return;
@@ -449,14 +397,7 @@ function onTelemetry(action, context = null, url = null, os, other = null) {
                         other: other,
                     };
                     //console.log("Telemetry log:", telemetry_logs);
-                    browser.storage.local.get("telemetry").then((result) => {
-                        let telemetry = [];
-                        if (result["telemetry"] !== undefined) {
-                            telemetry = result["telemetry"];
-                        }
-                        telemetry.push(telemetry_logs);
-                        browser.storage.local.set({telemetry: telemetry});
-                    });
+                    return saveTelemetry(telemetry_logs);
                 })
                 .catch((error) => {
                     console.error("Error getting browser info for telemetry:", error);

@@ -594,19 +594,19 @@ function getApiAddress(text) {
 }
 
 async function openErrorLogs() {
-    const result = await sync_local.get("error-logs");
-    const errors = Array.isArray(result["error-logs"]) ? result["error-logs"] : [];
+    const errors = await readRecords("error-logs");
     const getText = () => JSON.stringify({"notefox": getExportInformation(), "settings": settings_json, "errors": errors}, null, 2);
     const list = uiEl("div", {class: "nf-rows settings-errors"}, errors.slice(-100).reverse().map((error) => uiEl("div", {class: "nf-row"},
-        uiEl("span", {}, String(error["error"] || error["text"] || "?"), uiEl("small", {}, [error["context"], error["notefox-version"] || (error["notefox"] && error["notefox"]["version"])].filter(Boolean).join(", "))),
-        uiEl("em", {text: error["datetime"] ? datetimeToDisplay(error["datetime"], "auto") : ""}))));
+        uiEl("span", {}, error["error"], error["count"] > 1 ? uiEl("b", {class: "settings-error-count", dir: "ltr", text: "×" + error["count"]}) : null,
+            uiEl("small", {}, error["context"] + ", " + error["notefox-version"])),
+        uiEl("em", {text: datetimeToDisplay(error["last-datetime"] || error["datetime"], "auto")}))));
     const actions = [{label: getString("close-button"), kind: errors.length === 0 ? "" : "secondary"}];
     if (errors.length > 0) actions.push({label: getString("download-file-button"), kind: "", icon: "download", onclick: () => saveTextFile(getText(), "notefox-errors-" + getDate().substring(0, 10) + ".json")});
     const dialog = uiDialog({
         title: getString("error-logs-title"), width: 520,
         body: [getString("error-logs-body"), errors.length === 0 ? uiNotice({kind: "success", title: getString("error-logs-empty")}) : list,
             errors.length === 0 ? null : uiButton(getString("delete-logs-button"), {kind: "plain", icon: "trash", onclick: async () => {
-                await sync_local.set({"error-logs": []});
+                await clearRecords("error-logs");
                 dialog.close();
                 uiToast({kind: "success", title: getString("error-logs-deleted")});
             }})].filter(Boolean),

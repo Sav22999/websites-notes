@@ -667,7 +667,8 @@ async function handleSyncError(context, result) {
 
     if (!isNetworkFailure(result.code)) {
         console.error(`[sync-service.js::${context}] Error: `, result);
-        onError("sync-service.js::" + context, JSON.stringify({code: result.code, description: result.description}));
+        //the session has expired: it's normal, and the person is told by check_user()
+        if (!isAuthError(result.code)) onError("sync-service.js::" + context, JSON.stringify({code: result.code, description: result.description}));
     }
 }
 

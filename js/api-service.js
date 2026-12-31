@@ -13,8 +13,7 @@ try {
     onError("api-service.js::loadAPI", "Error loading API service: " + error.message);
 }
 
-// onError is defined once in background.js and shared in the background context
-// (api-service.js is loaded into the same service worker / background scope).
+// onError is defined in error-logs.js
 
 /**
  * Load the API service. The listener must be registered synchronously: when it is the message
@@ -190,12 +189,11 @@ async function check_user(login_id, token) {
         console.error("[api-service.js::check_user] Server unreachable", result);
     } else if (isAuthError(result.code) || result.code === 403) {
         console.error("[api-service.js::check_user] User is not valid: " + result.code);
-        onError("api-service.js::check_user", "User is not valid: " + result.code);
         await sendMessage({"check-user--expired": true});
         chrome.storage.sync.remove("notefox-account");
     } else {
         console.error("[api-service.js::check_user::exception] User is not valid", result);
-        onError("api-service.js::check_user::exception", "User is not valid: " + (result && result.code));
+        if (!isRateLimited(result.code)) onError("api-service.js::check_user::exception", "User is not valid: " + result.code);
         await sendMessage({"check-user--exception": true});
     }
 
