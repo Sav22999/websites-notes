@@ -111,6 +111,7 @@ const en: Record<UiText, string> = {
   "nav.notes": "All notes",
   "nav.sites": "Websites",
   "nav.folders": "Folders",
+  "nav.folderList": "List of folders",
   "nav.settings": "Settings",
   "nav.new": "New note",
   "textSize.sample": "Buy some milk and call Anna",
