@@ -106,6 +106,22 @@ describe("other windows", () => {
     await vi.waitFor(() => expect(answers).toHaveLength(1));
     expect(answers[0].error).toContain("Not allowed");
   });
+
+  it("never take the answer given to another window", async () => {
+    const { platform, service } = await start();
+    const listeners: { event: string; handler: (payload: any) => void }[] = [];
+    // The worst case: every window hears every message
+    const windowOf = (label: string) => ({
+      ...platform, label,
+      listen: async (event: string, handler: (payload: any) => void) => { listeners.push({ event, handler }); return () => undefined; },
+      emit: async (_target: string | null, event: string, payload: unknown) => listeners.filter((item) => item.event === event).forEach((item) => item.handler(payload)),
+    }) as unknown as Platform;
+    await serveWindows(windowOf("main"), service);
+    const items = ["una", "due", "tre"].map((notes) => service.store.create("**global", "global", { notes }));
+    const windows = await Promise.all(items.map((_, i) => connectToEngine(windowOf(`note-${i}`), () => undefined)));
+    const found = await Promise.all(windows.map((notes, i) => notes.getNote(items[i])));
+    expect(found.map((data) => data?.note.notes)).toEqual(["una", "due", "tre"]);
+  });
 });
 
 describe("texts of the interface", () => {

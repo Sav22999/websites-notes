@@ -71,7 +71,12 @@ onMounted(async () => {
   focused.value = document.hasFocus();
   if (!session.value.note.value.notes) text.value?.focusText();
 });
-watch(() => state.revision, () => session.value?.reload());
+watch(() => state.revision, async () => {
+  const open = session.value;
+  await open?.reload();
+  // Deleted: if something was being written, it is now in a new note
+  if (open && (open.missing.value || open.ref.value?.id !== note.id)) await win.close();
+});
 
 async function close() {
   await session.value?.save();

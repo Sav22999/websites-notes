@@ -136,7 +136,8 @@ export async function createTauriPlatform(): Promise<Platform> {
       await (await WebviewWindow.getByLabel(target))?.destroy();
     },
     emit: (target, event, payload) => (target === null ? emit(event, payload) : emitTo(target, event, payload)),
-    listen: (event, handler) => listen(event, ({ payload }) => handler(payload as never)),
+    // Without a target Tauri also gives a window the messages sent to the others
+    listen: (event, handler) => listen(event, ({ payload }) => handler(payload as never), { target: label }),
 
     openUrl: (url) => openUrl(url),
     readClipboard: () => clipboard.readText().catch(() => ""),

@@ -34,6 +34,8 @@ export interface ServiceOptions {
   apiUrl?: string;
   /** Milliseconds the start waits for the keychain */
   keychainTime?: number;
+  /** Milliseconds a sticky note has to close by itself when its note is deleted */
+  closeTime?: number;
 }
 
 /** A note as the other windows receive it */
@@ -373,7 +375,10 @@ export class Service {
     if (missing.length === 0) return;
     this.stickies = this.stickies.filter((sticky) => !missing.includes(sticky));
     void this.saveStickies();
-    missing.forEach((sticky) => void this.platform.closeWindow(windowLabel("sticky", sticky)));
+    // The window closes by itself, after it has put in a new note what was still being written
+    setTimeout(() => missing.forEach((sticky) => {
+      if (!this.findSticky(sticky)) void this.platform.closeWindow(windowLabel("sticky", sticky));
+    }), this.options.closeTime ?? 1500);
   }
 
   // Export and import

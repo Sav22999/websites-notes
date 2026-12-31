@@ -10,8 +10,8 @@ const METHODS = [
 ] as const satisfies readonly (keyof Service)[];
 export type NotesService = Pick<Service, (typeof METHODS)[number]>;
 
-interface Call { id: number; from: string; method: string; args: unknown[] }
-interface Answer { id: number; result?: unknown; error?: string }
+interface Call { id: string; from: string; method: string; args: unknown[] }
+interface Answer { id: string; result?: unknown; error?: string }
 
 export async function serveWindows(platform: Platform, service: Service): Promise<void> {
   await platform.listen<Call>("engine-call", async ({ id, from, method, args }) => {
@@ -27,7 +27,7 @@ export async function serveWindows(platform: Platform, service: Service): Promis
 }
 
 export async function connectToEngine(platform: Platform, onState: (state: Partial<SharedState>) => void): Promise<NotesService> {
-  const waiting = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
+  const waiting = new Map<string, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
   let last = 0;
   await platform.listen<Answer>("engine-answer", ({ id, result, error }) => {
     const call = waiting.get(id);
@@ -37,7 +37,8 @@ export async function connectToEngine(platform: Platform, onState: (state: Parti
   });
   await platform.listen<Partial<SharedState>>("engine-state", onState);
   const call = (method: string, args: unknown[]) => new Promise((resolve, reject) => {
-    const id = ++last;
+    // With the name of the window: the answer to another one can never be taken for its own
+    const id = `${platform.label}:${++last}`;
     waiting.set(id, { resolve, reject });
     void platform.emit("main", "engine-call", { id, from: platform.label, method, args } satisfies Call);
   });

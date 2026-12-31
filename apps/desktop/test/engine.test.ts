@@ -77,12 +77,12 @@ describe("sticky notes of the desktop", () => {
 
     windows.clear();
     await service.flush();
-    const again = await Service.start(platform, { onState: () => undefined });
+    const again = await Service.start(platform, { onState: () => undefined, closeTime: 10 });
     await again.reopenStickies({ x: 0, y: 25, width: 1440, height: 800 });
     expect(windows.get(windowLabel("sticky", item))!.rect).toEqual({ x: 5, y: 60, width: 300, height: 200 });
     again.store.remove([item]);
-    await Promise.resolve();
-    expect(windows.size).toBe(0);
+    expect(await again.getSticky(item)).toBeNull();
+    await vi.waitFor(() => expect(windows.size).toBe(0));
   });
 
   it("follows the note to another address", async () => {
