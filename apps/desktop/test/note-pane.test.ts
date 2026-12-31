@@ -11,9 +11,8 @@ import { createTestPlatform } from "./helpers";
 let view: VueApp | undefined;
 beforeAll(() => {
   setLocale("en");
-  // jsdom has neither the marks for the words which are searched, nor the sizes, nor the scrolling
+  // jsdom has neither the sizes nor the scrolling
   Element.prototype.scrollTo = () => undefined;
-  vi.stubGlobal("CSS", {});
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
 });
 afterEach(() => view?.unmount());
