@@ -7,8 +7,9 @@ const config: CapacitorConfig = {
   webDir: "dist",
   // Notes and addresses must not end up in the log of the device
   loggingBehavior: "none",
-  ios: { contentInset: "never", backgroundColor: "#ffffff" },
-  android: { backgroundColor: "#ffffff" },
+  ios: { contentInset: "never" },
+  // The colours of the interface need color-mix(), which arrived with 111
+  android: { minWebViewVersion: 111 },
   plugins: {
     Keyboard: { resize: KeyboardResize.Native, resizeOnFullScreen: true },
   },

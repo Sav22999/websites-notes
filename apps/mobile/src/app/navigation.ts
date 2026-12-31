@@ -50,6 +50,9 @@ export function replace(next: Page): void {
   stack.value = [...stack.value.slice(0, -1), next];
 }
 
+/** Inside a section: the swipe never changes section, the back button of Android does */
+export const canGoBack = () => closers.length > 0 || stack.value.length > 1;
+
 /** false when there is nothing to go back to */
 export function back(): boolean {
   const close = closers.pop();

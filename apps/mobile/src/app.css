@@ -84,8 +84,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: non
 /* Bottom bar of the phone */
 .m-tabs { position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; align-items: center; gap: var(--space-8); padding: 0 calc(var(--safe-right) + 12px) calc(max(var(--safe-bottom), 8px) + 4px) calc(var(--safe-left) + 12px); pointer-events: none; }
 .m-tabs > * { pointer-events: auto; }
-.m-tabs .nf-tabs { flex: 1; min-width: 0; max-width: none; background: var(--popover); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.22); }
-.m-tabs .nf-tabs a { min-width: 0; font-size: 12px; }
+.m-tabs .nf-tabs { flex: 1; min-width: 0; max-width: none; display: flex; background: var(--popover); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.22); }
+.m-tabs .nf-tabs a { flex: 1 1 auto; min-width: 48px; padding: 0 5px; white-space: nowrap; }
 .nf .m-new { flex: none; width: 60px; height: 66px; padding: 0; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.22); }
 [data-theme="dark"] .m-tabs .nf-tabs { box-shadow: inset 0 0 0 1px var(--border); }
 
@@ -125,6 +125,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: non
 .m-images img { width: 100%; height: 100%; object-fit: cover; }
 .m-images i { position: absolute; left: 6px; bottom: 6px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: var(--on-primary); }
 .nf .m-images .m-images__add { display: grid; place-content: center; justify-items: center; gap: 4px; width: 88px; border: 0; background: var(--section); font-size: 13px; font-weight: 600; }
+.m-images__waiting { width: 112px; height: 78px; border: 1px solid var(--border); border-radius: var(--radius-inner); overflow: hidden; }
 .m-images__add svg { color: var(--icon-accent); }
 .m-image-missing { display: grid; place-content: center; justify-items: center; gap: var(--space-8); width: 100%; height: 100%; color: var(--text-muted); text-align: center; }
 .m-image-missing small { font-size: var(--fs-small); }
@@ -155,7 +156,10 @@ html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: non
 .nf .m-tag-field .nf-tag { min-height: 36px; background: var(--background); font-size: var(--fs-small); }
 .nf .m-tag-field input { flex: 1 1 9ch; min-width: 9ch; height: 36px; padding: 0 var(--space-4); border: 0; outline: 0; background: none; font-size: 17px; }
 .m-tag-field:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
-.nf .m-color-dots { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 2px; }
+/* Only the dots: the name of the chosen one is in the title, the others are read aloud */
+.nf .m-color-dots { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 2px; font-size: 0; }
+.nf .m-color-dots button { justify-content: center; gap: 0; padding: 0; font-size: 0; }
+.nf .m-color-dots .nf-swatch { width: 30px; height: 30px; }
 
 /* Settings */
 .m-text { display: grid; gap: var(--space-6); }
@@ -211,7 +215,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: non
 .m-demo-page i { display: block; height: 72px; margin: 12px 0; border-radius: var(--radius-inner); background: var(--selected); }
 .m-demo-page u, .m-demo-device u { display: block; height: 7px; margin: 11px 0; border-radius: 4px; background: var(--track); }
 .m-demo-page u:nth-of-type(even) { width: 78%; }
-.nf .m-demo-card { position: absolute; top: 110px; left: calc(50% - 110px); width: 280px; background: var(--popover); box-shadow: var(--shadow-popover); --card-tag: var(--section); }
+.nf button.m-demo-card.nf-note-card { position: absolute; top: 110px; left: calc(50% - 110px); width: 280px; background: var(--popover); box-shadow: var(--shadow-popover); --card-tag: var(--section); }
 .nf .m-demo-scope { position: absolute; bottom: 22px; width: min(332px, calc(100% - 24px)); background: var(--popover); box-shadow: var(--shadow-popover); }
 .nf .m-demo-sticky { position: absolute; top: 112px; width: min(310px, calc(100% - 32px)); box-shadow: var(--shadow-popover); overflow: hidden; }
 .m-demo-list { display: grid; gap: var(--space-12); width: min(318px, calc(100% - 32px)); }

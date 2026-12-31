@@ -10,9 +10,10 @@ export interface NotefoxPlugin {
   setSecret(options: { key: string; value: string }): Promise<void>;
   removeSecret(options: { key: string }): Promise<void>;
 
-  /** What the user sent to Notefox with Share. Reading it empties the list */
-  takeShared(): Promise<{ items: SharedItem[] }>;
-  /** Labels and notes of each page, for the panel of Share, which cannot open the notes */
+  /** What the user sent to Notefox with Share. It stays there until it is removed, so nothing is lost if the app is closed */
+  getShared(): Promise<{ items: SharedItem[] }>;
+  removeShared(options: { ids: string[] }): Promise<void>;
+  /** iPhone and iPad: labels and notes of each page, for the panel of Share, which cannot open the notes */
   setShareContext(options: { context: string }): Promise<void>;
   addListener(event: "shared", listener: () => void): Promise<PluginListenerHandle>;
 

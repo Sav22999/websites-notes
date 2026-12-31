@@ -1,14 +1,15 @@
 import { getNoteKind } from "@notefox/core";
-import { isNative } from "../native/platform";
+import { isAndroid, isNative } from "../native/platform";
 import { native } from "../native/plugin";
 import { allNotes, store } from "./notefox";
+import { settings } from "./settings";
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 let last = "";
 
 /** The panel of Share needs the names of the labels and how many notes each address has. Never their text */
 export function shareLabelsWithSystem(): void {
-  if (!isNative) return;
+  if (!isNative || isAndroid) return;
   clearTimeout(timer);
   timer = setTimeout(() => {
     const counts: Record<string, number> = {};
@@ -17,6 +18,8 @@ export function shareLabelsWithSystem(): void {
       folders: store.labels("folder").map(({ name }) => name),
       tags: store.labels("tag").map(({ name }) => name),
       counts,
+      language: settings.language === "system" ? null : settings.language,
+      theme: settings.theme === "system" ? null : settings.theme,
     });
     if (context === last) return;
     last = context;

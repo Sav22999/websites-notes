@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { NfButton, NfEmptyState, NfNavigation, NfNotice, uiText } from "@notefox/ui";
+import { getNoteFolder } from "@notefox/core";
 import logo from "@notefox/ui/logos/logo-orange.svg";
 import AppSheet from "./components/AppSheet.vue";
 import SyncButton from "./components/SyncButton.vue";
@@ -35,9 +36,11 @@ const isPhone = computed(() => columns.value === 1);
 const isReady = computed(() => startState.value === "ready");
 /** With three columns the list and the open note are both on the screen */
 const shownList = computed(() => (columns.value === 3 || !detailPage.value ? listPage.value : null));
+/** Without the archived notes, as in Cartelle */
 const folders = computed(() => {
   void allNotes.value;
-  return isReady.value ? store.labels("folder") : [];
+  const names = isReady.value ? store.labels("folder").map(({ name }) => name) : [];
+  return names.map((name) => ({ name, count: notes.value.filter(({ note }) => getNoteFolder(note) === name).length }));
 });
 const counts = computed(() => ({
   notes: notes.value.length, sites: new Set(notes.value.filter(({ site }) => site).map(({ site }) => site)).size, folders: folders.value.length,

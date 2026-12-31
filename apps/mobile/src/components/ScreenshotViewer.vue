@@ -19,7 +19,7 @@ watch(() => props.images.length, (length) => {
   if (length === 0) emit("close");
   else index.value = Math.min(index.value, length - 1);
 });
-const details = computed(() => [image.value?.url && getSiteName(image.value.url), image.value?.date && formatNoteDate(new Date(parseSnapshotDate(image.value.date)))].filter(Boolean).join(", "));
+const details = computed(() => [image.value?.page && getSiteName(image.value.page), image.value?.created && formatNoteDate(new Date(parseSnapshotDate(image.value.created)))].filter(Boolean).join(", "));
 
 let touchStart = 0;
 function endTouch(event: TouchEvent) {
