@@ -1,0 +1,312 @@
+import { describe, expect, it } from "vitest";
+import { SyncEngine, ensureNoteIds, getDeletedNoteKey, mergeSnapshots, type NoteStore, type Session, type Snapshot, type SyncReport } from "../src";
+import { SESSION, createClock, createFakeServer, createStore, textsOf } from "./helpers";
+
+const PAGE = "https://example.com/a";
+
+async function createDevice(server: ReturnType<typeof createFakeServer>, clock: ReturnType<typeof createClock>, session: Session | null = SESSION) {
+  const { store, kv } = await createStore(clock);
+  const account = { session };
+  const reports: SyncReport[] = [];
+  const engine = new SyncEngine(server.api, account, store, { now: clock.now, onReport: (report) => reports.push(report) });
+  return { store, kv, engine, account, reports };
+}
+
+/** The add-on 5.1, as it is in js/sync-service.js: it only knows mergeSnapshots() */
+function createAddOn(server: ReturnType<typeof createFakeServer>, local: Snapshot) {
+  const addOn = { local, revision: null as number | null, pushes: 0 };
+  const push = () => {
+    server.data = JSON.stringify(addOn.local);
+    addOn.revision = ++server.revision;
+    addOn.pushes++;
+  };
+  return Object.assign(addOn, {
+    sync() {
+      ensureNoteIds(addOn.local.websites);
+      if (server.data === null) return push();
+      const remote = JSON.parse(server.data);
+      if (addOn.revision !== server.revision) addOn.local = JSON.parse(JSON.stringify(mergeSnapshots(addOn.local, remote)));
+      addOn.revision = server.revision;
+      if (JSON.stringify(addOn.local) !== JSON.stringify(remote)) push();
+    },
+  });
+}
+
+const texts = (snapshot: Snapshot, url = PAGE) => (snapshot.websites?.[url]?.["all-notes"] ?? []).map((note) => note.notes).sort();
+const edit = (store: NoteStore, text: string, to: string) => store.update(store.list().find((item) => item.note.notes === text)!, { notes: to });
+
+describe("SyncEngine", () => {
+  it("brings the notes of a device to another one", async () => {
+    const server = createFakeServer();
+    const clock = createClock();
+    const [a, b] = [await createDevice(server, clock), await createDevice(server, clock)];
+    a.store.create(PAGE, "page", { notes: "one" });
+    expect((await a.engine.sync()).status).toBe("synced");
+    expect(a.store.countPending()).toBe(0);
+    await b.engine.sync();
+    expect(textsOf(b.store)).toEqual(["one"]);
+    // Nothing new: only the cheap question
+    server.calls.length = 0;
+    await Promise.all([a.engine.sync(), b.engine.sync()]);
+    expect(server.calls).toEqual(["data/get/last-update", "data/get/last-update"]);
+  });
+
+  it("joins the notes already on the device to the ones of the account, also at the first sign-in", async () => {
+    const server = createFakeServer();
+    const clock = createClock();
+    const [a, b] = [await createDevice(server, clock), await createDevice(server, clock)];
+    a.store.create(PAGE, "page", { notes: "from a" });
+    await a.engine.sync();
+    b.store.create(PAGE, "page", { notes: "from b" });
+    b.store.create("**global", "global", { notes: "global" });
+    await b.engine.sync();
+    await a.engine.sync();
+    expect(textsOf(b.store)).toEqual(["from a", "from b", "global"]);
+    expect(textsOf(a.store)).toEqual(["from a", "from b", "global"]);
+  });
+
+  it("does not overwrite data written between the first question and the first write", async () => {
+    const server = createFakeServer();
+    const clock = createClock();
+    const [a, b] = [await createDevice(server, clock), await createDevice(server, clock)];
+    b.store.create("https://b.com", "domain", { notes: "b" });
+    a.store.create(PAGE, "page", { notes: "a" });
+    server.beforeInsert = () => {
+      server.data = JSON.stringify(b.store.buildSnapshot());
+      server.revision = 1;
+    };
+    await a.engine.sync();
+    expect(textsOf(a.store)).toEqual(["a", "b"]);
+    expect(Object.keys(JSON.parse(server.data!).websites).sort()).toEqual(["https://b.com", PAGE].sort());
+  });
+
+  it("keeps two changes to different notes of the same page", async () => {
+    const server = createFakeServer();
+    const clock = createClock();
+    const [a, b] = [await createDevice(server, clock), await createDevice(server, clock)];
+    a.store.create(PAGE, "page", { notes: "one" });
+    a.store.create(PAGE, "page", { notes: "two" });
+    await a.engine.sync();
+    await b.engine.sync();
+    clock.advance(60);
+    edit(a.store, "one", "one changed");
+    clock.advance(60);
+    edit(b.store, "two", "two changed");
+    await b.engine.sync();
+    await a.engine.sync();
+    await b.engine.sync();
+    expect(textsOf(a.store)).toEqual(["one changed", "two changed"]);
+    expect(textsOf(b.store)).toEqual(["one changed", "two changed"]);
+    expect(a.store.versions()).toEqual([]);
+  });
+
+  it("on a real conflict the newest version wins and the other one stays on the device", async () => {
+    const server = createFakeServer();
+    const clock = createClock();
+    const [a, b] = [await createDevice(server, clock), await createDevice(server, clock)];
+    a.store.create(PAGE, "page", { notes: "start" });
+    await a.engine.sync();
+    await b.engine.sync();
+    clock.advance(60);
+    edit(a.store, "start", "early version");
+    clock.advance(60);
+    edit(b.store, "start", "late version");
+    await b.engine.sync();
+    await a.engine.sync();
+    expect(textsOf(a.store)).toEqual(["late version"]);
+    expect(a.reports.at(-1)!.conflicts).toMatchObject([{ note: { notes: "early version" }, origin: "this-device", reason: "conflict" }]);
+    expect(server.data).not.toContain("early version");
+    a.store.restoreVersion(a.store.versions()[0]);
+    clock.advance(1);
+    await a.engine.sync();
+    await b.engine.sync();
+    expect(textsOf(b.store)).toEqual(["early version"]);
+    expect(a.store.versions()).toMatchObject([{ note: { notes: "late version" }, reason: "replaced" }]);
+    clock.advance(31 * 24 * 60 * 60);
+    expect(a.store.versions()).toEqual([]);
+  });
+
+  it("deletes on every device, but not a version changed after the deletion", async () => {
+    const server = createFakeServer();
+    const clock = createClock();
+    const [a, b] = [await createDevice(server, clock), await createDevice(server, clock)];
+    a.store.create(PAGE, "page", { notes: "one" });
+    a.store.create(PAGE, "page", { notes: "two" });
+    await a.engine.sync();
+    await b.engine.sync();
+    clock.advance(60);
+    a.store.remove(a.store.list());
+    await a.engine.sync();
+    edit(b.store, "two", "two changed");
+    await b.engine.sync();
+    await a.engine.sync();
+    expect(textsOf(b.store)).toEqual(["two changed"]);
+    expect(textsOf(a.store)).toEqual(["two changed"]);
+  });
+
+  it("works offline and sends everything later", async () => {
+    const server = createFakeServer();
+    const device = await createDevice(server, createClock());
+    server.isOffline = true;
+    device.store.create(PAGE, "page", { notes: "a" });
+    expect((await device.engine.sync()).status).toBe("offline");
+    expect(device.store.countPending()).toBe(1);
+    server.isOffline = false;
+    expect((await device.engine.sync()).status).toBe("synced");
+    expect([device.store.countPending(), server.revision]).toEqual([0, 1]);
+  });
+
+  it("sends what was written while it was sending", async () => {
+    const server = createFakeServer();
+    const device = await createDevice(server, createClock());
+    device.store.create(PAGE, "page", { notes: "a" });
+    server.beforeInsert = () => void device.store.create(PAGE, "page", { notes: "b" });
+    await device.engine.sync();
+    expect(texts(JSON.parse(server.data!))).toEqual(["a", "b"]);
+    expect(device.store.syncState.pending).toBe(false);
+  });
+
+  it("keeps the notes when the session is over, and never writes over data it cannot read", async () => {
+    const server = createFakeServer();
+    const device = await createDevice(server, createClock());
+    device.store.create(PAGE, "page", { notes: "a" });
+    server.failWith = { status: 401, text: JSON.stringify({ code: 404, data: null }) };
+    expect((await device.engine.sync()).status).toBe("needs-login");
+    // A page of the hosting, not an answer of the API
+    server.failWith = { status: 403, text: "<html>" };
+    expect((await device.engine.sync()).status).toBe("offline");
+    server.failWith = null;
+    Object.assign(server, { data: "{broken", revision: 3 });
+    expect((await device.engine.sync()).status).toBe("failed");
+    expect([server.data, server.revision, textsOf(device.store)]).toEqual(["{broken", 3, ["a"]]);
+  });
+
+  it("never replaces the settings of the add-on", async () => {
+    const server = createFakeServer();
+    const clock = createClock();
+    const settings = { theme: "dark", "consider-parameters": true };
+    server.data = JSON.stringify({ notefox: { version: "5.1" }, settings, websites: {}, "sticky-notes": { coords: { x: "1px" } }, storage: "local", "last-update": "2026-01-01 10:00:00" });
+    server.revision = 5;
+    const device = await createDevice(server, clock);
+    device.store.create(PAGE, "page", { notes: "a" });
+    await device.engine.sync();
+    expect(JSON.parse(server.data!)).toMatchObject({ settings, storage: "local", "sticky-notes": { coords: { x: "1px" } } });
+    // Changed by the add-on while this device changes a note later
+    const changed = { ...JSON.parse(server.data!), settings: { ...settings, theme: "light" } };
+    Object.assign(server, { data: JSON.stringify(changed), revision: 9 });
+    clock.advance(3600);
+    device.store.create(PAGE, "page", { notes: "b" });
+    await device.engine.sync();
+    expect(JSON.parse(server.data!).settings.theme).toBe("light");
+    expect(device.store.sharedSettings.theme).toBe("light");
+  });
+
+  it("recognises the notes of another account", async () => {
+    const server = createFakeServer();
+    const device = await createDevice(server, createClock());
+    device.store.create(PAGE, "page", { notes: "a" });
+    expect(device.engine.hasNotesOfAnotherAccount(SESSION)).toBe(false);
+    await device.engine.sync();
+    expect(device.engine.hasNotesOfAnotherAccount({ ...SESSION, email: " SARA@example.com" })).toBe(false);
+    expect(device.engine.hasNotesOfAnotherAccount({ ...SESSION, email: "other@example.com" })).toBe(true);
+    await device.store.clear();
+    expect([textsOf(device.store), device.store.syncState.revision]).toEqual([[], null]);
+  });
+});
+
+describe("together with the add-on 5.1", () => {
+  it("both end with the same notes, and then nobody writes anymore", async () => {
+    const server = createFakeServer();
+    const clock = createClock();
+    const device = await createDevice(server, clock);
+    const addOn = createAddOn(server, { notefox: { version: "5.1" }, settings: { theme: "dark" }, websites: { [PAGE]: { type: 2, domain: "https://example.com", "all-notes": [{ notes: "old", title: "", "last-update": device.store.date() }] } }, "last-update": device.store.date() });
+    addOn.sync();
+    await device.engine.sync();
+    clock.advance(60);
+    // Both add a note to the same page before synchronising: 5.1 alone would keep one address only
+    device.store.create(PAGE, "page", { notes: "from the phone" });
+    clock.advance(60);
+    addOn.local.websites![PAGE]["all-notes"]!.push({ "note-id": "x", notes: "from the add-on", "last-update": device.store.date() });
+    addOn.local["last-update"] = device.store.date();
+    addOn.sync();
+    await device.engine.sync();
+    addOn.sync();
+    await device.engine.sync();
+    const all = ["from the add-on", "from the phone", "old"];
+    expect(textsOf(device.store)).toEqual(all);
+    expect(texts(addOn.local)).toEqual(all);
+    const { revision } = server;
+    for (let i = 0; i < 4; i++) {
+      addOn.sync();
+      await device.engine.sync();
+    }
+    // The add-on may write once more to put its own "notefox" section, this client never answers to that
+    expect(server.revision - revision).toBeLessThanOrEqual(1);
+  });
+
+  it("a deletion made here reaches the add-on, and one made there arrives here", async () => {
+    const server = createFakeServer();
+    const clock = createClock();
+    const device = await createDevice(server, clock);
+    device.store.create(PAGE, "page", { notes: "a" });
+    device.store.create(PAGE, "page", { notes: "b" });
+    await device.engine.sync();
+    const addOn = createAddOn(server, { notefox: { version: "5.1" }, settings: {}, websites: {}, "last-update": "2026-01-01 10:00:00" });
+    addOn.sync();
+    expect(texts(addOn.local)).toEqual(["a", "b"]);
+    clock.advance(60);
+    device.store.remove([device.store.list()[0]]);
+    await device.engine.sync();
+    addOn.sync();
+    expect(texts(addOn.local)).toEqual(["b"]);
+    clock.advance(60);
+    const [note] = addOn.local.websites![PAGE]["all-notes"]!;
+    addOn.local["deleted-notes"] = { ...addOn.local["deleted-notes"], [getDeletedNoteKey(PAGE, note["note-id"]!)]: { version: note["last-update"]!, moves: 0, at: device.store.date() } };
+    addOn.local.websites = {};
+    addOn.local["last-update"] = device.store.date();
+    addOn.sync();
+    await device.engine.sync();
+    expect(device.store.list()).toEqual([]);
+  });
+
+  it("never loses a note, whatever two devices and an add-on do", async () => {
+    let seed = 7;
+    const random = (max: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % max;
+    for (let round = 0; round < 60; round++) {
+      const server = createFakeServer();
+      const clock = createClock();
+      const devices = [await createDevice(server, clock), await createDevice(server, clock)];
+      const addOn = createAddOn(server, { notefox: { version: "5.1" }, settings: {}, websites: {}, "last-update": "2026-01-01 10:00:00" });
+      const created = new Set<string>();
+      for (let step = 0; step < 25; step++) {
+        clock.advance(1 + random(90));
+        const device = devices[random(2)];
+        const url = ["https://a.com/1", "https://a.com/2"][random(2)];
+        const action = random(5);
+        if (action <= 1) {
+          const name = `n${step}`;
+          device.store.create(url, "page", { title: name, notes: name });
+          created.add(name);
+        } else if (action === 2) {
+          const items = device.store.list();
+          if (items.length > 0) device.store.update(items[random(items.length)], { notes: `edit ${step}` });
+        } else if (action === 3) await device.engine.sync();
+        else addOn.sync();
+      }
+      for (let i = 0; i < 3; i++) {
+        for (const device of devices) await device.engine.sync();
+        addOn.sync();
+      }
+      for (const device of devices) await device.engine.sync();
+      const titles = devices.map((device) => device.store.list().map((item) => item.note.title).sort());
+      expect(titles[0]).toEqual([...created].sort());
+      expect(titles[1]).toEqual(titles[0]);
+    }
+  });
+});
+
+it("knows the case the add-on alone does not solve: two devices adding a note to the same page", () => {
+  const entry = (...notes: string[]) => ({ [PAGE]: { type: 2, "all-notes": notes.map((text, index) => ({ "note-id": text, notes: text, "last-update": `2026-12-31 10:0${index}:0${text.length}` })) } });
+  const merged = mergeSnapshots({ websites: entry("a", "bb"), "last-update": "2026-12-31 10:01:02" }, { websites: entry("a", "ccc"), "last-update": "2026-12-31 10:01:03" })!;
+  expect(texts(merged)).toEqual(["a", "ccc"]);
+});
