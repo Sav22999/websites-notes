@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { NfChoiceList, NfSettingRow, NfSettingsGroup, setLocale } from "@notefox/ui";
+import { NfChoiceList, NfSettingRow, NfSettingsGroup, NfThemeChoice, setLocale } from "@notefox/ui";
 import { NOTEFOX_VERSION } from "@notefox/core";
 import AccountPage from "./settings/AccountPage.vue";
 import DeleteAccountPage from "./settings/DeleteAccountPage.vue";
@@ -29,12 +29,17 @@ const component = computed(() => PAGES[props.page as keyof typeof PAGES]);
 /** The pages which are only a choice in a list */
 const choice = computed(() => {
   switch (props.page) {
-    case "theme": return { key: "theme", title: text("settings.theme"), options: (["system", "light", "dark"] as const).map((value) => ({ value, title: text(`theme.${value}`) })) };
     case "font": return { key: "font", title: text("settings.font"), options: NOTE_FONTS.map((value) => ({ value, title: value })) };
     case "text-size": return { key: "textSize", title: text("settings.textSize"), options: (Object.keys(TEXT_SIZES) as Settings["textSize"][]).map((value) => ({ value, title: text(`size.${value}`) })) };
     case "language": return { key: "language", title: text("settings.language"), options: (["system", "it", "en"] as const).map((value) => ({ value, title: text(`language.${value}`) })) };
     default: return null;
   }
+});
+/** "auto" is the name of the common parts for the theme of the system */
+const themes = computed(() => (["auto", "light", "dark"] as const).map((value) => ({ value, title: text(`theme.${value === "auto" ? "system" : value}`) })));
+const theme = computed({
+  get: () => (settings.theme === "system" ? "auto" : settings.theme),
+  set: (value) => { settings.theme = value === "auto" ? "system" : value; },
 });
 function choose(value: string) {
   Object.assign(settings, { [choice.value!.key]: value });
@@ -49,6 +54,10 @@ const LINKS = [
 
 <template>
   <component :is="component" v-if="component" :key="page" :page="page" />
+  <template v-else-if="page === 'theme'">
+    <ScreenHeader :title="text('settings.theme')" back />
+    <NfThemeChoice v-model="theme" :label="text('settings.theme')" :options="themes" />
+  </template>
   <template v-else-if="choice">
     <ScreenHeader :title="choice.title" back />
     <NfChoiceList :model-value="(settings[choice.key as keyof Settings] as string)" :label="choice.title" :options="choice.options" @update:model-value="choose">
