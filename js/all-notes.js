@@ -131,13 +131,6 @@ async function load() {
     hasAccount = !!account && account["login-id"] !== undefined;
 }
 
-function getSite(url, entry) {
-    if (url === "**global") return url;
-    if (entry["domain"]) return entry["domain"];
-    const match = url.match(/^[^:]+:\/\/[^/]+/);
-    return match !== null ? match[0] : url;
-}
-
 /**
  * The notes one by one
  * @returns {{key: string, url: string, id: string, note: Object, entry: Object, site: string, time: number}[]}

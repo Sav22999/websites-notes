@@ -322,3 +322,13 @@ function normalizeNoteAddress(value, site) {
         return null;
     }
 }
+
+/**
+ * The site of a note, as it is in "All notes"
+ */
+function getSite(url, entry) {
+    if (url === "**global") return url;
+    if (entry["domain"]) return entry["domain"];
+    const match = url.match(/^[^:]+:\/\/[^/]+/);
+    return match !== null ? match[0] : url;
+}

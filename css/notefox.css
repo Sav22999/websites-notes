@@ -402,3 +402,13 @@ mark [data-text-color], [data-text-color] mark {
         transition: width 0.15s ease;
     }
 }
+
+/* In the dark themes the dialogs have the colour of the sections: what is inside must be told apart */
+[data-theme="dark"] .nf .nf-dialog .nf-field input, [data-theme="dark"] .nf .nf-dialog .nf-field select,
+[data-theme="dark"] .nf .nf-dialog textarea.ui-textarea, [data-theme="dark"] .nf .nf-dialog .nf-rows {
+    background: var(--background);
+}
+
+.nf .nf-dialog__actions .nf-first:not(.nf-button--plain) {
+    padding: 0 var(--space-16);
+}

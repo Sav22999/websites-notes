@@ -294,6 +294,8 @@ function uiDialog(options) {
         "--ui-dialog-width": (options.width || 520) + "px"
     }, head, body, foot);
     dialog.body = body;
+    dialog.submit = actions[actions.length - 1] || null;
+    dialog.first = foot === null ? null : foot.querySelector(":scope > .nf-first");
     const backdrop = uiEl("div", {class: "nf ui-backdrop"}, dialog.element);
 
     dialog.close = (value = null) => {

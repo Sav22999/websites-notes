@@ -1428,7 +1428,7 @@ function datetimeToDisplay(datetime, format = undefined, also_time = true) {
         datetimeToReturn = `${month}/${day}/${year}`;
     } else if (formatToUse === "ddmmyyyy1-12h") {
         //DD/MM/YYYY HH:MM:SS a.m./p.m.
-        datetimeToReturn = `${month}.${day}.${year}`;
+        datetimeToReturn = `${day}/${month}/${year}`;
     }
 
     if (also_time) {
@@ -1896,11 +1896,14 @@ function htmlToDiffLines(html) {
     let text = html.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
     // Collapse empty block placeholders like <div><br></div> or <p><br></p> to a single newline
     text = text.replace(/<(div|p|li|h[1-6]|blockquote)[^>]*>\s*<br\s*\/?>\s*<\/\1>/gi, "\n");
+    // A block starts on its own line, also after some text
+    text = text.replace(/<(ul|ol|div|p|h[1-6]|blockquote|pre)[^>]*>/gi, "\u0001");
     text = text.replace(/<li[^>]*>/gi, "• ");
     text = text.replace(/<br\s*\/?>/gi, "\n");
     text = text.replace(/<hr\s*\/?>/gi, "\n---\n");
     text = text.replace(/<\/(div|p|li|tr|h[1-6]|blockquote|pre)>/gi, "\n");
     text = text.replace(/<[^>]+>/g, "");
+    text = text.replace(/([^\n\u0001])\u0001+/g, "$1\n").replace(/\u0001/g, "");
     text = decodeHtmlEntitiesForDiff(text);
     // Remove a single trailing newline emitted by closing the final block element
     if (text.endsWith("\n")) {
@@ -2384,6 +2387,14 @@ function detectImportConflicts(existingWebsites, importedWebsites) {
     };
 }
 
+/**
+ * The synchronisation keeps the newest version of an address: what the user chooses to import must
+ * be newer than what was there, otherwise the other devices would put the old one back
+ */
+function getImportedNoteDate(note, existing) {
+    return noteDateToTime(note["last-update"]) > noteDateToTime(existing["last-update"]) ? note["last-update"] : getDate();
+}
+
 function applyImportWithResolutions(existingWebsites, importedWebsites, resolutionsMap, defaultAction = "skip") {
     const {
         conflicts,
@@ -2414,6 +2425,8 @@ function applyImportWithResolutions(existingWebsites, importedWebsites, resoluti
             normalizeTagColourValue(importedMigrated[url]["tag-colour"]) !== "none") {
             impNote["tag-colour"] = importedMigrated[url]["tag-colour"];
         }
+        const newest = resultWebsites[url]["all-notes"].reduce((latest, note) => noteDateToTime(note["last-update"]) > noteDateToTime(latest["last-update"]) ? note : latest, {});
+        impNote["last-update"] = getImportedNoteDate(impNote, newest);
         resultWebsites[url]["all-notes"].push(impNote);
         stats.imported++;
     }
@@ -2440,6 +2453,7 @@ function applyImportWithResolutions(existingWebsites, importedWebsites, resoluti
         if (action === "overwrite") {
             //the note is still the existing one, with another content
             const replacement = cloneNoteData(importedNotes[impIdx]);
+            replacement["last-update"] = getImportedNoteDate(replacement, existingNotes[exIdx]);
             ["note-id", "moved-at", "move-count"].forEach((field) => {
                 if (existingNotes[exIdx][field] !== undefined) replacement[field] = existingNotes[exIdx][field];
                 else delete replacement[field];
@@ -2454,7 +2468,9 @@ function applyImportWithResolutions(existingWebsites, importedWebsites, resoluti
             }
             stats.overwritten++;
         } else if (action === "merge") {
-            existingNotes[exIdx] = mergeTwoNotes(existingNotes[exIdx], importedNotes[impIdx]);
+            const mergedNote = mergeTwoNotes(existingNotes[exIdx], importedNotes[impIdx]);
+            mergedNote["last-update"] = getImportedNoteDate(mergedNote, existingNotes[exIdx]);
+            existingNotes[exIdx] = mergedNote;
             if (normalizeTagColourValue(existingEntry["tag-colour"]) === "none" &&
                 normalizeTagColourValue(importedEntry["tag-colour"]) !== "none") {
                 existingEntry["tag-colour"] = importedEntry["tag-colour"];
