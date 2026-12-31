@@ -383,9 +383,12 @@ function updateIcon(color, tabId, enabled = true) {
         path: dataUrl, tabId: tabId
     });
 
-    browser.sidebarAction.setIcon({
-        path: dataUrl, tabId: tabId
-    });
+    //Firefox for Android has no sidebar, no windows, no shortcuts and no menus
+    if (browser.sidebarAction !== undefined) {
+        browser.sidebarAction.setIcon({
+            path: dataUrl, tabId: tabId
+        });
+    }
 
     //update badge if settings_json["show-icon-badge"] is true
     if (enabled && settings_json["show-icon-badge"] !== undefined && settings_json["show-icon-badge"] === true) {
@@ -449,9 +452,11 @@ function registerTabListeners() {
             tabUpdated();
         }
     });
-    browser.windows.onFocusChanged.addListener(function () {
-        tabUpdated();
-    });
+    if (browser.windows !== undefined) {
+        browser.windows.onFocusChanged.addListener(function () {
+            tabUpdated();
+        });
+    }
 
     browser.runtime.onMessage.addListener((message) => {
         if (message["updated"] !== undefined && message["updated"]) {
@@ -836,6 +841,7 @@ function getTheProtocol(url) {
 }
 
 function listenerShortcuts() {
+    if (browser.commands === undefined) return;
     browser.commands.onCommand.addListener((command) => {
         if (command === "opened-by-domain") {
             //domain
@@ -1250,6 +1256,7 @@ async function readString(key) {
 }
 
 async function updateContextMenu(enabled) {
+    if (browser.menus === undefined) return;
     const title = enabled ? await readString("context-menu-title").catch(() => "Notefox") : "";
     await browser.menus.removeAll();
     if (enabled) browser.menus.create({id: CONTEXT_MENU_ID, title: title, contexts: ["selection"]});
@@ -1277,7 +1284,7 @@ function getContextMenuPageKey(pageUrl, settings) {
     return urlKey;
 }
 
-browser.menus.onClicked.addListener((info, tab) => {
+if (browser.menus !== undefined) browser.menus.onClicked.addListener((info, tab) => {
     if (info.menuItemId !== CONTEXT_MENU_ID) return;
     let selectedText = info.selectionText || "";
     if (!selectedText) return;
