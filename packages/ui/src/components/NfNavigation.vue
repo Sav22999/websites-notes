@@ -49,6 +49,11 @@ function setOpen(open: boolean) {
   isOpen.value = open;
   emit("update:foldersOpen", open);
 }
+/** Safari does not focus a button which is clicked: without it the arrow keys would not reach the list */
+function toggle() {
+  arrow.value?.[0]?.focus();
+  setOpen(!isOpen.value);
+}
 function onKeydown(event: KeyboardEvent) {
   if (!["ArrowLeft", "ArrowRight"].includes(event.key) || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
   event.preventDefault();
@@ -67,7 +72,7 @@ function onKeydown(event: KeyboardEvent) {
         <NfIcon :name="section.icon" :size="20" />{{ uiText(`nav.${section.id}`) }}<small v-if="shape === 'sidebar' && counts[section.id] !== undefined">{{ counts[section.id] }}</small>
       </a>
       <template v-if="section.id === 'folders' && hasFolders">
-        <button ref="arrow" type="button" class="nf-sidebar__arrow" :aria-label="uiText('nav.folderList')" :title="uiText('nav.folderList')" :aria-expanded="isOpen" :aria-controls="listId" @click="setOpen(!isOpen)"><NfIcon name="right" :size="16" /></button>
+        <button ref="arrow" type="button" class="nf-sidebar__arrow" :aria-label="uiText('nav.folderList')" :title="uiText('nav.folderList')" :aria-expanded="isOpen" :aria-controls="listId" @click="toggle"><NfIcon name="right" :size="16" /></button>
         <div v-show="isOpen" :id="listId" ref="list" class="nf-sidebar__folders" role="group" :aria-label="uiText('nav.folders')">
           <a v-for="{ name, count } in folders" :key="name" href="#" class="nf-sidebar__folder" :aria-current="current === 'folders' && folder === name ? 'page' : undefined" @click.prevent="$emit('folder', name)">
             <span>{{ name }}</span><small>{{ count }}</small>

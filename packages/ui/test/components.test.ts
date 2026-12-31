@@ -1,6 +1,8 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createApp, h, nextTick, reactive, type App, type Component } from "vue";
+import NfMenu from "../src/components/NfMenu.vue";
 import NfNavigation from "../src/components/NfNavigation.vue";
+import NfPopover from "../src/components/NfPopover.vue";
 import NfSelect from "../src/components/NfSelect.vue";
 import { setLocale } from "../src/locale";
 
@@ -23,6 +25,7 @@ beforeAll(() => {
   setLocale("it");
   // jsdom does not lay out the page: without a size a button counts as out of sight, and its list closes
   Element.prototype.getBoundingClientRect = () => new DOMRect(20, 20, 200, 40);
+  Object.defineProperty(HTMLElement.prototype, "offsetParent", { configurable: true, get() { return this.parentElement; } });
   globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
   Element.prototype.scrollIntoView ??= () => {};
 });
@@ -45,8 +48,9 @@ describe("NfNavigation: folders", () => {
     arrow()!.click();
     await nextTick();
     expect(isOpen()).toBe(true);
-    await press(arrow(), "ArrowRight");
-    await press(arrow(), "ArrowLeft");
+    // Like Safari, jsdom does not focus a button which is clicked
+    await press(document.activeElement as HTMLElement, "ArrowRight");
+    await press(document.activeElement as HTMLElement, "ArrowLeft");
     expect(isOpen()).toBe(false);
     expect(chosen).toEqual([true, false]);
   });
@@ -95,5 +99,42 @@ describe("NfSelect", () => {
     await press(button(), "e");
     await press(button(), "Enter");
     expect(chosen).toEqual(["en"]);
+  });
+});
+
+describe("NfPopover: a menu opened with a click, where the click does not focus the button", () => {
+  const items = [{ id: "a", label: "Area" }, { id: "b", label: "File" }];
+  const menu = () => $(".nf-floating");
+  const setUp = () => mount({
+    render: () => h(NfPopover, null, { button: ({ toggle }: { toggle: () => void }) => h("button", { id: "button", onClick: toggle }, "Allega"), default: () => h(NfMenu, { items, label: "Allega" }) }),
+  }, {});
+
+  /** The panel listens to the keys once it has its place */
+  const open = async () => {
+    $("#button")!.click();
+    await new Promise((resolve) => setTimeout(resolve));
+  };
+
+  it("goes through the choices with the arrows, and Esc closes it and gives the focus to the button", async () => {
+    setUp();
+    await open();
+    expect(menu()).not.toBeNull();
+    expect(document.activeElement).toBe(document.body);
+    // Every element has the same place in jsdom: only the first step can be checked here, the others in a browser
+    await press(document.body, "ArrowDown");
+    expect(menu()!.contains(document.activeElement)).toBe(true);
+    await press(document.activeElement as HTMLElement, "Escape");
+    expect(menu()).toBeNull();
+    expect(document.activeElement).toBe($("#button"));
+  });
+
+  it("leaves the focus to who is writing", async () => {
+    setUp();
+    const field = document.body.appendChild(document.createElement("input"));
+    field.focus();
+    await open();
+    await press(field, "Escape");
+    expect(menu()).toBeNull();
+    expect(document.activeElement).toBe(field);
   });
 });
