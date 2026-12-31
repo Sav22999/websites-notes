@@ -54,7 +54,7 @@ defineExpose({ html });
     <section class="g-wide"><h6>NoteText, FormatBar, TextColor</h6>
       <div :style="{ width: `${width}px` }">
         <NfNoteText note-id="1" v-model:title="title" :html="html" @update:html="html = $event" @ready="editor = $event" @link="link = true" />
-        <div style="margin-top: 12px"><NfFormatBar :editor="editor" screenshot @link="link = true" /></div>
+        <div style="margin-top: 12px"><NfFormatBar :editor="editor" image screenshot @link="link = true" /></div>
         <pre id="html">{{ html }}</pre>
       </div>
     </section>
