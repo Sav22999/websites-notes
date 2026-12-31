@@ -274,7 +274,8 @@
 .nf .nf-note { font-size: var(--note-size, 16px); }
 .nf .nf-note h1 { font-size: 1.625em; }
 .nf .nf-note__title { display: grid; font-size: 1.625em; line-height: 1.3; font-weight: 700; }
-.nf .nf-note__title::after, .nf .nf-note__title textarea { grid-area: 1 / 1; min-width: 0; margin: 0; padding: 0; border: 0; font: inherit; line-height: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* The room below is for the tails of the letters, longer than the line in some fonts */
+.nf .nf-note__title::after, .nf .nf-note__title textarea { grid-area: 1 / 1; min-width: 0; margin: 0; padding: 0 0 .2em; border: 0; font: inherit; line-height: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 .nf .nf-note__title::after { content: attr(data-value) " "; visibility: hidden; }
 .nf .nf-note__title textarea { resize: none; overflow: hidden; outline: 0; background: transparent; color: var(--title); }
 .nf .nf-note__title textarea::placeholder { color: var(--text-muted); opacity: 1; font-weight: 400; }

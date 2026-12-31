@@ -21,7 +21,7 @@ export const EDITOR_SHORTCUTS: [name: string, keys: string][] = [
 
 type Group = { label: AppText; items: (CommandId | "-")[] };
 export const GROUPS: Group[] = [
-  { label: "menu.file", items: ["new-note", "new-sticky", "open-window", "-", "import", "export", "-", "sync", "-", "close"] },
+  { label: "menu.file", items: ["new-note", "new-sticky", "quick-note", "open-window", "-", "import", "export", "-", "sync", "-", "close"] },
   { label: "menu.edit", items: ["undo", "redo", "-", "find"] },
   { label: "menu.view", items: ["notes", "sites", "folders", "-", "details", "-", "larger", "smaller", "actual-size"] },
   { label: "menu.note", items: ["sticky", "open-page", "copy-link", "-", "archive", "delete"] },
@@ -68,7 +68,8 @@ export function commandForKey(event: KeyboardEvent, os: Os): CommandId | null {
   return null;
 }
 
-const accelerator = (id: CommandId) => SHORTCUTS[id]?.replace("Mod", "CmdOrCtrl").replace("Plus", "=");
+/** Without the one of "delete": a menu takes the key also while writing, where ⌘⌫ deletes the line */
+const accelerator = (id: CommandId) => (id === "delete" ? undefined : SHORTCUTS[id])?.replace("Mod", "CmdOrCtrl").replace("Plus", "=");
 const entry = (id: CommandId | "-"): MenuEntry => (id === "-" ? { separator: true } : { id, label: commandLabel(id), accelerator: accelerator(id) });
 
 /** The menu bar of the Mac. Its shortcuts work in every window of the app */

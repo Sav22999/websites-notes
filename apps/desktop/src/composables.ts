@@ -11,6 +11,11 @@ export function useWindowWidth(): Ref<number> {
   return width;
 }
 
+/** ⌘⌫ and Ctrl+⌫ delete the line or the word while writing: they must not take the whole note */
+export function isWriting(element: Element | null = document.activeElement): boolean {
+  return element !== null && element.closest('input, textarea, select, [contenteditable="true"]') !== null;
+}
+
 /**
  * The commands reach a window from three places: the menu bar of the Mac, through the main window, the keyboard
  * where there is no menu bar, and the buttons.
@@ -20,10 +25,12 @@ export function useCommands(run: (id: CommandId) => void): void {
   const hasMenuBar = platform.isNative && platform.os === "mac";
   let stop: (() => void) | undefined;
   const onKey = (event: KeyboardEvent) => {
-    if (event.defaultPrevented || hasMenuBar) return;
+    if (event.defaultPrevented) return;
     const id = commandForKey(event, platform.os);
+    // The menu bar has its own shortcuts, but for the one which depends on where the focus is
+    if (!id || (hasMenuBar && id !== "delete") || (id === "delete" && isWriting())) return;
     // Undo and Redo of the text belong to the editor and to the fields
-    if (!id || id === "undo" || id === "redo") return;
+    if (id === "undo" || id === "redo") return;
     event.preventDefault();
     run(id);
   };

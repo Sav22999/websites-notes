@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { commandForKey, showShortcut } from "../src/commands";
+import { buildMacMenu, commandForKey, showShortcut } from "../src/commands";
+import { isWriting } from "../src/composables";
 import { completeAddress, toPlace } from "../src/engine/place";
 import { SyncScheduler } from "../src/engine/scheduler";
 import { Service, type SharedState } from "../src/engine/service";
@@ -209,5 +210,14 @@ describe("addresses, settings and shortcuts", () => {
     expect(commandForKey(key({ key: "n", ctrlKey: true }), "mac")).toBeNull();
     expect(commandForKey(key({ key: "i", ctrlKey: true }), "windows")).toBeNull();
     expect(commandForKey(key({ key: "/", ctrlKey: true, shiftKey: true }), "windows")).toBe("shortcuts");
+  });
+
+  it("does not take a note away with the keys which delete a word or a line", () => {
+    document.body.innerHTML = '<button></button><input><div contenteditable="true"><b>testo</b></div>';
+    expect(["button", "input", "b"].map((name) => isWriting(document.querySelector(name)))).toEqual([false, true, true]);
+    expect(isWriting(null)).toBe(false);
+    const items = buildMacMenu().flatMap((group) => ("items" in group && group.items) || []) as { id?: string; accelerator?: string }[];
+    expect(items.find(({ id }) => id === "delete")).toMatchObject({ accelerator: undefined });
+    expect(items.find(({ id }) => id === "archive")?.accelerator).toBe("CmdOrCtrl+Shift+A");
   });
 });

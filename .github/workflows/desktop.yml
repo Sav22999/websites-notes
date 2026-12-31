@@ -1,0 +1,58 @@
+# Installers of the desktop app. Started by hand, it publishes nothing: the files stay among the artifacts of the run.
+name: Desktop app
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: mac, os: macos-latest, args: --target universal-apple-darwin, folder: universal-apple-darwin/release }
+          - { name: windows, os: windows-latest, args: "", folder: release }
+          # The oldest system still supported, so that the packages also start on the newer ones
+          - { name: linux, os: ubuntu-22.04, args: "", folder: release }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal
+      - name: Rust targets of the universal app
+        if: matrix.name == 'mac'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Libraries for Linux
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libdbus-1-dev libssl-dev patchelf build-essential
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - name: Native tests
+        working-directory: apps/desktop
+        run: |
+          npm run build
+          cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Installers
+        working-directory: apps/desktop
+        run: npx tauri build ${{ matrix.args }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notefox-${{ matrix.name }}
+          if-no-files-found: error
+          path: |
+            apps/desktop/src-tauri/target/${{ matrix.folder }}/bundle/**/*.dmg
+            apps/desktop/src-tauri/target/${{ matrix.folder }}/bundle/**/*.exe
+            apps/desktop/src-tauri/target/${{ matrix.folder }}/bundle/**/*.msi
+            apps/desktop/src-tauri/target/${{ matrix.folder }}/bundle/**/*.deb
+            apps/desktop/src-tauri/target/${{ matrix.folder }}/bundle/**/*.rpm
+            apps/desktop/src-tauri/target/${{ matrix.folder }}/bundle/**/*.AppImage
