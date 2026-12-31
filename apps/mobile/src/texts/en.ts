@@ -152,7 +152,7 @@ const en: Record<AppText, string> = {
   "import.title": "Import data", "import.text": "Choose a file exported from Notefox. The notes on this device are not lost.", "import.choose": "Choose the file…", "import.notValid": "This file is not an export of Notefox",
   "import.new": "New notes", "import.identical": "Already here", "import.conflicts": "Different from yours", "import.what": "For the notes which are different",
   "import.merge": "Join the two texts", "import.mergeText": "No line is lost", "import.skip": "Keep mine", "import.skipText": "The ones in the file are ignored", "import.overwrite": "Use the ones in the file", "import.overwriteText": "Yours stay for 30 days among the versions set aside",
-  "import.run": "Import", "import.busy": "Importing…", "import.done": "Import finished", "import.doneText": "{count} note added|{count} notes added", "import.nothing": "There is nothing new to import",
+  "import.run": "Import", "import.busy": "Importing…", "import.done": "Import finished", "import.doneText": "{count} note added|{count} notes added", "import.changed": "{count} note changed|{count} notes changed", "import.chooseOther": "Choose another file…", "import.nothing": "There is nothing new to import",
 
   "tour.skip": "Skip", "tour.next": "Next", "tour.continue": "Continue", "tour.step": "Step {step} of 4",
   "tour.1.title": "A note for every website", "tour.1.text": "Choose where it appears: on a page, on the whole domain or, if it is global, on every website.",

@@ -12,7 +12,7 @@ const plan = shallowRef<ImportPlan | null>(null);
 const choice = ref<ImportChoice>("merge");
 const error = ref("");
 const isBusy = ref(false);
-const added = ref<number | null>(null);
+const done = ref<{ added: number; changed: number } | null>(null);
 
 async function read(event: Event) {
   const field = event.target as HTMLInputElement;
@@ -20,7 +20,7 @@ async function read(event: Event) {
   field.value = "";
   if (!file) return;
   error.value = "";
-  added.value = null;
+  done.value = null;
   const backup = readBackup(await file.text());
   plan.value = backup && planImport(store, backup);
   if (!backup) error.value = text("import.notValid");
@@ -28,7 +28,8 @@ async function read(event: Event) {
 async function run() {
   isBusy.value = true;
   try {
-    added.value = (await applyBackup(store, screenshots, plan.value!, new Map(), choice.value)).imported;
+    const { imported, merged, overwritten } = await applyBackup(store, screenshots, plan.value!, new Map(), choice.value);
+    done.value = { added: imported, changed: merged + overwritten };
     plan.value = null;
   } catch {
     error.value = text("app.saveFailed");
@@ -41,7 +42,9 @@ async function run() {
 <template>
   <ScreenHeader :title="text('import.title')" back />
   <NfNotice v-if="error" kind="danger" :title="error" />
-  <NfNotice v-if="added !== null" kind="success" :title="text('import.done')">{{ text("import.doneText", { count: added }) }}</NfNotice>
+  <NfNotice v-if="done" kind="success" :title="text('import.done')">
+    {{ text("import.doneText", { count: done.added }) }}<template v-if="done.changed">, {{ text("import.changed", { count: done.changed }) }}</template>
+  </NfNotice>
   <template v-if="!plan">
     <p>{{ text("import.text") }}</p>
     <NfButton wide icon="import" @click="input?.click()">{{ text("import.choose") }}</NfButton>
@@ -61,7 +64,7 @@ async function run() {
     </section>
     <p v-if="!plan.newCount && !plan.conflicts.length">{{ text("import.nothing") }}</p>
     <NfButton wide :disabled="isBusy" @click="run">{{ text(isBusy ? "import.busy" : "import.run") }}</NfButton>
-    <NfButton variant="secondary" wide :disabled="isBusy" @click="input?.click()">{{ text("import.choose") }}</NfButton>
+    <NfButton variant="secondary" wide :disabled="isBusy" @click="input?.click()">{{ text("import.chooseOther") }}</NfButton>
   </template>
   <!-- Android does not know the type of a .json file sent by some apps -->
   <input ref="input" type="file" accept=".json,application/json,text/plain,application/octet-stream" hidden @change="read">

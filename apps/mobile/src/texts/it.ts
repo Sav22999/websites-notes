@@ -150,7 +150,7 @@ const it = {
   "import.title": "Importa dati", "import.text": "Scegli un file esportato da Notefox. Le note di questo dispositivo non si perdono.", "import.choose": "Scegli il file…", "import.notValid": "Questo file non è un’esportazione di Notefox",
   "import.new": "Note nuove", "import.identical": "Già presenti", "import.conflicts": "Diverse da quelle che hai", "import.what": "Per le note diverse",
   "import.merge": "Unisci i due testi", "import.mergeText": "Nessuna riga va persa", "import.skip": "Tieni le mie", "import.skipText": "Quelle del file si ignorano", "import.overwrite": "Usa quelle del file", "import.overwriteText": "Le tue restano 30 giorni tra le versioni messe da parte",
-  "import.run": "Importa", "import.busy": "Importazione…", "import.done": "Importazione finita", "import.doneText": "{count} nota aggiunta|{count} note aggiunte", "import.nothing": "Non c’è niente di nuovo da importare",
+  "import.run": "Importa", "import.busy": "Importazione…", "import.done": "Importazione finita", "import.doneText": "{count} nota aggiunta|{count} note aggiunte", "import.changed": "{count} nota modificata|{count} note modificate", "import.chooseOther": "Scegli un altro file…", "import.nothing": "Non c’è niente di nuovo da importare",
 
   "tour.skip": "Salta", "tour.next": "Avanti", "tour.continue": "Continua", "tour.step": "Passo {step} di 4",
   "tour.1.title": "Una nota per ogni sito", "tour.1.text": "Scegli dove compare: su una pagina, su tutto il dominio o, se è globale, su ogni sito.",
