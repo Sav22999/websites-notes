@@ -205,16 +205,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: transparent;
 .app-settings-page > section:first-of-type { padding-top: 20px; }
 .app-theme-row { padding-bottom: 14px; }
 .app-theme-row > .nf-button { margin-left: 34px; }
-.app-themes { display: grid; grid-template-columns: repeat(auto-fill, 104px); gap: var(--space-12); padding: 4px 14px var(--space-8) 46px; }
-.app-themes button { display: grid; justify-items: center; gap: var(--space-6); padding: 0; border: 0; border-radius: var(--radius); background: transparent; color: var(--text); font: inherit; font-size: var(--fs-caption); font-weight: 600; line-height: 1.3; }
-.app-themes__sample { display: flex; width: 102px; height: 66px; box-sizing: border-box; border: 1px solid var(--off); border-radius: var(--radius-inner); overflow: hidden; }
-.app-themes button[aria-checked="true"] { font-weight: 700; }
-.app-themes button[aria-checked="true"] .app-themes__sample { outline: 3px solid var(--primary); outline-offset: -1px; }
-.app-themes i { flex: 1; display: grid; align-content: start; gap: 6px; padding: 11px 9px 0 34px; background: linear-gradient(to right, var(--side) 26px, var(--background) 26px); }
-.app-themes i:not(:only-child) { padding-left: 9px; background: var(--background); }
-.app-themes b { height: 5px; border-radius: 3px; background: var(--section); }
-.app-themes b:first-child { height: 9px; width: 70%; border-radius: 5px; background: var(--primary); }
-.app-themes b:last-child { width: 75%; }
+.nf .app-themes { padding: 4px 14px var(--space-8) 46px; background: transparent; }
 .app-tray-row { padding-bottom: 14px; }
 .nf .app-tray-icons { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); padding: 4px 14px 0 46px; background: transparent; }
 .nf .nf-choice__text > .app-tray-icons__sample { display: flex; margin-top: var(--space-8); }
