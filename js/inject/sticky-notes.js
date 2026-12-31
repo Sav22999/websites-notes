@@ -243,6 +243,7 @@
         /* The text */
 
         let saved = null;
+        let unchanged = {};
         let timer = null;
 
         const isEmpty = () => text.innerHTML === "" || text.innerHTML === "<br>";
@@ -251,7 +252,7 @@
             timer = null;
             const html = text.innerHTML;
             //an empty note is deleted, but only when nobody is writing in it any more
-            if (saved === null || html === saved || isEmpty()) return;
+            if (saved === null || html === saved || (saved === unchanged.from && html === unchanged.html) || isEmpty()) return;
             saved = html;
             sticky.note.html = html;
             save(sticky, {text: html});
@@ -547,8 +548,10 @@
             text.spellcheck = options.spellcheck;
             //never while somebody is writing: the text would change under the keyboard
             if (saved === null || (note.html !== saved && timer === null && document.activeElement !== text)) {
-                saved = note.html;
                 typing.setContent(note.html);
+                //the browser may write the same text in another way: it isn't a change of the note
+                unchanged = {from: note.html, html: text.innerHTML};
+                saved = note.html;
             }
             showTheme();
             showOpacity(note.opacity);
