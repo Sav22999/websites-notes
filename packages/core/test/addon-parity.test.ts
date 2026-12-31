@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { applyImport, detectImportConflicts, getDomainKey, getPageKey, mergeSnapshots, mergeTwoNotes, normalizeLabelsRegistry, removeNotesFoundIn } from "../src";
+import { applyImport, detectImportConflicts, formatSnapshotDate, getDomainKey, getPageKey, mergeSnapshots, mergeTwoNotes, normalizeLabelsRegistry, removeNotesFoundIn } from "../src";
 
 const DIR = process.env.NOTEFOX_ADDON_DIR ?? "";
 const isAvailable = DIR !== "" && existsSync(join(DIR, "js/definitions.js"));
@@ -18,8 +18,9 @@ function loadAddOn(): any {
     return match[0];
   }).join("\n");
   const definitions = read("definitions.js");
+  const is6 = existsSync(join(DIR, "js/note-address.js"));
   const names = Array.from(definitions.matchAll(/^function (\w+)\(/gm), (match) => match[1]);
-  const wanted = ["migrateEntryToAllNotes", "migrateWebsites", ...names.slice(names.indexOf("generateSecureUUID"))]
+  const wanted = [...(names.includes("getImportedNoteDate") ? ["getDate"] : []), "migrateEntryToAllNotes", "migrateWebsites", ...names.slice(names.indexOf("generateSecureUUID"))]
     .filter((name) => name !== "resolvePopupTabIndex" && names.includes(name));
   const exported = [
     "mergeSnapshots", "detectImportConflicts", "applyImportWithResolutions", "removeNotesFoundIn", "mergeTwoNotes", "normalizeLabelsRegistry",
@@ -29,8 +30,10 @@ function loadAddOn(): any {
     /^const NOTE_FIELDS.*$/m.exec(definitions)?.[0] ?? "", "const IMPORT_SIMILARITY_THRESHOLD = 0.3;",
     pick(definitions, [...new Set(wanted)]), read("note-identity.js"),
     pick(read("background.js"), ["getEntryLastUpdate"]), pick(read("sync-service.js"), ["syncDateToTime", "mergeWebsitesDictByRecency", "getSyncNotes", "isSameSyncNote", "compareSyncNotes", "mergeArchives", "reconcileArchive", "mergeLabelsRegistriesForSync", "mergeSnapshots"]),
-    pick(read("script.js"), ["getDomainUrl", "getPageUrl", "getTheProtocol"]),
-    `return { ${exported.join(", ")} };`,
+    // Up to 5.1 in the popup, from 6.0 in their own file
+    is6 ? "let _domainUrl, _pageUrl, _allPossibleUrls;" : "",
+    pick(read(is6 ? "note-address.js" : "script.js"), ["getDomainUrl", "getPageUrl", "getTheProtocol"]),
+    `return { ${exported.join(", ")}, is6: ${is6} };`,
   ].join("\n"));
 }
 
@@ -67,7 +70,10 @@ describe.skipIf(!isAvailable)("same results as the add-on", () => {
       expect(mine.conflicts.map((conflict) => conflict.key)).toEqual(theirs.conflicts.map((conflict: any) => conflict.conflictKey));
       expect([mine.newCount, mine.identicalCount, mine.newNotes]).toEqual([theirs.newNotesCount, theirs.identicalCount, theirs.newNotesOnExistingUrls]);
       const choice = pick(["skip", "overwrite", "merge"] as const);
-      expect(withoutIds(applyImport(existing, imported, new Map(), choice))).toEqual(withoutIds(addOn.applyImportWithResolutions(existing, imported, new Map(), choice)));
+      // Since 6.0 what is imported takes the date of now when it is older than what was there
+      const now = formatSnapshotDate(new Date()).slice(0, 10);
+      const comparable = (value: any) => JSON.parse(JSON.stringify(withoutIds(value)), (key, item) => (key === "last-update" && (!addOn.is6 || item.startsWith(now)) ? "now" : item));
+      expect(comparable(applyImport(existing, imported, new Map(), choice))).toEqual(comparable(addOn.applyImportWithResolutions(existing, imported, new Map(), choice)));
       expect(removeNotesFoundIn(existing, imported)).toEqual(addOn.removeNotesFoundIn(existing, imported));
       const [a, b] = [note(), note()];
       expect(copy(mergeTwoNotes(a, b))).toEqual(copy(addOn.mergeTwoNotes(a, b)));

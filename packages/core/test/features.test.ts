@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   Account, ScreenshotStore, applyBackup, countFilters, createApi, createBackup, createMemorySecrets, createMemoryStore, filterNotes, getDisplayAddress, getNoteKind, getSiteName,
-  groupBySite, planImport, readBackup, readSavAccountReturn, type HttpRequest,
+  applyImport, groupBySite, planImport, readBackup, readSavAccountReturn, type HttpRequest,
 } from "../src";
 import { SESSION, createClock, createFakeServer, createStore, textsOf } from "./helpers";
 
@@ -144,4 +144,15 @@ describe("Account", () => {
 
 it("a store without data is empty", async () => {
   expect((await createStore(createClock(), createMemoryStore())).store.list()).toEqual([]);
+});
+
+it("gives a new date to what is imported over a newer note, so that the other devices keep it", () => {
+  const websites = (notes: string, date: string) => ({ "https://a.com": { type: 1, domain: "", "all-notes": [{ "note-id": "n", notes, title: "Shopping", "last-update": date }] } });
+  const [mine, file] = [websites("milk", "2026-12-20 10:00:00"), websites("milk and bread", "2026-12-10 10:00:00")];
+  for (const choice of ["overwrite", "merge"] as const) {
+    const [note] = applyImport(mine, file, new Map(), choice).websites["https://a.com"]["all-notes"]!;
+    expect(note.notes).toContain("bread");
+    expect(note["last-update"]! > "2026-12-20 10:00:00").toBe(true);
+  }
+  expect(applyImport(mine, file, new Map(), "skip").websites["https://a.com"]["all-notes"]![0]["last-update"]).toBe("2026-12-20 10:00:00");
 });
