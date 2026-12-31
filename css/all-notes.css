@@ -45,41 +45,13 @@
     overflow-y: auto;
 }
 
-.nf .search-terms:has(.search-term) {
+.nf .search-terms:has(.nf-term) {
     padding-block: 6px;
 }
 
 .nf .search-terms input {
     flex: 1 1 110px;
     height: 32px;
-}
-
-.nf .search-term {
-    max-width: 100%;
-    padding-inline-end: 4px;
-}
-
-.nf .search-term > span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.nf .search-term > button {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: inherit;
-}
-
-.nf .search-term > button:hover {
-    background: var(--selected);
 }
 
 .nf #all-notes-search label .nf-icon-button {
@@ -104,6 +76,16 @@
 .nf #all-notes-view .ui-check {
     gap: 8px;
     font-weight: 600;
+}
+
+.nf #all-notes-view .search-summary {
+    flex: 1 0 100%;
+    min-width: 0;
+    margin: 0;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 400;
+    overflow-wrap: anywhere;
 }
 
 .nf #all-notes-view .filter-chip {
@@ -396,6 +378,13 @@
     background: #ffffff;
 }
 
+.nf .full-note-phrase {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
 .nf button.nf-note-card__where, .nf a.nf-note-card__where {
     justify-self: start;
     max-width: 100%;
@@ -496,7 +485,8 @@
 /* The note as large as the window: the text scrolls, everything else stays */
 .nf .full-note.editing.ui-fullscreen {
     position: fixed;
-    inset: 10px;
+    /* only what the keyboard of a phone or of a tablet leaves in sight, see uiFullscreen() */
+    inset: calc(10px + var(--above, 0px)) 10px calc(10px + var(--covered, 0px));
     z-index: 90;
     display: flex;
     flex-direction: column;

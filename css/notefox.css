@@ -402,6 +402,40 @@ mark [data-text-color], [data-text-color] mark {
     }
 }
 
+/* A dialog which comes from the bottom of a small screen, with large things for the fingers */
+.nf.ui-sheet {
+    place-items: end stretch;
+    padding: 24px 0 0;
+}
+
+.nf.ui-sheet .nf-dialog {
+    max-width: none;
+    padding: 20px 16px calc(16px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+}
+
+.nf.ui-sheet .nf-rule__modes {
+    gap: var(--space-10);
+}
+
+.nf.ui-sheet .nf-rule__modes button {
+    min-height: 60px;
+}
+
+.nf.ui-sheet .nf-rule__modes button:not([aria-pressed="true"]) {
+    background: var(--section);
+}
+
+.nf.ui-sheet .nf-scope button {
+    min-height: 44px;
+    padding: 0 6px;
+}
+
+.nf.ui-sheet .nf-dialog__actions .nf-button {
+    flex: 1;
+    min-height: 48px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
     .nf .nf-toggle::before, .nf .nf-sticky-tab {
         transition: width 0.15s ease;

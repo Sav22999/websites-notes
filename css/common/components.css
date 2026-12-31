@@ -63,6 +63,25 @@
 .nf .nf-search ::placeholder { color: var(--text-muted); opacity: 1; }
 .nf .nf-search .nf-icon-button { width: var(--control); height: var(--control); border-radius: var(--radius); }
 
+/* A term of the search with its rule, and the panel where the rule is chosen */
+.nf .nf-term { position: relative; display: inline-flex; max-width: 100%; min-width: 0; min-height: var(--tag); border-radius: var(--radius-pill); background: var(--tint); color: var(--text); font-size: max(13px, var(--fs-tag)); }
+.nf .nf-term--must { background: var(--accent); color: var(--background); }
+.nf .nf-term--not { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text); }
+.nf .nf-term button { display: inline-flex; align-items: center; border: 0; border-radius: var(--radius-pill); background: transparent; color: inherit; }
+.nf .nf-term__rule { gap: var(--space-6); min-width: 0; padding: 0 var(--space-12); }
+.nf .nf-term__rule:not(:last-child) { padding-inline-end: 2px; }
+.nf .nf-term__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nf .nf-term__remove { flex: none; justify-content: center; width: 28px; padding: 0; }
+.nf .nf-rule-panel { width: min(340px, calc(100vw - 16px)); }
+.nf .nf-rule { display: grid; gap: var(--space-8); }
+.nf .nf-rule__modes { display: grid; gap: var(--space-4); }
+.nf .nf-rule__modes button { display: grid; gap: 1px; padding: 9px var(--space-12); border: 2px solid transparent; border-radius: var(--radius-inner); background: transparent; color: var(--text); text-align: start; }
+.nf .nf-rule__modes button:hover { background: var(--section); }
+.nf .nf-rule__modes button[aria-pressed="true"] { border-color: var(--primary); background: var(--tint); }
+.nf .nf-rule__modes span { font-size: var(--fs-small); color: var(--text-muted); }
+.nf .nf-rule__label { margin-top: var(--space-4); font-size: var(--fs-section); }
+.nf .nf-rule .nf-rule__note { margin: 0; font-size: var(--fs-small); color: var(--text-muted); }
+
 /* ChoiceList */
 .nf .nf-choices { display: grid; gap: var(--space-8); padding: var(--space-10); border-radius: var(--radius); background: var(--section); }
 .nf .nf-choice { display: flex; align-items: flex-start; gap: var(--space-12); padding: var(--space-12); border: 2px solid transparent; border-radius: var(--radius); background: var(--background); }

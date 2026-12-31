@@ -228,9 +228,20 @@ function uiFullscreen(element, close) {
     const dialog = {element: element, closable: true, close: close};
     uiOpenDialogs.push(dialog);
     document.documentElement.classList.add("ui-has-dialog");
+    //on phones and tablets the keyboard covers the page, and can move it: the note stays in the part which is seen
+    const listening = new AbortController();
+    const fit = () => {
+        const view = window.visualViewport;
+        element.style.setProperty("--covered", window.innerHeight - uiVisibleBottom() + "px");
+        element.style.setProperty("--above", (view && Math.abs(view.scale - 1) <= 0.01 ? Math.round(view.offsetTop) : 0) + "px");
+    };
+    if (window.visualViewport) ["resize", "scroll"].forEach((name) => window.visualViewport.addEventListener(name, fit, {signal: listening.signal}));
+    fit();
     return () => {
         const index = uiOpenDialogs.indexOf(dialog);
         if (index === -1) return;
+        listening.abort();
+        ["--covered", "--above"].forEach((name) => element.style.removeProperty(name));
         uiClosePopover();
         uiOpenDialogs.splice(index, 1);
         if (uiOpenDialogs.length === 0) document.documentElement.classList.remove("ui-has-dialog");

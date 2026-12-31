@@ -20,8 +20,8 @@ const view = {
     archive: false,
     site: null,
     folder: null,
-    terms: [], //the notes with at least one of them are found
-    query: "", //the term which is being written
+    terms: [], //what is searched, each one with its rule: see js/note-search.js
+    query: "", //the text which is being written: it counts as one more term
     sort: SORTS.includes(savedSort) ? savedSort : "date-90",
     filters: {folder: new Set(), label: new Set(), colour: new Set(), type: new Set()}
 };
@@ -162,18 +162,39 @@ function getSiteLabel(site) {
 /* ---------- Search and filters ---------- */
 
 /**
- * Where the words are looked for: text, title, address, folder, labels and date
+ * Where the words are looked for: text, title, address, folder, labels and date of the note, and the text of the saved page
+ * @returns {{note: string, page: string}}
  */
-function getSearchText(item) {
+function getSearchTexts(item) {
     if (item.search === undefined) {
         const note = item.note;
         const links = ((note["notes"] || "").match(/(?:href|src)="[^"]*"/g) || []).filter((link) => link.length < 2000);
-        item.search = [
-            note["title"] || "", noteHtmlToText(note["notes"]), links.join(" "), getReadableAddress(item.url), item.url, getNoteFolder(note), getNoteLabels(note).join(" "),
-            note["last-update"] || "", isSettingOn(settings_json, "search-page-content", false) ? note["content"] || "" : ""
-        ].join("\n").toLowerCase();
+        let page = null;
+        item.search = {
+            note: foldText([
+                note["title"] || "", noteHtmlToText(note["notes"]), links.join(" "), getReadableAddress(item.url), item.url, getNoteFolder(note), getNoteLabels(note).join(" "),
+                note["last-update"] || ""
+            ].join("\n")),
+            //the pages can be long: only when somebody looks in them
+            get page() {
+                if (page === null) page = foldText(getSavedPage(note));
+                return page;
+            }
+        };
     }
     return item.search;
+}
+
+function getSavedPage(note) {
+    return typeof note["content"] === "string" ? note["content"] : "";
+}
+
+function hasSavedPages() {
+    return Object.values(stores).some((websites) => getItems(websites).some((item) => getSavedPage(item.note).trim() !== ""));
+}
+
+function isSearchingPages() {
+    return isSettingOn(settings_json, "search-page-content", false);
 }
 
 function isSearching() {
@@ -181,18 +202,8 @@ function isSearching() {
 }
 
 function getTerms() {
-    return view.query === "" ? view.terms : view.terms.concat([view.query]);
-}
-
-/**
- * The words of each term: a note must have all the words of at least one term
- */
-function getTermsWords() {
-    return getTerms().map((term) => term.toLowerCase().split(/\s+/).filter((word) => word !== ""));
-}
-
-function getWords() {
-    return Array.from(new Set(getTermsWords().flat()));
+    const written = readSearchTerm(view.query);
+    return written === null ? view.terms : view.terms.concat([written]);
 }
 
 function getNoteType(item) {
@@ -220,12 +231,13 @@ function clearFilters() {
 }
 
 function getShownItems() {
-    const terms = getTermsWords();
+    const terms = getTerms();
+    const pages = isSearchingPages();
     return items.filter((item) => {
         if (view.section === "sites" && item.site !== view.site) return false;
         if (view.section === "folders" && getNoteFolder(item.note) !== view.folder) return false;
         if (!matchesFilters(item)) return false;
-        return terms.length === 0 || terms.some((words) => words.every((word) => getSearchText(item).includes(word)));
+        return terms.length === 0 || matchesSearch(getSearchTexts(item), terms, pages);
     });
 }
 
@@ -258,7 +270,7 @@ function getGroups(list) {
 
 /* ---------- Header ---------- */
 
-const search = {input: null, clear: null, terms: null, timer: null};
+const search = {input: null, clear: null, terms: null, timer: null, tags: new WeakMap()};
 
 function createHeader() {
     const input = uiEl("input", {
@@ -283,7 +295,7 @@ function createHeader() {
         }
         if (event.key === "Enter") {
             event.preventDefault();
-            addSearchTerm(input.value);
+            addSearchTerm();
         }
         //while the key is held down to delete the text, the terms stay
         if (event.key === "Backspace" && input.value === "" && view.terms.length > 0 && !event.repeat) removeSearchTerm(view.terms[view.terms.length - 1]);
@@ -309,20 +321,108 @@ function updateSearchField() {
     if (search.input === null) return;
     clearTimeout(search.timer);
     search.timer = null;
-    search.terms.querySelectorAll(".search-term").forEach((term) => term.remove());
-    const terms = view.terms.map((term) => {
-        const label = getString("search-term-remove-button").replace("{{text}}", term);
-        return uiEl("span", {class: "nf-tag search-term"}, uiEl("span", {text: term, title: term}), uiEl("button", {type: "button", title: label, "aria-label": label, onclick: () => {
-            removeSearchTerm(term);
-            search.input.focus();
-        }}, uiIcon("close", 12)));
+    const tags = view.terms.map((term) => {
+        if (!search.tags.has(term)) search.tags.set(term, createTermTag(term));
+        const tag = search.tags.get(term);
+        tag.update();
+        return tag;
+    });
+    search.terms.querySelectorAll(".nf-term").forEach((tag) => {
+        if (!tags.includes(tag)) tag.remove();
     });
     if (search.input.parentElement === null) search.terms.append(search.input);
-    search.input.before(...terms);
+    //the ones which are already there aren't moved: their panel can be open
+    tags.filter((tag) => !tag.isConnected).forEach((tag) => search.input.before(tag));
+    search.input.placeholder = getString(tags.length > 0 ? "search-add-placeholder" : "search-textbox");
     if (search.input.value.trim() !== view.query) search.input.value = view.query;
     search.clear.hidden = !isSearching();
     //with many terms the field scrolls: the text which is being written stays in view
     search.terms.scrollTop = search.terms.scrollHeight;
+}
+
+/**
+ * A term with its rule. The colour is never the only sign: "must" has a check mark, "not" and the place are written
+ */
+function createTermTag(term) {
+    const open = uiEl("button", {type: "button", class: "nf-term__rule", "aria-haspopup": "dialog", "aria-expanded": "false", onclick: () => openSearchRule(term, open)});
+    const label = getString("search-term-remove-button").replace("{{text}}", () => term.text);
+    const tag = uiEl("span", {}, open, uiEl("button", {type: "button", class: "nf-term__remove", title: label, "aria-label": label, onclick: () => {
+        removeSearchTerm(term);
+        focusSearch();
+    }}, uiIcon("close", 12)));
+    tag.update = () => {
+        tag.className = "nf-term nf-term--" + term.mode;
+        const [before, after] = getTermText(term).split("{{text}}");
+        open.replaceChildren(...term.mode === "must" ? [uiIcon("check", 14)] : [], uiEl("span", {class: "nf-term__text", title: term.text}, before, uiEl("strong", {text: term.text}), after),
+            ...term.mode === "not" ? [] : [uiEl("span", {class: "ui-hidden-text", text: ", " + getString("search-rule-" + term.mode)})]);
+    };
+    return tag;
+}
+
+/**
+ * "{{text}}", "{{text}} in the page", "without {{text}}"…
+ */
+function getTermText(term, isListed = false) {
+    if (term.mode === "not" && !isListed) return getString("search-not-" + term.where);
+    return term.where === "all" ? "{{text}}" : getString("search-term-" + term.where);
+}
+
+/**
+ * With the fingers the field would open the keyboard, which nobody has asked for
+ */
+function focusSearch() {
+    if (!window.matchMedia("(pointer: coarse)").matches) search.input.focus();
+}
+
+/**
+ * The rule of a term: in a panel next to it, or in a sheet at the bottom of a small screen
+ */
+function openSearchRule(term, anchor) {
+    const title = getString("search-rule-title").replace("{{text}}", () => term.text);
+    const rule = createSearchRule(term);
+    if (!window.matchMedia("(max-width: 480px)").matches) {
+        uiPopover(anchor, rule, {title: title, className: "nf-rule-panel"});
+        return;
+    }
+    const dialog = uiDialog({title: title, body: [rule], focus: rule.querySelector("[aria-pressed='true']"), actions: [
+        {label: getString("search-rule-remove-button"), onclick: (opened) => {
+            opened.close();
+            removeSearchTerm(term);
+        }},
+        {label: getString("done-button"), kind: ""}
+    ]});
+    dialog.element.parentElement.classList.add("ui-sheet");
+}
+
+function createSearchRule(term) {
+    const change = (name, value) => {
+        if (term[name] === value) return;
+        term[name] = value;
+        update();
+        changeSearchTerms(view.terms, `${term.text}: ${getString((name === "mode" ? "search-rule-" : "search-where-") + value)}.`);
+        uiPlacePopover();
+        sendTelemetry("search-rule", "all-notes.js", null, value);
+    };
+    const modes = SEARCH_MODES.map((mode) => uiEl("button", {type: "button", "data-value": mode, onclick: () => change("mode", mode)},
+        uiEl("strong", {text: getString("search-rule-" + mode)}), uiEl("span", {text: getString(`search-rule-${mode}-text`)})));
+    const pages = hasSavedPages();
+    const places = SEARCH_PLACES.map((where) => uiEl("button", {
+        type: "button", "data-value": where, onclick: () => change("where", where), "aria-describedby": where === "page" && !pages ? "search-no-pages" : null
+    }, getString("search-where-" + where)));
+    const update = () => {
+        modes.forEach((button) => button.setAttribute("aria-pressed", button.dataset.value === term.mode ? "true" : "false"));
+        places.forEach((button) => {
+            button.setAttribute("aria-pressed", button.dataset.value === term.where ? "true" : "false");
+            //where it already looks can always be read, also when the last saved page is gone
+            button.disabled = button.dataset.value === "page" && !pages && term.where !== "page";
+        });
+    };
+    update();
+    return uiEl("div", {class: "nf-rule"},
+        uiEl("div", {class: "nf-rule__modes", role: "group", "aria-label": getString("search-rule-title").replace("{{text}}", () => term.text)}, modes),
+        uiEl("strong", {class: "nf-rule__label", text: getString("search-where-label")}),
+        uiEl("div", {class: "nf-scope", role: "group", "aria-label": getString("search-where-label")}, places),
+        pages ? null : uiEl("p", {class: "nf-rule__note", id: "search-no-pages", text: getString("search-no-pages-text")}));
 }
 
 function readSearch() {
@@ -333,7 +433,7 @@ function readSearch() {
     view.query = query;
     search.clear.hidden = !isSearching();
     render();
-    if (isSearching()) uiAnnounce(getPlural("notes-found", shownItems.length));
+    if (isSearching()) uiAnnounce(getPlural("notes", shownItems.length));
 }
 
 function changeSearchTerms(terms, message = "") {
@@ -341,19 +441,29 @@ function changeSearchTerms(terms, message = "") {
     view.query = search.input.value.trim();
     updateSearchField();
     render();
-    uiAnnounce((message + (isSearching() ? " " + getPlural("notes-found", shownItems.length) : "")).trim());
+    uiAnnounce((message + (isSearching() ? " " + getPlural("notes", shownItems.length) : "")).trim());
 }
 
-function addSearchTerm(text) {
-    const term = text.trim().replace(/\s+/g, " ");
-    if (term === "") return;
+/**
+ * The text of the field becomes a term. A term which is already there takes the new rule
+ */
+function addSearchTerm() {
+    const added = readSearchTerm(search.input.value);
+    if (added === null) return;
     search.input.value = "";
-    if (view.terms.some((other) => other.toLowerCase() === term.toLowerCase())) changeSearchTerms(view.terms);
-    else changeSearchTerms(view.terms.concat([term]), getString("search-term-added").replace("{{text}}", term) + ".");
+    const old = view.terms.find((term) => isSameSearchTerm(term, added));
+    const rule = getString("search-rule-" + added.mode) + ".";
+    if (old === undefined) {
+        changeSearchTerms(view.terms.concat([added]), getString("search-term-added").replace("{{text}}", () => added.text) + ". " + rule);
+        return;
+    }
+    const isChanged = old.mode !== added.mode;
+    old.mode = added.mode;
+    changeSearchTerms(view.terms, isChanged ? `${old.text}: ${rule}` : "");
 }
 
 function removeSearchTerm(term) {
-    changeSearchTerms(view.terms.filter((other) => other !== term), getString("search-term-removed").replace("{{text}}", term) + ".");
+    changeSearchTerms(view.terms.filter((other) => other !== term), getString("search-term-removed").replace("{{text}}", () => term.text) + ".");
 }
 
 function clearSearch() {
@@ -424,13 +534,36 @@ function renderActiveFilters() {
             render();
         }}, uiEl("span", {text: text}), uiIcon("close", 12)));
     }));
-    parts.push(uiEl("span", {class: "ui-muted", text: getPlural("notes-found", shownItems.length)}));
+    if (!isSearching()) parts.push(uiEl("span", {class: "ui-muted", text: getPlural("notes-found", shownItems.length)}));
     if (countFilters() > 0) parts.push(uiEl("button", {type: "button", class: "link-button", text: getString("clear-filters-button"), onclick: () => {
         clearFilters();
         render();
     }}));
+    if (isSearching()) parts.push(createSearchSummary());
     if (view.query !== "") parts.push(uiEl("span", {class: "ui-muted", id: "search-hint", text: getString("search-add-hint")}));
     return parts;
+}
+
+/**
+ * How many notes are found and with what: "2 notes with vue or react, always with remote, without senior"
+ */
+function createSearchSummary() {
+    const terms = getTerms();
+    const lists = {};
+    SEARCH_MODES.forEach((mode) => {
+        const texts = terms.filter((term) => term.mode === mode).map((term) => getTermText(term, true).replace("{{text}}", () => term.text));
+        if (texts.length > 0) lists[mode] = new Intl.ListFormat(getListLanguage(), {type: mode === "must" ? "conjunction" : "disjunction"}).format(texts);
+    });
+    const [before, after] = getString("search-found-" + Object.keys(lists).join("-")).split("{{notes}}")
+        .map((part) => part.replace(/{{(any|must|not)}}/g, (all, mode) => lists[mode]));
+    return uiEl("p", {class: "search-summary", dir: "auto"}, before, uiEl("strong", {text: getPlural("notes", shownItems.length)}), after);
+}
+
+/**
+ * Browsers don't know how to write lists in Interlingua, and Italian has the same words
+ */
+function getListLanguage() {
+    return Intl.ListFormat.supportedLocalesOf([languageToUse]).length > 0 ? languageToUse : "it";
 }
 
 function renderFilters() {
@@ -566,7 +699,6 @@ function renderList() {
         else root.append(createSiteGroup(group, cards));
         group.items.forEach((item) => queue.push([cards, item]));
     });
-    const words = getWords();
     const next = () => {
         if (token !== renderToken) return;
         //the notes added now could be reached behind a note as large as the window
@@ -574,7 +706,7 @@ function renderList() {
             setTimeout(next, 200);
             return;
         }
-        queue.splice(0, CARDS_AT_ONCE).forEach(([cards, item]) => cards.append(createCard(item, words)));
+        queue.splice(0, CARDS_AT_ONCE).forEach(([cards, item]) => cards.append(createCard(item)));
         showFinishedCard();
         if (queue.length > 0) {
             if (document.hidden) setTimeout(next);
@@ -609,7 +741,10 @@ function createEmptyState() {
             clearSearch();
         }});
         const other = uiButton(getString(view.archive ? "search-notes-button" : "search-archive-button"), {onclick: () => showStore(!view.archive)});
-        const title = isSearching() ? getString("no-results-title").replace("{{text}}", getTerms().join(", ")) : getString("no-results-filters-title");
+        const terms = getTerms();
+        const isSimple = terms.every((term) => term.mode === "any" && term.where === "all");
+        const title = !isSearching() ? getString("no-results-filters-title")
+            : isSimple ? getString("no-results-title").replace("{{text}}", () => terms.map((term) => term.text).join(", ")) : getString("no-results-rules-title");
         return state("search", title, "", other, clear);
     }
     if (view.archive) return state("archive", getString("archive-empty-title"), getString("archive-empty-text"));
@@ -749,7 +884,7 @@ async function reloadItem(item) {
     else renderSections();
 }
 
-function createCard(item, words = []) {
+function createCard(item) {
     if (editing !== null && editing.key === item.key) {
         editing.item = item;
         return editing.element;
@@ -769,7 +904,10 @@ function createCard(item, words = []) {
     text.classList.toggle("ui-word-wrap-off", isSettingOn(settings_json, "disable-word-wrap", false));
     const name = uiEl("h3", {class: "nf-note-card__title", title: hasTitle ? title : null, text: hasTitle ? title : ""});
     const place = createPlace(item);
+    const terms = getTerms();
+    const words = getWordsToMark(terms);
     if (words.length > 0) [text, name, place].forEach((part) => highlightWords(part, words));
+    const phrase = terms.length > 0 ? findPagePhrase(getSearchTexts(item), getSavedPage(note), terms, isSearchingPages()) : null;
     listenNoteLinks(text, () => settings_json, sendTelemetry);
     const attachments = getNoteAttachments(note);
 
@@ -777,6 +915,7 @@ function createCard(item, words = []) {
         uiEl("div", {class: "full-note-head"}, uiEl("span", {class: "ui-check note-select"}, select), name, createActions(item)),
         text,
         attachments.length > 0 ? uiEl("div", {class: "full-note-attachments"}, createAttachmentThumbs(attachments, (all, index) => openCardAttachment(item, all, index))) : null,
+        phrase !== null ? createPagePhrase(phrase, terms) : null,
         place,
         uiEl("div", {class: "full-note-foot"}, createTagsRow(item), uiEl("time", {text: note["last-update"] ? datetimeToDisplay(note["last-update"]) : ""}))
     ].filter((part) => part !== null));
@@ -800,15 +939,30 @@ function createActions(item) {
 }
 
 function highlightWords(root, words) {
-    const expression = new RegExp("(" + words.slice().sort((a, b) => b.length - a.length).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "gi");
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     const texts = [];
     while (walker.nextNode()) texts.push(walker.currentNode);
     texts.forEach((text) => {
-        const parts = text.data.split(expression);
-        if (parts.length === 1) return;
-        text.replaceWith(...parts.map((part, index) => index % 2 === 1 ? uiEl("mark", {class: "search-result", text: part}) : part));
+        const found = findSearchWords(text.data, words);
+        if (found.length === 0) return;
+        const parts = [];
+        let last = 0;
+        found.forEach(([start, end]) => {
+            parts.push(text.data.slice(last, start), uiEl("mark", {class: "search-result", text: text.data.slice(start, end)}));
+            last = end;
+        });
+        text.replaceWith(...parts, text.data.slice(last));
     });
+}
+
+/**
+ * Why the note is in the list, when a word is only in its saved page
+ */
+function createPagePhrase(phrase, terms) {
+    const [before, after] = getString("search-saved-page-text").split("{{text}}");
+    const text = uiEl("span", {text: phrase});
+    highlightWords(text, Array.from(new Set(terms.filter((term) => term.mode !== "not" && term.where !== "note").flatMap((term) => term.words))));
+    return uiEl("p", {class: "full-note-phrase", dir: "auto"}, before, text, after);
 }
 
 /**
@@ -1115,7 +1269,7 @@ async function finishEditing(focus = false) {
         if (focus) card.querySelector(".full-note-expand").focus({preventScroll: true});
     };
     if (same) {
-        const card = createCard(item, getWords());
+        const card = createCard(item);
         element.replaceWith(card);
         renderSelection();
         showFocus(card);
@@ -1127,7 +1281,7 @@ async function finishEditing(focus = false) {
         render();
         return;
     }
-    const card = createCard(fresh, getWords());
+    const card = createCard(fresh);
     element.replaceWith(card);
     //the note can go to another place of the list (date, folder, filters) without moving the page
     const top = card.getBoundingClientRect().top;
