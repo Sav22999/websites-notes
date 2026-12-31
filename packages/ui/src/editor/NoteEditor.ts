@@ -102,10 +102,16 @@ export class NoteEditor {
     this.updateState();
   }
 
-  /** The same note changed elsewhere, for example by the synchronisation: the caret stays where it was */
+  /**
+   * The same note changed elsewhere, for example by the synchronisation: the caret stays where it was. What is being written
+   * here has the last word: it is given to onChange, and `html` is not shown. Who has to keep that text too calls flush() before
+   */
   updateHtml(html: string): void {
     const clean = cleanNoteHtml(html);
     if (clean === this.saved) return;
+    const { saved } = this;
+    this.flush();
+    if (this.saved !== saved) return;
     const caret = this.hasFocus() ? readCaret(this.root, this.range) : null;
     this.cancelPending();
     this.root.innerHTML = clean;
@@ -143,9 +149,9 @@ export class NoteEditor {
     this.select(range);
   }
 
-  /** Save now what is still waiting */
+  /** Save now what is still waiting, also a letter whose accent is still to be chosen */
   flush(): void {
-    if (this.pending === null) return;
+    if (this.pending === null && !this.composing) return;
     this.cancelPending();
     this.emit();
   }
