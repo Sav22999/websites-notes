@@ -1,0 +1,66 @@
+/* The files are variable fonts: the weight range avoids the synthetic bold */
+@font-face {
+    font-family: "Open Sans";
+    src: url("../../font/opensans.ttf");
+    font-weight: 300 800;
+}
+
+@font-face {
+    font-family: "Shantell Sans";
+    src: url("../../font/shantellsans.ttf");
+    font-weight: 300 800;
+}
+
+@font-face {
+    font-family: "Source Code Pro";
+    src: url("../../font/sourcecodepro.ttf");
+    font-weight: 200 900;
+}
+
+@font-face {
+    font-family: "Victor Mono";
+    src: url("../../font/victormono.ttf");
+    font-weight: 100 700;
+}
+
+@font-face {
+    font-family: "Inter";
+    src: url("../../font/inter.ttf");
+    font-weight: 100 900;
+}
+
+@font-face {
+    font-family: "Lora";
+    src: url("../../font/lora.ttf");
+    font-weight: 400 700;
+}
+
+@font-face {
+    font-family: "Merienda";
+    src: url("../../font/merienda.ttf");
+    font-weight: 300 900;
+}
+
+@font-face {
+    font-family: "Noto Sans";
+    src: url("../../font/notosans.ttf");
+    font-weight: 100 900;
+}
+
+@font-face {
+    font-family: "Noto Serif";
+    src: url("../../font/notoserif.ttf");
+    font-weight: 100 900;
+}
+
+@font-face {
+    font-family: "Playfair Display";
+    src: url("../../font/playfairdisplay.ttf");
+    font-weight: 400 900;
+}
+
+@font-face {
+    font-family: "Roboto";
+    src: url("../../font/roboto.ttf");
+    font-weight: 100 900;
+}

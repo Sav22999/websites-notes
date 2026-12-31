@@ -80,11 +80,9 @@ Notefox asks only for the permissions it needs. Some of them are **optional** an
 | Access to the Notefox servers (`https://*.notefox.eu/*`) | Optional | Requested only when you use the **Notefox Account** (login/sign up), the **telemetry** or the **automatic sending of error logs** |
 | `downloads` | Optional | Requested only when you export your notes (or the error logs) to a file |
 
-## Chrome version
+## Chrome / Chromium version
 
-This branch (`beta`/`main`) contains the **Firefox** version of Notefox (Manifest V2).
-
-The version for **Chromium-based browsers** (Google Chrome, Microsoft Edge, Brave, Opera, Vivaldi, etc.) lives in the [`new-chrome`](https://github.com/Sav22999/websites-notes/tree/new-chrome) branch and uses **Manifest V3** (service worker background). It is kept in sync with the Firefox 5.0 line.
+This branch (`new-chrome`) is the **Chromium** version of Notefox (**Manifest V3**, service worker background), for **Google Chrome, Microsoft Edge, Brave, Opera, Vivaldi**, etc. It is kept in sync with the Firefox 5.0 line (developed on the [`beta`](https://github.com/Sav22999/websites-notes/tree/beta)/[`main`](https://github.com/Sav22999/websites-notes/tree/main) branches).
 
 ### How to use it
 
@@ -93,7 +91,7 @@ The version for **Chromium-based browsers** (Google Chrome, Microsoft Edge, Brav
 - [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/lkahmkadpaibphpoiofpdinacjffddda)
 
 **Load it unpacked (for development/testing):**
-1. Get the Chrome code: `git clone https://github.com/Sav22999/websites-notes.git` then `git checkout new-chrome` (do **not** load the `beta`/`main` Firefox code in Chrome — it is Manifest V2 and will not load).
+1. Get this branch: `git clone https://github.com/Sav22999/websites-notes.git` then `git checkout new-chrome` (the `beta`/`main` branches are the Firefox Manifest V2 code and will **not** load in Chrome).
 2. Open `chrome://extensions` (or `edge://extensions`).
 3. Enable **Developer mode** (top-right).
 4. Click **Load unpacked** and select the repository folder (the one containing `manifest.json`).
@@ -101,13 +99,13 @@ The version for **Chromium-based browsers** (Google Chrome, Microsoft Edge, Brav
 
 ### Differences from the Firefox version
 
-Chrome/Chromium does not expose some Firefox-only APIs, so a few features behave differently or are hidden in the Chrome build:
-- **Keyboard shortcuts** are managed by the browser at `chrome://extensions/shortcuts` (the in-extension shortcut settings are hidden on Chrome).
+Chrome/Chromium does not expose some Firefox-only APIs, so a few features behave differently or are hidden in this build:
+- **Keyboard shortcuts** are managed by the browser at `chrome://extensions/shortcuts` (the in-extension shortcut settings are hidden here).
 - **Sidebar** ("open in sidebar") is available only on Firefox.
-- The **"auto" theme** (follow the browser theme) is Firefox-only; on Chrome it falls back to the light theme, and the option is hidden.
+- The **"auto" theme** (follow the browser theme) is Firefox-only; here it falls back to the light theme, and the option is hidden.
 - The toolbar icon still turns **green** when there are notes and **orange** (default) otherwise, and follows the tag colour.
 
-If you want to contribute to the Chrome version, open your pull request against the `new-chrome` branch.
+The **Firefox** version (Manifest V2) lives on the [`beta`](https://github.com/Sav22999/websites-notes/tree/beta)/[`main`](https://github.com/Sav22999/websites-notes/tree/main) branches. If you want to contribute to the Chrome version, open your pull request against the `new-chrome` branch.
 
 ## How to contribute
 

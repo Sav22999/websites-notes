@@ -1,0 +1,782 @@
+/* All notes: see js/all-notes.js */
+#all-notes-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: -12px -4px 0;
+    padding: 12px 4px;
+    background: var(--background);
+}
+
+.nf #all-notes-search .nf-button {
+    flex: none;
+}
+
+.nf #all-notes-search .nf-button > svg:last-child:not(:first-child) {
+    width: 14px;
+}
+
+/* The terms of the search are in the field, which can have more rows */
+.nf #all-notes-search {
+    align-items: flex-start;
+}
+
+.nf #all-notes-search label {
+    height: auto;
+    min-height: var(--control);
+    cursor: text;
+}
+
+.nf #all-notes-search label > svg {
+    flex: none;
+}
+
+.nf .search-terms {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    max-height: 118px;
+    overflow-y: auto;
+}
+
+.nf .search-terms:has(.nf-term) {
+    padding-block: 6px;
+}
+
+.nf .search-terms input {
+    flex: 1 1 110px;
+    height: 32px;
+}
+
+.nf #all-notes-search label .nf-icon-button {
+    width: 30px;
+    height: 30px;
+    margin-inline-end: -6px;
+    border-radius: var(--radius-inner);
+}
+
+.nf #all-notes-search input::-webkit-search-cancel-button {
+    display: none;
+}
+
+#all-notes-view {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    font-size: 13px;
+}
+
+.nf #all-notes-view .ui-check {
+    gap: 8px;
+    font-weight: 600;
+}
+
+.nf #all-notes-view .search-summary {
+    flex: 1 0 100%;
+    min-width: 0;
+    margin: 0;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+
+.nf #all-notes-view .filter-chip {
+    padding-inline-end: 4px;
+}
+
+.nf .link-button {
+    padding: 4px;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.nf #filters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px 24px;
+    max-height: 50vh;
+    overflow-y: auto;
+    padding: 14px 16px;
+}
+
+.nf #filters[hidden] {
+    display: none;
+}
+
+#filters > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#filters strong {
+    font-size: 13px;
+}
+
+#filters > div > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.nf #filters .nf-tag:not([aria-pressed="true"]) {
+    background: var(--background);
+}
+
+.nf #filters .nf-tag {
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.nf #filters .nf-tag span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#all-notes-main {
+    flex: 1;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.nf #sections-list {
+    position: sticky;
+    top: var(--header-height, 116px);
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 268px;
+    max-height: calc(100vh - var(--header-height, 116px) - 12px);
+    overflow-y: auto;
+}
+
+.nf #sections-list > strong {
+    padding: 0 4px 6px;
+    font-size: 14px;
+    color: var(--accent);
+}
+
+.nf #sections-list button {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 38px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--radius-inner);
+    background: transparent;
+    color: var(--text);
+    font-weight: 600;
+    text-align: start;
+}
+
+.nf #sections-list button[aria-current="true"] {
+    background: var(--selected);
+    font-weight: 700;
+}
+
+.nf #sections-list button:hover:not([aria-current="true"]) {
+    background: var(--tint);
+}
+
+.nf #sections-list button svg {
+    color: var(--icon-accent);
+}
+
+.nf #sections-list button span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.nf #sections-list button small {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-muted);
+}
+
+#all-notes-list {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 8px;
+    padding-bottom: 24px;
+}
+
+#all-notes-list.with-selection {
+    padding-bottom: 96px;
+}
+
+#all-notes-list > h2 {
+    margin: 0;
+    font-size: 16px;
+    line-height: 32px;
+}
+
+.notes-group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+}
+
+.notes-group-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 4px 2px 0;
+}
+
+.notes-group-head {
+    cursor: pointer;
+}
+
+.nf .notes-group-head > button:first-child {
+    width: 28px;
+    height: 32px;
+}
+
+.notes-group-head > button:first-child svg {
+    transition: transform 0.15s ease;
+}
+
+.notes-group-head > button[aria-expanded="false"]:first-child svg {
+    transform: rotate(-90deg);
+}
+
+.nf .notes-group-head > a {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration-color: var(--icon-accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+}
+
+.notes-group-head > small {
+    flex: 1;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.nf .note-select {
+    flex: none;
+}
+
+/* The card of a note, with all its text */
+.nf .full-note {
+    gap: 8px;
+    padding-inline-end: 12px;
+    content-visibility: auto;
+    /* only the height: with the width too, the cards out of view would stay wide in a window made narrower */
+    contain-intrinsic-height: auto 180px;
+}
+
+.nf #all-notes-list .nf-cards {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.nf .full-note.selected {
+    background: var(--selected);
+}
+
+.nf .full-note.found {
+    outline: 3px solid var(--primary);
+    outline-offset: -3px;
+}
+
+.full-note-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.nf .full-note-head .nf-note-card__title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+.full-note-actions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.nf .full-note-actions .nf-button {
+    min-height: 34px;
+    margin-inline-end: 4px;
+    padding: 0 14px;
+    font-size: 13px;
+}
+
+.full-note-text {
+    font-size: calc(var(--note-size, 16px) * 0.875);
+    line-height: 1.55;
+}
+
+.full-note-text:not(.ui-word-wrap-off) {
+    white-space: pre-wrap;
+}
+
+.full-note-text ul, .full-note-text ol {
+    white-space: normal;
+}
+
+.nf .note-label-open {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+}
+
+.nf .note-label-open:hover {
+    text-decoration: underline;
+}
+
+.nf mark.search-result {
+    background: var(--sticky-yellow);
+    color: #111111;
+}
+
+.full-note-attachments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.nf .full-note-attachments .attachment-thumb {
+    background: #ffffff;
+}
+
+.nf .full-note-phrase {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.nf button.nf-note-card__where, .nf a.nf-note-card__where {
+    justify-self: start;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-weight: 400;
+    text-align: start;
+    text-decoration: none;
+}
+
+.nf a.nf-note-card__where:hover span {
+    text-decoration: underline;
+}
+
+.full-note-foot {
+    display: flex;
+    align-items: center;
+    gap: 6px 12px;
+}
+
+.full-note-foot > time {
+    margin-inline-start: auto;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.full-note-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.nf .full-note-tags .nf-tag:not(.nf-tag--add) {
+    background: var(--card-tag);
+}
+
+.nf .full-note-tags .nf-tag > span {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The same card while the note is changed */
+.nf .full-note.editing {
+    gap: 12px;
+    padding-block: 14px;
+    background: var(--background);
+    box-shadow: inset 0 0 0 2px var(--primary);
+    content-visibility: visible;
+    --card-tag: var(--tint);
+}
+
+.nf .full-note.editing .full-note-title {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-family: var(--note-font, var(--font-note));
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--title);
+}
+
+.nf .full-note.editing .full-note-title::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+}
+
+.nf .full-note.editing .full-note-title:focus-visible, .nf .full-note.editing .full-note-text:focus-visible {
+    outline: none;
+}
+
+.nf .full-note.editing .full-note-text {
+    min-height: 160px;
+    font-size: var(--note-size, 16px);
+    line-height: 1.6;
+}
+
+.full-note.editing .full-note-text:empty::before {
+    content: attr(data-placeholder);
+    color: var(--text-muted);
+}
+
+.nf .full-note.editing .nf-format {
+    justify-self: start;
+}
+
+.full-note-saved {
+    font-size: 13px;
+    white-space: nowrap;
+    color: var(--text-muted);
+}
+
+/* The note as large as the window: the text scrolls, everything else stays */
+.nf .full-note.editing.ui-fullscreen {
+    position: fixed;
+    /* only what the keyboard of a phone or of a tablet leaves in sight, see uiFullscreen() */
+    inset: calc(10px + var(--above, 0px)) 10px calc(10px + var(--covered, 0px));
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-block: 16px;
+    padding-inline-end: 20px;
+    border: 2px solid var(--primary);
+    box-shadow: 0 0 0 100vmax var(--backdrop);
+    scroll-padding-block: 72px;
+}
+
+.nf .full-note.editing.ui-fullscreen.nf-note-card--no-color {
+    padding-inline-start: 20px;
+}
+
+.ui-fullscreen > * {
+    flex: none;
+}
+
+.nf .ui-fullscreen .full-note-text {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.nf .ui-fullscreen .nf-format {
+    align-self: flex-start;
+}
+
+.nf .ui-fullscreen .full-note-attachments {
+    max-height: 120px;
+    overflow-y: auto;
+}
+
+.nf .ui-fullscreen .full-note-done {
+    display: none;
+}
+
+/* A low window: everything scrolls, but not the title and the formats */
+@media (max-height: 560px) {
+    .nf .full-note.editing.ui-fullscreen {
+        overflow-y: auto;
+        padding-block: 0;
+    }
+
+    .nf .ui-fullscreen .full-note-text {
+        flex: 1 0 auto;
+        overflow-y: visible;
+    }
+
+    .nf .ui-fullscreen .full-note-head {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        padding-block: 10px 4px;
+        background: var(--background);
+    }
+
+    .nf .ui-fullscreen .nf-format {
+        position: sticky;
+        bottom: 8px;
+        z-index: 1;
+    }
+
+    .ui-fullscreen > :last-child {
+        padding-bottom: 14px;
+    }
+}
+
+.nf #all-notes-list > .nf-empty {
+    margin-top: 12vh;
+}
+
+.nf #selection-bar {
+    position: fixed;
+    inset-inline: 260px 20px;
+    bottom: 20px;
+    z-index: 40;
+    width: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px 10px 18px;
+}
+
+.nf #selection-bar[hidden] {
+    display: none;
+}
+
+#selection-bar > strong {
+    white-space: nowrap;
+    font-size: 14px;
+}
+
+.nf #selection-bar .nf-button {
+    min-height: 36px;
+    padding: 0 13px;
+    font-size: 13px;
+}
+
+.selection-colours {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ffa500 50%, #008000 50%);
+}
+
+.nf .labels-create {
+    display: flex;
+    gap: 8px;
+}
+
+.nf .labels-create input, .nf .label-row input {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--section);
+    font-size: 14px;
+}
+
+.nf .labels-create ::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+}
+
+.nf .labels-rows {
+    display: grid;
+    gap: 8px;
+    max-height: 46vh;
+    overflow-y: auto;
+    padding: 10px;
+    border-radius: var(--radius);
+    background: var(--section);
+}
+
+.nf .label-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 6px 6px 6px 14px;
+    border: 2px solid transparent;
+    border-radius: var(--radius);
+    background: var(--popover);
+}
+
+[data-theme="dark"] .nf .label-row {
+    background: var(--background);
+}
+
+.nf .label-row > svg {
+    color: var(--icon-accent);
+}
+
+.nf .label-row strong {
+    flex: 1;
+    min-width: 0;
+}
+
+.nf .label-row small {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.nf .label-row.renaming {
+    border-color: var(--primary);
+}
+
+.nf .label-row input {
+    height: 34px;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    font-weight: 700;
+}
+
+.nf .label-row input:focus-visible {
+    outline: none;
+}
+
+.nf .label-row .nf-button {
+    min-height: 34px;
+    padding: 0 12px;
+    font-size: 13px;
+}
+
+.nf .saved-page-text {
+    white-space: pre-wrap;
+    font-size: 13px;
+    color: var(--text);
+}
+
+@media (max-width: 1080px) {
+    .nf #sections-list {
+        width: 210px;
+    }
+
+    .nf #filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .nf #selection-bar .nf-button svg, .selection-colours {
+        display: none;
+    }
+}
+
+@media (max-width: 860px) {
+    #all-notes-header {
+        position: static;
+    }
+
+    #all-notes-main {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .nf #sections-list {
+        position: static;
+        flex-direction: row;
+        width: auto;
+        max-height: none;
+        padding: 6px;
+        overflow-x: auto;
+    }
+
+    .nf #sections-list > strong {
+        display: none;
+    }
+
+    .nf #sections-list button span {
+        max-width: 180px;
+    }
+
+    .nf #selection-bar {
+        inset-inline: 8px;
+        bottom: 84px;
+    }
+}
+
+@media (max-width: 620px) {
+    .nf #all-notes-search {
+        flex-wrap: wrap;
+    }
+
+    .nf #all-notes-search label {
+        flex-basis: 100%;
+        flex-grow: 1;
+        flex-shrink: 0;
+    }
+
+    .nf #all-notes-search .nf-button {
+        flex: 1 1 auto;
+        padding: 0 10px;
+        font-size: 13px;
+    }
+
+    .nf #all-notes-search #labels-button {
+        flex: none;
+        gap: 0;
+        width: 44px;
+        font-size: 0;
+    }
+
+    .nf #filters {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .nf .full-note.editing .full-note-title {
+        font-size: 22px;
+    }
+
+    .full-note-head {
+        flex-wrap: wrap;
+    }
+
+    .nf .full-note-head .nf-note-card__title {
+        flex-basis: calc(100% - 40px);
+        white-space: normal;
+    }
+
+    .full-note-actions {
+        margin-inline-start: auto;
+    }
+
+    .full-note-foot {
+        flex-wrap: wrap;
+    }
+}

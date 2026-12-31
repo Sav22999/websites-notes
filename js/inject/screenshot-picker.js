@@ -14,6 +14,7 @@
     const strings = options.strings || {};
     const ACCENT = "#ff6200";
     const Z = "2147483647";
+    const MARK = 8;
 
     const root = document.createElement("div");
     root.setAttribute("data-notefox-picker", "");
@@ -24,7 +25,7 @@
     box.style.cssText = `position:fixed;display:none;z-index:${Z};pointer-events:none;border:2px solid ${ACCENT};background:rgba(255,98,0,0.12);box-shadow:0 0 0 9999px rgba(0,0,0,0.25);border-radius:4px;`;
 
     const bar = document.createElement("div");
-    bar.style.cssText = `position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:${Z};display:flex;gap:10px;align-items:center;padding:8px 10px 8px 14px;border-radius:12px;background:#ffffff;color:#222222;box-shadow:0 4px 18px rgba(0,0,0,0.25);font:600 13px/1.3 system-ui,sans-serif;max-width:calc(100vw - 24px);pointer-events:auto;cursor:default;`;
+    bar.style.cssText = `position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:${Z};display:flex;gap:10px;align-items:center;padding:8px 10px 8px 14px;border-radius:12px;background:#ffffff;color:#222222;box-shadow:0 4px 18px rgba(0,0,0,0.25);font:600 13px/1.3 system-ui,sans-serif;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;pointer-events:auto;cursor:default;`;
     const text = document.createElement("span");
     text.textContent = options.mode === "element"
         ? (strings.element || "Click an element to attach it to the note · ↑ selects the container · Esc to cancel")
@@ -43,6 +44,8 @@
 
     let start = null;
     let selected = null;
+    let tap = null;
+    const touch_events = ["touchstart", "touchmove", "touchend"];
 
     const inBar = (target) => target instanceof Node && bar.contains(target);
     const isOurs = (el) => el === root || el === box || inBar(el);
@@ -74,6 +77,7 @@
         window.removeEventListener("mouseup", onUp, true);
         window.removeEventListener("click", onClick, true);
         window.removeEventListener("keydown", onKey, true);
+        touch_events.forEach((name) => window.removeEventListener(name, onTouch, true));
         root.remove();
         box.remove();
         bar.remove();
@@ -154,30 +158,64 @@
     function toast(message, isError) {
         const note = document.createElement("div");
         note.textContent = message;
-        note.style.cssText = `position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:${Z};padding:10px 16px;border-radius:12px;background:${isError ? "#b00020" : ACCENT};color:#ffffff;font:600 13px/1.3 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,0.25);max-width:calc(100vw - 24px);`;
+        note.style.cssText = `position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:${Z};padding:10px 16px;border-radius:12px;background:${isError ? "#b00020" : ACCENT};color:#ffffff;font:600 13px/1.3 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,0.25);width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;`;
         document.documentElement.appendChild(note);
         setTimeout(() => note.remove(), 2800);
     }
 
-    function finish(rect, anchor) {
+    /**
+     * Safari's screenshot also has the part of the page behind its bars, and nothing tells the
+     * page how high they are: for a moment two corners are marked, and the background looks for
+     * them in a first screenshot (measureAttachmentPage() in js/attachments-background.js).
+     * @returns {Promise<{x: number, y: number, ratio: number}|undefined>}
+     */
+    async function measureScreenshot() {
+        if (!chrome.runtime.getURL("").startsWith("safari-web-extension://")) return undefined;
+        const marks = ["left:0;top:0;background:#ff00ff", "right:0;bottom:0;background:#00ff00"].map((style) => {
+            const mark = document.createElement("div");
+            mark.style.cssText = `position:fixed;width:${MARK}px;height:${MARK}px;z-index:${Z};pointer-events:none;${style};`;
+            document.documentElement.appendChild(mark);
+            return mark;
+        });
+        const first = marks[0].getBoundingClientRect();
+        const last = marks[1].getBoundingClientRect();
+        await painted();
+        const answer = await chrome.runtime.sendMessage({
+            from: "attachments", type: "measure", mark: MARK, viewport: {w: window.innerWidth, h: window.innerHeight},
+            first: {x: first.left, y: first.top}, last: {x: last.left, y: last.top}
+        }).catch(() => null);
+        marks.forEach((mark) => mark.remove());
+        return answer && answer.ok ? answer.origin : undefined;
+    }
+
+    //two frames: what has just been added or removed must be on the screen before the capture
+    function painted() {
+        return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 60))));
+    }
+
+    async function finish(rect, anchor) {
         cleanup();
-        //two frames: the overlay must be gone from the screen before the capture
-        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
-            browser.runtime.sendMessage({
+        const failed = strings.failed || "The screenshot couldn't be attached";
+        try {
+            const origin = await measureScreenshot();
+            await painted();
+            const answer = await chrome.runtime.sendMessage({
                 from: "attachments", type: "picked", token: options.token,
                 rect: {x: Math.max(0, rect.x), y: Math.max(0, rect.y), w: rect.w, h: rect.h},
                 viewport: {w: window.innerWidth, h: window.innerHeight},
+                origin: origin,
                 anchor: options.link ? anchor : null
-            }).then((answer) => {
-                if (answer && answer.ok) toast(strings.saved || "Screenshot attached to the note", false);
-                else toast(strings.failed || "The screenshot couldn't be attached", true);
-            }).catch(() => toast(strings.failed || "The screenshot couldn't be attached", true));
-        }, 60)));
+            });
+            if (answer && answer.ok) toast(strings.saved || "Screenshot attached to the note", false);
+            else toast(failed, true);
+        } catch (e) {
+            toast(failed, true);
+        }
     }
 
     function cancelPicker() {
         cleanup();
-        browser.runtime.sendMessage({from: "attachments", type: "picked", token: options.token, cancelled: true}).catch(() => {
+        chrome.runtime.sendMessage({from: "attachments", type: "picked", token: options.token, cancelled: true}).catch(() => {
         });
     }
 
@@ -254,6 +292,30 @@
         }
     }
 
+    /**
+     * The finger (iPhone, iPad): dragging scrolls the page and a tap on a simple text sends no
+     * click, so the touches are used here as the mouse. While an element is being chosen the
+     * page can still be scrolled.
+     */
+    function onTouch(e) {
+        if (inBar(e.target)) return;
+        const touch = e.changedTouches[0];
+        const event = {
+            target: e.target, button: 0, clientX: touch.clientX, clientY: touch.clientY,
+            preventDefault: () => e.preventDefault(), stopPropagation: () => e.stopPropagation()
+        };
+        if (options.mode === "area") {
+            if (e.type === "touchstart") onDown(event);
+            else if (e.type === "touchmove") onMove(event);
+            else onUp(event);
+        } else if (e.type === "touchstart") {
+            tap = {x: touch.clientX, y: touch.clientY};
+        } else if (e.type === "touchend" && tap && Math.hypot(touch.clientX - tap.x, touch.clientY - tap.y) < 10) {
+            selected = null;
+            onClick(event);
+        }
+    }
+
     cancel.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -264,4 +326,5 @@
     window.addEventListener("mouseup", onUp, true);
     window.addEventListener("click", onClick, true);
     window.addEventListener("keydown", onKey, true);
+    touch_events.forEach((name) => window.addEventListener(name, onTouch, {capture: true, passive: false}));
 })();

@@ -1,0 +1,692 @@
+/*
+ * The sticky notes in the websites, see js/inject/sticky-notes.js
+ *
+ * Every declaration is "!important" and every selector has the weight of an id (":is(#_, …)"), so
+ * that the styles of the page can't change the notes. The common values are on the notes and not
+ * on ":root", so that the notes can't change the page.
+ */
+
+:is(#_, .notefox-sticky, .notefox-sticky-tab) {
+    all: initial !important;
+    --sheet: #fffd7d;
+    --bar: #ff6200;
+    --on-bar: #ffffff;
+    --ink: #111111;
+    --mark: rgba(255, 98, 0, 0.27);
+    --code: rgba(0, 0, 0, 0.08);
+    --ink-red: #be152c;
+    --ink-orange: #a84000;
+    --ink-green: #1b6e2d;
+    --ink-blue: #1a56b0;
+    --ink-purple: #7b2d8e;
+    --orange: #ff6200;
+    --edge: inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+    --font-ui: "Notefox Open Sans", "Open Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    box-sizing: border-box !important;
+    z-index: 2147483646 !important;
+    color-scheme: light !important;
+    font-family: var(--font-ui) !important;
+    font-size: 14px !important;
+    line-height: 1.5 !important;
+    text-align: start !important;
+    pointer-events: auto !important;
+    -webkit-text-size-adjust: 100% !important;
+}
+
+:is(#_, .notefox-sticky) *:not(svg *) {
+    all: revert !important;
+    box-sizing: border-box !important;
+}
+
+:is(#_, .notefox-sticky)[data-theme="lime"] { --sheet: #d4f7a6; --bar: #a6e22e; --on-bar: #111111; --mark: rgba(166, 226, 46, 0.65); }
+:is(#_, .notefox-sticky)[data-theme="cyan"] { --sheet: #b3f0ff; --bar: #00b5e2; --on-bar: #111111; --mark: rgba(0, 181, 226, 0.35); }
+:is(#_, .notefox-sticky)[data-theme="pink"] { --sheet: #ffccff; --bar: #ff00ff; --on-bar: #111111; --mark: rgba(255, 0, 255, 0.24); }
+:is(#_, .notefox-sticky)[data-theme="white"] { --sheet: #f5f5f5; --bar: #cccccc; --on-bar: #111111; --mark: rgba(255, 98, 0, 0.27); }
+:is(#_, .notefox-sticky)[data-theme="black"] {
+    --sheet: #333333;
+    --bar: #000000;
+    --ink: #ffffff;
+    --mark: rgba(255, 98, 0, 0.55);
+    --code: rgba(255, 255, 255, 0.16);
+    --ink-red: #ff9a94;
+    --ink-orange: #ffa56f;
+    --ink-green: #7fd894;
+    --ink-blue: #8fbcff;
+    --ink-purple: #dba8f5;
+}
+
+/* The sheet */
+:is(#_, .notefox-sticky) {
+    display: block !important;
+    position: absolute !important;
+    left: var(--x, 20px) !important;
+    top: var(--y, 20px) !important;
+    width: min(var(--w, 300px), calc(100vw - 16px)) !important;
+}
+
+:is(#_, .notefox-sticky)[data-pinned] {
+    position: fixed !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-sheet {
+    display: flex !important;
+    flex-direction: column !important;
+    border-radius: 15px !important;
+    overflow: hidden !important;
+    background: var(--sheet) !important;
+    color: var(--ink) !important;
+    opacity: var(--opacity, 1) !important;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.28) !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-main {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    height: calc(min(var(--h, 300px), 100vh - 16px) - var(--foot-inside, 0px)) !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-bar {
+    flex: none !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 1px !important;
+    min-height: 36px !important;
+    padding-block: 0 !important;
+    padding-inline: 12px 6px !important;
+    background: var(--bar) !important;
+    color: var(--on-bar) !important;
+    cursor: grab !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    touch-action: none !important;
+}
+
+:is(#_, .notefox-sticky)[data-moving] .notefox-bar {
+    cursor: grabbing !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-bar strong {
+    flex: 1 !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    font-weight: 700 !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-bar button {
+    appearance: none !important;
+    flex: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 28px !important;
+    height: 28px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    background: none !important;
+    color: inherit !important;
+    cursor: pointer !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-bar button:hover, :is(#_, .notefox-sticky) .notefox-bar button[aria-pressed="true"] {
+    background: rgba(0, 0, 0, 0.14) !important;
+}
+
+:is(#_, .notefox-sticky)[data-theme="black"] .notefox-bar button:hover, :is(#_, .notefox-sticky)[data-theme="black"] .notefox-bar button[aria-pressed="true"] {
+    background: rgba(255, 255, 255, 0.24) !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-bar button:focus-visible {
+    outline: 2px solid currentColor !important;
+    outline-offset: -3px !important;
+}
+
+:is(#_, .notefox-sticky)[data-narrow] .notefox-bar button:not(:last-child) {
+    display: none !important;
+}
+
+:is(#_, .notefox-sticky) svg {
+    display: block !important;
+    flex: none !important;
+}
+
+/* The text */
+:is(#_, .notefox-sticky) .notefox-text {
+    flex: 1 !important;
+    min-height: 0 !important;
+    padding: 12px 14px !important;
+    overflow: auto !important;
+    overscroll-behavior: contain !important;
+    outline: none !important;
+    background: var(--logo, none) 50% calc(100% - 10px) / 50% auto no-repeat !important;
+    font-family: var(--font-note, "Merienda"), "Open Sans", sans-serif !important;
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere !important;
+    cursor: text !important;
+    user-select: text !important;
+    -webkit-user-select: text !important;
+    -webkit-user-modify: read-write !important;
+    scrollbar-width: thin !important;
+    scrollbar-color: var(--bar) transparent !important;
+}
+
+:is(#_, .notefox-sticky)[data-no-wrap] .notefox-text {
+    white-space: pre !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-text :is(b, strong) { font-weight: 800 !important; }
+:is(#_, .notefox-sticky) .notefox-text :is(p, h1, h2, h3, h4, h5, h6) { margin: 0 !important; }
+:is(#_, .notefox-sticky) .notefox-text :is(h1, h2, h3, h4, h5, h6) { line-height: 1.35 !important; font-weight: 800 !important; }
+:is(#_, .notefox-sticky) .notefox-text h1 { font-size: 1.6em !important; }
+:is(#_, .notefox-sticky) .notefox-text h2 { font-size: 1.4em !important; }
+:is(#_, .notefox-sticky) .notefox-text h3 { font-size: 1.25em !important; }
+:is(#_, .notefox-sticky) .notefox-text h4 { font-size: 1.1em !important; }
+:is(#_, .notefox-sticky) .notefox-text h5 { font-size: 1em !important; }
+:is(#_, .notefox-sticky) .notefox-text h6 { font-size: 0.9em !important; }
+
+:is(#_, .notefox-sticky) .notefox-text :is(ul, ol) {
+    margin: 2px 0 !important;
+    padding-inline-start: 20px !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-text blockquote {
+    margin: 4px 0 !important;
+    padding-inline-start: 12px !important;
+    border-inline-start: 3px solid var(--bar) !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-text mark {
+    padding: 0 3px !important;
+    border-radius: 4px !important;
+    background: var(--mark) !important;
+    color: inherit !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-text :is(code, pre) {
+    padding: 0 4px !important;
+    border-radius: 5px !important;
+    background: var(--code) !important;
+    font-family: "Source Code Pro", ui-monospace, monospace !important;
+    font-size: 0.92em !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-text pre {
+    margin: 4px 0 !important;
+    white-space: pre-wrap !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-text img {
+    max-width: 100% !important;
+    height: auto !important;
+    border-radius: 15px !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-text a {
+    color: inherit !important;
+    text-decoration: underline dotted 2px !important;
+    cursor: inherit !important;
+}
+
+:is(#_, .notefox-sticky)[data-open-links] .notefox-text a {
+    text-decoration-style: solid !important;
+    cursor: pointer !important;
+}
+
+:is(#_, .notefox-sticky) [data-text-color="red"] { color: var(--ink-red) !important; }
+:is(#_, .notefox-sticky) [data-text-color="orange"] { color: var(--ink-orange) !important; }
+:is(#_, .notefox-sticky) [data-text-color="green"] { color: var(--ink-green) !important; }
+:is(#_, .notefox-sticky) [data-text-color="blue"] { color: var(--ink-blue) !important; }
+:is(#_, .notefox-sticky) [data-text-color="purple"] { color: var(--ink-purple) !important; }
+:is(#_, .notefox-sticky) .notefox-text :is(mark [data-text-color], [data-text-color] mark) { color: var(--ink) !important; }
+
+/* The tools: they appear with the mouse over the note or while somebody uses it */
+:is(#_, .notefox-sticky) .notefox-ink {
+    appearance: none !important;
+    position: absolute !important;
+    inset-inline-end: 8px !important;
+    bottom: 8px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    width: 32px !important;
+    height: 32px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, 0.55) !important;
+    color: #111111 !important;
+    font-family: var(--font-ui) !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    cursor: pointer !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-ink i {
+    display: block !important;
+    width: 18px !important;
+    height: 6px !important;
+    border-radius: 3px !important;
+    background: var(--current-ink, #111111) !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-ink:hover, :is(#_, .notefox-sticky) .notefox-ink[aria-expanded="true"] {
+    background: #ffffff !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-foot {
+    flex: none !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 10px !important;
+    padding: 8px 12px !important;
+    background: rgba(255, 255, 255, 0.55) !important;
+    color: #111111 !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-foot label {
+    flex: 1 1 200px !important;
+    min-width: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-foot label span {
+    flex: none !important;
+    min-width: 34px !important;
+    text-align: end !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-foot input {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    flex: 1 1 72px !important;
+    width: 72px !important;
+    min-width: 48px !important;
+    height: 24px !important;
+    margin: 0 !important;
+    background: transparent !important;
+    cursor: pointer !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-foot input::-webkit-slider-runnable-track {
+    -webkit-appearance: none !important;
+    height: 4px !important;
+    border-radius: 2px !important;
+    background: linear-gradient(to right, var(--orange) var(--value, 0%), rgba(0, 0, 0, 0.3) var(--value, 0%)) !important;
+}
+
+:is(#_, .notefox-sticky)[dir="rtl"] .notefox-foot input::-webkit-slider-runnable-track {
+    background: linear-gradient(to left, var(--orange) var(--value, 0%), rgba(0, 0, 0, 0.3) var(--value, 0%)) !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-foot input::-webkit-slider-thumb {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    box-sizing: border-box !important;
+    width: 16px !important;
+    height: 16px !important;
+    margin-top: -6px !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: var(--orange) !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-foot input::-moz-range-track {
+    height: 4px !important;
+    border-radius: 2px !important;
+    background: rgba(0, 0, 0, 0.3) !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-foot input::-moz-range-progress {
+    height: 4px !important;
+    border-radius: 2px !important;
+    background: var(--orange) !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-foot input::-moz-range-thumb {
+    box-sizing: border-box !important;
+    width: 16px !important;
+    height: 16px !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: var(--orange) !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-foot div {
+    flex: none !important;
+    display: flex !important;
+    gap: 6px !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-foot button {
+    appearance: none !important;
+    width: 24px !important;
+    height: 24px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: var(--swatch) !important;
+    box-shadow: var(--edge) !important;
+    cursor: pointer !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-foot button[aria-pressed="true"] {
+    box-shadow: var(--edge), 0 0 0 2px var(--orange) !important;
+}
+
+:is(#_, .notefox-sticky) :is(.notefox-ink, .notefox-foot input, .notefox-foot button, .notefox-panel button):focus-visible {
+    outline: 2px solid #a84000 !important;
+    outline-offset: 2px !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-resize {
+    position: absolute !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 18px !important;
+    height: 18px !important;
+    border-radius: 0 0 15px 0 !important;
+    background: linear-gradient(135deg, transparent 58%, rgba(17, 17, 17, 0.4) 58%, rgba(17, 17, 17, 0.4) 64%, transparent 64%, transparent 74%, rgba(17, 17, 17, 0.4) 74%, rgba(17, 17, 17, 0.4) 80%, transparent 80%) !important;
+    cursor: nwse-resize !important;
+    touch-action: none !important;
+}
+
+:is(#_, .notefox-sticky):not(:hover, :focus-within, [data-tools], [data-moving]) :is(.notefox-ink, .notefox-foot, .notefox-resize) {
+    display: none !important;
+}
+
+/* The colours of the text and the address of a link */
+:is(#_, .notefox-sticky) .notefox-panel {
+    position: absolute !important;
+    left: var(--panel-x, 0px) !important;
+    top: var(--panel-y, 0px) !important;
+    z-index: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+    width: max-content !important;
+    max-width: calc(100vw - 16px) !important;
+    padding: 8px !important;
+    border-radius: 15px !important;
+    background: #ffffff !important;
+    color: #2b1f18 !important;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.28) !important;
+}
+
+:is(#_, .notefox-sticky)[data-theme="black"] .notefox-panel {
+    --ink-red: #c5162e;
+    --ink-orange: #a84000;
+    --ink-green: #1b6e2d;
+    --ink-blue: #1a56b0;
+    --ink-purple: #7b2d8e;
+}
+
+:is(#_, .notefox-sticky) .notefox-panel button {
+    appearance: none !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    min-height: 32px !important;
+    margin: 0 !important;
+    padding: 0 12px 0 8px !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    background: none !important;
+    color: inherit !important;
+    font-family: inherit !important;
+    font-size: 14px !important;
+    font-weight: 400 !important;
+    text-align: start !important;
+    cursor: pointer !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-panel button span {
+    width: 18px !important;
+    font-weight: 700 !important;
+    text-align: center !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-panel button:hover {
+    background: #ffefe5 !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-panel button[aria-pressed="true"] {
+    background: #ffdfca !important;
+    font-weight: 700 !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-panel form {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: min(340px, calc(100vw - 32px)) !important;
+    margin: 0 !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-panel input {
+    appearance: none !important;
+    flex: 1 1 160px !important;
+    min-width: 0 !important;
+    height: 40px !important;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    border: 1px solid #d3cac4 !important;
+    border-radius: 15px !important;
+    background: #ffffff !important;
+    color: #2b1f18 !important;
+    font-family: inherit !important;
+    font-size: 14px !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-panel input:focus-visible {
+    outline: 2px solid #ff6200 !important;
+    outline-offset: 0 !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-panel form button {
+    min-height: 40px !important;
+    padding: 0 16px !important;
+    border-radius: 15px !important;
+    background: #ff6200 !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+}
+
+:is(#_, .notefox-sticky) .notefox-panel p {
+    flex: 1 1 100% !important;
+    margin: 0 !important;
+    padding: 0 4px !important;
+    color: #b3261e !important;
+    font-size: 13px !important;
+}
+
+/* The tab of a reduced note */
+:is(#_, .notefox-sticky-tab) {
+    display: flex !important;
+    z-index: 2147483647 !important;
+    align-items: center !important;
+    position: fixed !important;
+    top: var(--y, 15vh) !important;
+    left: auto !important;
+    right: 0 !important;
+    width: 44px !important;
+    height: 96px !important;
+    border-radius: 15px 0 0 15px !important;
+    overflow: hidden !important;
+    background: rgba(255, 98, 0, 0.6) !important;
+    color: #ffffff !important;
+    cursor: pointer !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    touch-action: none !important;
+    -webkit-tap-highlight-color: transparent !important;
+}
+
+:is(#_, .notefox-sticky-tab)::before {
+    content: "" !important;
+    box-sizing: border-box !important;
+    align-self: stretch !important;
+    flex: none !important;
+    width: 6px !important;
+}
+
+:is(#_, .notefox-sticky-tab)[data-colour]::before {
+    width: 18px !important;
+    border-right: 2px solid #ffffff !important;
+    background: var(--note) !important;
+}
+
+:is(#_, .notefox-sticky-tab) svg {
+    display: block !important;
+    flex: none !important;
+    margin: 0 auto !important;
+}
+
+:is(#_, .notefox-sticky-tab):is(:hover, :focus-visible, [data-moving]) {
+    width: 52px !important;
+    background: #ff6200 !important;
+}
+
+:is(#_, .notefox-sticky-tab):focus-visible {
+    outline: 2px solid #ffffff !important;
+    outline-offset: -4px !important;
+}
+
+:is(#_, .notefox-sticky-tab)[data-side="left"] {
+    left: 0 !important;
+    right: auto !important;
+    flex-direction: row-reverse !important;
+    border-radius: 0 15px 15px 0 !important;
+}
+
+:is(#_, .notefox-sticky-tab)[data-side="left"]::before {
+    border-right: 0 !important;
+}
+
+:is(#_, .notefox-sticky-tab)[data-side="left"][data-colour]::before {
+    border-left: 2px solid #ffffff !important;
+}
+
+:is(#_, .notefox-sticky-tab)[data-side="left"] svg {
+    transform: scaleX(-1) !important;
+}
+
+:is(#_, .notefox-sticky-tab)[data-moving] {
+    left: var(--x) !important;
+    right: auto !important;
+    cursor: grabbing !important;
+    border-radius: 15px !important;
+}
+
+/* With a finger */
+@media (pointer: coarse) {
+    :is(#_, .notefox-sticky) .notefox-bar {
+        min-height: 44px !important;
+        padding-inline-end: 0 !important;
+    }
+
+    :is(#_, .notefox-sticky) .notefox-bar button {
+        width: 44px !important;
+        height: 44px !important;
+    }
+
+    :is(#_, .notefox-sticky) .notefox-text, :is(#_, .notefox-sticky) .notefox-panel input {
+        font-size: 16px !important;
+    }
+
+    :is(#_, .notefox-sticky) .notefox-resize {
+        width: 32px !important;
+        height: 32px !important;
+    }
+
+    :is(#_, .notefox-sticky) .notefox-foot button {
+        width: 32px !important;
+        height: 32px !important;
+    }
+}
+
+/* On the iPhone and on the iPad a slider moves only from its handle: here the handle is 44px, with the same circle
+   drawn in the middle. The track is longer than what is drawn, so that the circle still gets to both ends */
+@supports (-webkit-touch-callout: none) {
+    /* Without ":hover": when a tap shows something because of it, Safari doesn't make it a click, and writing or
+       pressing a button of the note would take two taps */
+    :is(#_, .notefox-sticky):not([data-used], [data-tools], [data-moving]) :is(.notefox-ink, .notefox-foot, .notefox-resize) {
+        display: none !important;
+    }
+
+    :is(#_, .notefox-sticky) .notefox-foot input {
+        height: 44px !important;
+        margin: -10px 0 !important;
+    }
+
+    :is(#_, .notefox-sticky) .notefox-foot input::-webkit-slider-runnable-track {
+        margin-inline-end: -28px !important;
+        background-position: left center !important;
+        background-size: calc(100% - 28px) 100% !important;
+        background-repeat: no-repeat !important;
+    }
+
+    :is(#_, .notefox-sticky)[dir="rtl"] .notefox-foot input::-webkit-slider-runnable-track {
+        background-position: right center !important;
+        background-size: calc(100% - 28px) 100% !important;
+        background-repeat: no-repeat !important;
+    }
+
+    :is(#_, .notefox-sticky) .notefox-foot input::-webkit-slider-thumb {
+        width: 44px !important;
+        height: 44px !important;
+        margin-top: -20px !important;
+        margin-inline-start: -14px !important;
+        border-radius: 0 !important;
+        background: radial-gradient(circle, var(--orange) 7.5px, transparent 8.5px) !important;
+        box-shadow: none !important;
+    }
+}
+
+/* On a phone the note is a card at the bottom, so that the page can still be read */
+@media (max-width: 480px) {
+    :is(#_, .notefox-sticky) {
+        position: fixed !important;
+        left: 8px !important;
+        right: 8px !important;
+        top: auto !important;
+        bottom: 8px !important;
+        width: auto !important;
+    }
+
+    :is(#_, .notefox-sticky) .notefox-main {
+        height: min(45vh, 340px) !important;
+    }
+
+    :is(#_, .notefox-sticky) .notefox-resize {
+        display: none !important;
+    }
+
+    :is(#_, .notefox-sticky) .notefox-bar {
+        cursor: default !important;
+    }
+}
+
+:is(#_, .notefox-sticky, .notefox-sticky-tab)[hidden], :is(#_, .notefox-sticky) [hidden] {
+    display: none !important;
+}
+
+@media print {
+    :is(#_, .notefox-sticky, .notefox-sticky-tab) {
+        display: none !important;
+    }
+}

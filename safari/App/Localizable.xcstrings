@@ -1,0 +1,606 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%lld days free, then": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld giorni gratis, poi"
+          }
+        }
+      }
+    },
+    "Active": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attivo"
+          }
+        }
+      }
+    },
+    "Active until %@": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attivo fino al %@"
+          }
+        }
+      }
+    },
+    "Active, renews on %@": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attivo, si rinnova il %@"
+          }
+        }
+      }
+    },
+    "After the trial it renews by itself every year at %@. You can cancel at any time in the App Store settings.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dopo la prova si rinnova da solo ogni anno a %@. Puoi disdire quando vuoi dalle impostazioni dell’App Store."
+          }
+        }
+      }
+    },
+    "Allow all websites": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consenti tutti i siti web"
+          }
+        }
+      }
+    },
+    "Check that you are using the same Apple account.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlla di usare lo stesso account Apple."
+          }
+        }
+      }
+    },
+    "Check the connection and try again.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlla la connessione e riprova."
+          }
+        }
+      }
+    },
+    "Click the Notefox icon next to the address bar": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fai clic sull’icona di Notefox accanto alla barra degli indirizzi"
+          }
+        }
+      }
+    },
+    "Do you already have a Notefox account? Sign in from the settings of the extension: you find the notes you have on Firefox, Chrome and Edge.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hai già un account Notefox? Accedi dalle impostazioni dell’estensione: ritrovi le note che hai su Firefox, Chrome ed Edge."
+          }
+        }
+      }
+    },
+    "First charge on %@": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primo addebito il %@"
+          }
+        }
+      }
+    },
+    "Free trial until %@": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prova gratuita fino al %@"
+          }
+        }
+      }
+    },
+    "If you cancel by %@ you pay nothing": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se disdici entro il %@ non paghi nulla"
+          }
+        }
+      }
+    },
+    "In Safari: Settings, then Extensions": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Safari: Impostazioni, poi Estensioni"
+          }
+        }
+      }
+    },
+    "It expired on %@.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "È scaduto il %@."
+          }
+        }
+      }
+    },
+    "It renews by itself every year at %@. You can cancel at any time in the App Store settings.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si rinnova da solo ogni anno a %@. Puoi disdire quando vuoi dalle impostazioni dell’App Store."
+          }
+        }
+      }
+    },
+    "Manage": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestisci"
+          }
+        }
+      }
+    },
+    "No subscription to restore": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun abbonamento da ripristinare"
+          }
+        }
+      }
+    },
+    "Notefox in Safari": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notefox in Safari"
+          }
+        }
+      }
+    },
+    "Notefox opens as soon as it is confirmed.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notefox si apre appena arriva la conferma."
+          }
+        }
+      }
+    },
+    "One subscription": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un solo abbonamento"
+          }
+        }
+      }
+    },
+    "Open Safari Settings…": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri impostazioni Safari…"
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri Impostazioni"
+          }
+        }
+      }
+    },
+    "Open the Safari extensions": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri le estensioni di Safari"
+          }
+        }
+      }
+    },
+    "Please wait…": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attendi…"
+          }
+        }
+      }
+    },
+    "Privacy": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy"
+          }
+        }
+      }
+    },
+    "Read and write your notes while you browse, without changing app.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leggi e scrivi le note mentre navighi, senza cambiare app."
+          }
+        }
+      }
+    },
+    "Renew for %@ a year": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rinnova per %@ l’anno"
+          }
+        }
+      }
+    },
+    "Restore purchases": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ripristina acquisti"
+          }
+        }
+      }
+    },
+    "Select the box next to Notefox": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seleziona la casella accanto a Notefox"
+          }
+        }
+      }
+    },
+    "Settings, then Apps, Safari, Extensions": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impostazioni, poi App, Safari, Estensioni"
+          }
+        }
+      }
+    },
+    "Start for free today": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oggi inizi gratis"
+          }
+        }
+      }
+    },
+    "Start the free trial": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inizia la prova gratuita"
+          }
+        }
+      }
+    },
+    "Subscribe for %@ a year": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbonati per %@ l’anno"
+          }
+        }
+      }
+    },
+    "Subscribe to use Notefox": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbonati per usare Notefox"
+          }
+        }
+      }
+    },
+    "Subscription": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbonamento"
+          }
+        }
+      }
+    },
+    "Tap Notefox and turn it on": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocca Notefox e attivalo"
+          }
+        }
+      }
+    },
+    "Terms": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Condizioni"
+          }
+        }
+      }
+    },
+    "The App Store does not answer": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’App Store non risponde"
+          }
+        }
+      }
+    },
+    "The Notefox account is optional": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’account Notefox è facoltativo"
+          }
+        }
+      }
+    },
+    "The extension is off": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’estensione è da attivare"
+          }
+        }
+      }
+    },
+    "The extension is on": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’estensione è attiva"
+          }
+        }
+      }
+    },
+    "The purchase did not work": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acquisto non riuscito"
+          }
+        }
+      }
+    },
+    "The purchase is waiting for approval": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acquisto in attesa di approvazione"
+          }
+        }
+      }
+    },
+    "This is how Notefox recognises the open page and finds its notes": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Così Notefox riconosce la pagina aperta e trova le sue note"
+          }
+        }
+      }
+    },
+    "This is how Notefox recognises the open page and finds its notes. You can also choose only some, with “Edit Websites”.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Così Notefox riconosce la pagina aperta e trova le sue note. Puoi anche sceglierne solo alcuni, con «Modifica siti web»."
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riprova"
+          }
+        }
+      }
+    },
+    "Try all of Notefox": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prova tutto Notefox"
+          }
+        }
+      }
+    },
+    "Turn on Notefox": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attiva Notefox"
+          }
+        }
+      }
+    },
+    "Turn on “Allow Extension”": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accendi «Consenti estensione»"
+          }
+        }
+      }
+    },
+    "Write your first note": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi la prima nota"
+          }
+        }
+      }
+    },
+    "You can also take them away without renewing: open Notefox in Safari and choose “Export my notes”.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puoi anche portarle via senza rinnovare: apri Notefox in Safari e scegli «Esporta le mie note»."
+          }
+        }
+      }
+    },
+    "You have all of Notefox for %lld days": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hai tutto Notefox per %lld giorni"
+          }
+        }
+      }
+    },
+    "You have already used the 7 days of trial. With the subscription you have all of Notefox.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hai già usato i 7 giorni di prova. Con l’abbonamento hai tutto Notefox."
+          }
+        }
+      }
+    },
+    "You have not paid anything. Try again in a moment.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non hai pagato nulla. Riprova tra poco."
+          }
+        }
+      }
+    },
+    "Your Apple account is enough to subscribe.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per abbonarti basta il tuo account Apple."
+          }
+        }
+      }
+    },
+    "Your notes are still in Safari: renew to open them again.": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le tue note sono ancora in Safari: rinnova per riaprirle."
+          }
+        }
+      }
+    },
+    "Your subscription has expired": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’abbonamento è scaduto"
+          }
+        }
+      }
+    },
+    "a year": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "l’anno"
+          }
+        }
+      }
+    },
+    "iPhone, iPad and Safari extension, on Mac too": {
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone, iPad ed estensione Safari, anche su Mac"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

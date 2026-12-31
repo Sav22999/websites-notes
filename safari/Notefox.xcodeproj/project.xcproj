@@ -1,0 +1,502 @@
+{
+  "default-configuration": "Release",
+  "configurations": [
+    "Debug",
+    "Release"
+  ],
+  "localizations": {
+    "development": "en",
+    "supported": [
+      "Base",
+      "en",
+      "it"
+    ]
+  },
+  "files": [
+    {
+      "kind": "group",
+      "path": "App",
+      "children": [
+        {
+          "path": "NotefoxApp.swift",
+          "target-membership": [
+            "Notefox (iOS)/compile-sources",
+            "Notefox (macOS)/compile-sources"
+          ]
+        },
+        {
+          "path": "SubscriptionStore.swift",
+          "target-membership": [
+            "Notefox (iOS)/compile-sources",
+            "Notefox (macOS)/compile-sources"
+          ]
+        },
+        {
+          "path": "SafariExtension.swift",
+          "target-membership": [
+            "Notefox (iOS)/compile-sources",
+            "Notefox (macOS)/compile-sources"
+          ]
+        },
+        {
+          "path": "PaywallView.swift",
+          "target-membership": [
+            "Notefox (iOS)/compile-sources",
+            "Notefox (macOS)/compile-sources"
+          ]
+        },
+        {
+          "path": "GuideView.swift",
+          "target-membership": [
+            "Notefox (iOS)/compile-sources",
+            "Notefox (macOS)/compile-sources"
+          ]
+        },
+        {
+          "path": "Style.swift",
+          "target-membership": [
+            "Notefox (iOS)/compile-sources",
+            "Notefox (macOS)/compile-sources"
+          ]
+        },
+        {
+          "path": "Assets.xcassets",
+          "target-membership": [
+            "Notefox (iOS)/resources",
+            "Notefox (macOS)/resources"
+          ]
+        },
+        {
+          "path": "Localizable.xcstrings",
+          "target-membership": [
+            "Notefox (iOS)/resources",
+            "Notefox (macOS)/resources"
+          ]
+        },
+        {
+          "path": "macOS/InfoPlist.xcstrings",
+          "target-membership": [
+            "Notefox (macOS)/resources"
+          ]
+        },
+        {
+          "path": "Info.plist"
+        },
+        {
+          "path": "<PROJECT>/../font/opensans.ttf",
+          "target-membership": [
+            "Notefox (iOS)/resources",
+            "Notefox (macOS)/resources"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "group",
+      "path": "Extension",
+      "children": [
+        {
+          "path": "SafariWebExtensionHandler.swift",
+          "target-membership": [
+            "Notefox Extension (iOS)/compile-sources",
+            "Notefox Extension (macOS)/compile-sources"
+          ]
+        },
+        {
+          "path": "Info.plist"
+        }
+      ]
+    },
+    {
+      "kind": "group",
+      "path": "Shared",
+      "children": [
+        {
+          "path": "Subscription.swift",
+          "target-membership": [
+            "Notefox (iOS)/compile-sources",
+            "Notefox (macOS)/compile-sources",
+            "Notefox Extension (iOS)/compile-sources",
+            "Notefox Extension (macOS)/compile-sources"
+          ]
+        },
+        {
+          "path": "Notefox.entitlements"
+        }
+      ]
+    },
+    {
+      "kind": "group",
+      "path": "Tests",
+      "children": [
+        {
+          "path": "SubscriptionTests.swift",
+          "target-membership": [
+            "Notefox Tests/compile-sources",
+            "Notefox Tests (macOS)/compile-sources"
+          ]
+        },
+        {
+          "path": "SafariExtensionTests.swift",
+          "target-membership": [
+            "Notefox Tests/compile-sources",
+            "Notefox Tests (macOS)/compile-sources"
+          ]
+        },
+        {
+          "path": "ScreenTests.swift",
+          "target-membership": [
+            "Notefox Tests (macOS)/compile-sources"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "group",
+      "path": "scripts",
+      "children": [
+        {
+          "path": "copy-web-extension.sh"
+        },
+        {
+          "path": "make-manifest.py"
+        }
+      ]
+    },
+    {
+      "path": "Notefox.storekit",
+      "target-membership": [
+        "Notefox Tests/resources",
+        "Notefox Tests (macOS)/resources"
+      ]
+    },
+    {
+      "kind": "group",
+      "name": "Products",
+      "children": [
+        {
+          "path": "<PRODUCTS>/Notefox.app",
+          "id": "46304DEE30E5C350007D8A1F",
+          "type": "wrapper.application",
+          "index": false
+        },
+        {
+          "path": "<PRODUCTS>/Notefox for Safari.app",
+          "id": "46304E0030E5C350007D8A1F",
+          "type": "wrapper.application",
+          "index": false
+        },
+        {
+          "path": "<PRODUCTS>/Notefox Extension.appex",
+          "id": "46304E0C30E5C350007D8A1F",
+          "type": "wrapper.app-extension",
+          "index": false,
+          "target-membership": [
+            {
+              "build-phase": "Notefox (iOS)/copy/Embed Foundation Extensions",
+              "header-preservation": "remove-on-copy"
+            }
+          ]
+        },
+        {
+          "path": "<PRODUCTS>/Notefox Extension.appex",
+          "id": "46304E1630E5C350007D8A1F",
+          "type": "wrapper.app-extension",
+          "index": false,
+          "target-membership": [
+            {
+              "build-phase": "Notefox (macOS)/copy/Embed Foundation Extensions",
+              "header-preservation": "remove-on-copy"
+            }
+          ]
+        },
+        {
+          "path": "<PRODUCTS>/Notefox Tests.xctest",
+          "id": "46304E2630E5C350007D8A1F",
+          "type": "wrapper.cfbundle",
+          "index": false
+        },
+        {
+          "path": "<PRODUCTS>/Notefox Tests (macOS).xctest",
+          "id": "46304E3630E5C350007D8A1F",
+          "type": "wrapper.cfbundle",
+          "index": false
+        }
+      ]
+    }
+  ],
+  "targets": [
+    {
+      "name": "Notefox (iOS)",
+      "id": "46304DED30E5C350007D8A1F",
+      "product": "id:46304DEE30E5C350007D8A1F",
+      "product-type": "application",
+      "dependencies": [
+        "Notefox Extension (iOS)"
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+        {
+          "kind": "copy",
+          "name": "Embed Foundation Extensions",
+          "bundle-base-path": "plugins-directory"
+        }
+      ],
+      "build-settings": {
+        "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
+        "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
+        "INFOPLIST_FILE": "App/Info.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "Notefox",
+        "INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents": "YES",
+        "INFOPLIST_KEY_UISupportedInterfaceOrientations": "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight",
+        "INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad": "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/Frameworks"
+        ],
+        "PRODUCT_BUNDLE_IDENTIFIER": "eu.notefox.app",
+        "PRODUCT_NAME": "Notefox",
+        "SDKROOT": "iphoneos",
+        "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
+        "TARGETED_DEVICE_FAMILY": "1,2",
+        "VALIDATE_PRODUCT[config=Release]": "YES",
+        "NOTEFOX_APP_GROUP": "group.eu.notefox.app",
+        "PRODUCT_MODULE_NAME": "Notefox",
+        "INFOPLIST_KEY_UILaunchScreen_Generation": "YES"
+      }
+    },
+    {
+      "name": "Notefox (macOS)",
+      "id": "46304DFF30E5C350007D8A1F",
+      "product": "id:46304E0030E5C350007D8A1F",
+      "product-type": "application",
+      "dependencies": [
+        "Notefox Extension (macOS)"
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+        {
+          "kind": "copy",
+          "name": "Embed Foundation Extensions",
+          "bundle-base-path": "plugins-directory"
+        }
+      ],
+      "build-settings": {
+        "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
+        "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
+        "ENABLE_APP_SANDBOX": "YES",
+        "ENABLE_HARDENED_RUNTIME": "YES",
+        "ENABLE_OUTGOING_NETWORK_CONNECTIONS": "YES",
+        "ENABLE_USER_SELECTED_FILES": "readonly",
+        "INFOPLIST_FILE": "App/Info.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "Notefox for Safari",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/../Frameworks"
+        ],
+        "PRODUCT_BUNDLE_IDENTIFIER": "eu.notefox.app",
+        "PRODUCT_NAME": "Notefox for Safari",
+        "SDKROOT": "macosx",
+        "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
+        "NOTEFOX_APP_GROUP": "$(TeamIdentifierPrefix)eu.notefox.app",
+        "PRODUCT_MODULE_NAME": "Notefox",
+        "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.productivity"
+      }
+    },
+    {
+      "name": "Notefox Extension (iOS)",
+      "id": "46304E0B30E5C350007D8A1F",
+      "product": "id:46304E0C30E5C350007D8A1F",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+        {
+          "kind": "script",
+          "name": "Copy the web extension",
+          "shell": "/bin/sh",
+          "script": "\"$SRCROOT/scripts/copy-web-extension.sh\"\n",
+          "run-on-every-build": true
+        }
+      ],
+      "build-settings": {
+        "INFOPLIST_FILE": "Extension/Info.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "Notefox",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/Frameworks",
+          "@executable_path/../../Frameworks"
+        ],
+        "PRODUCT_BUNDLE_IDENTIFIER": "eu.notefox.app.Extension",
+        "PRODUCT_NAME": "Notefox Extension",
+        "SDKROOT": "iphoneos",
+        "SKIP_INSTALL": "YES",
+        "TARGETED_DEVICE_FAMILY": "1,2",
+        "VALIDATE_PRODUCT[config=Release]": "YES",
+        "NOTEFOX_APP_GROUP": "group.eu.notefox.app",
+        "PRODUCT_MODULE_NAME": "NotefoxExtension"
+      }
+    },
+    {
+      "name": "Notefox Extension (macOS)",
+      "id": "46304E1530E5C350007D8A1F",
+      "product": "id:46304E1630E5C350007D8A1F",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+        {
+          "kind": "script",
+          "name": "Copy the web extension",
+          "shell": "/bin/sh",
+          "script": "\"$SRCROOT/scripts/copy-web-extension.sh\"\n",
+          "run-on-every-build": true
+        }
+      ],
+      "build-settings": {
+        "ENABLE_APP_SANDBOX": "YES",
+        "ENABLE_HARDENED_RUNTIME": "YES",
+        "ENABLE_USER_SELECTED_FILES": "readonly",
+        "INFOPLIST_FILE": "Extension/Info.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "Notefox",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/../Frameworks",
+          "@executable_path/../../../../Frameworks"
+        ],
+        "PRODUCT_BUNDLE_IDENTIFIER": "eu.notefox.app.Extension",
+        "PRODUCT_NAME": "Notefox Extension",
+        "SDKROOT": "macosx",
+        "SKIP_INSTALL": "YES",
+        "NOTEFOX_APP_GROUP": "$(TeamIdentifierPrefix)eu.notefox.app",
+        "PRODUCT_MODULE_NAME": "NotefoxExtension"
+      }
+    },
+    {
+      "name": "Notefox Tests",
+      "id": "46304E2530E5C350007D8A1F",
+      "product": "id:46304E2630E5C350007D8A1F",
+      "product-type": "bundle.unit-test",
+      "dependencies": [
+        "Notefox (iOS)"
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources"
+      ],
+      "build-settings": {
+        "BUNDLE_LOADER": "$(TEST_HOST)",
+        "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/Notefox.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Notefox",
+        "PRODUCT_BUNDLE_IDENTIFIER": "eu.notefox.app.Tests",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "SDKROOT": "iphoneos",
+        "TARGETED_DEVICE_FAMILY": "1,2",
+        "CODE_SIGN_ENTITLEMENTS": ""
+      }
+    },
+    {
+      "name": "Notefox Tests (macOS)",
+      "id": "46304E3530E5C350007D8A1F",
+      "product": "id:46304E3630E5C350007D8A1F",
+      "product-type": "bundle.unit-test",
+      "dependencies": [
+        "Notefox (macOS)"
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources"
+      ],
+      "build-settings": {
+        "BUNDLE_LOADER": "$(TEST_HOST)",
+        "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/Notefox for Safari.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Notefox for Safari",
+        "PRODUCT_BUNDLE_IDENTIFIER": "eu.notefox.app.Tests",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "PRODUCT_MODULE_NAME": "NotefoxTests",
+        "SDKROOT": "macosx",
+        "CODE_SIGN_ENTITLEMENTS": ""
+      }
+    }
+  ],
+  "build-settings": {
+    "ALWAYS_SEARCH_USER_PATHS": "NO",
+    "ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS": "YES",
+    "CLANG_ANALYZER_NONNULL": "YES",
+    "CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION": "YES_AGGRESSIVE",
+    "CLANG_CXX_LANGUAGE_STANDARD": "gnu++20",
+    "CLANG_ENABLE_MODULES": "YES",
+    "CLANG_ENABLE_OBJC_ARC": "YES",
+    "CLANG_ENABLE_OBJC_WEAK": "YES",
+    "CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING": "YES",
+    "CLANG_WARN_BOOL_CONVERSION": "YES",
+    "CLANG_WARN_COMMA": "YES",
+    "CLANG_WARN_CONSTANT_CONVERSION": "YES",
+    "CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS": "YES",
+    "CLANG_WARN_DIRECT_OBJC_ISA_USAGE": "YES_ERROR",
+    "CLANG_WARN_DOCUMENTATION_COMMENTS": "YES",
+    "CLANG_WARN_EMPTY_BODY": "YES",
+    "CLANG_WARN_ENUM_CONVERSION": "YES",
+    "CLANG_WARN_INFINITE_RECURSION": "YES",
+    "CLANG_WARN_INT_CONVERSION": "YES",
+    "CLANG_WARN_NON_LITERAL_NULL_CONVERSION": "YES",
+    "CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF": "YES",
+    "CLANG_WARN_OBJC_LITERAL_CONVERSION": "YES",
+    "CLANG_WARN_OBJC_ROOT_CLASS": "YES_ERROR",
+    "CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER": "YES",
+    "CLANG_WARN_RANGE_LOOP_ANALYSIS": "YES",
+    "CLANG_WARN_STRICT_PROTOTYPES": "YES",
+    "CLANG_WARN_SUSPICIOUS_MOVE": "YES",
+    "CLANG_WARN_UNGUARDED_AVAILABILITY": "YES_AGGRESSIVE",
+    "CLANG_WARN_UNREACHABLE_CODE": "YES",
+    "CLANG_WARN__DUPLICATE_METHOD_MATCH": "YES",
+    "COPY_PHASE_STRIP": "NO",
+    "DEBUG_INFORMATION_FORMAT[config=Debug]": "dwarf",
+    "DEBUG_INFORMATION_FORMAT[config=Release]": "dwarf-with-dsym",
+    "ENABLE_NS_ASSERTIONS[config=Release]": "NO",
+    "ENABLE_STRICT_OBJC_MSGSEND": "YES",
+    "ENABLE_TESTABILITY[config=Debug]": "YES",
+    "ENABLE_USER_SCRIPT_SANDBOXING": "NO",
+    "GCC_C_LANGUAGE_STANDARD": "gnu17",
+    "GCC_DYNAMIC_NO_PIC[config=Debug]": "NO",
+    "GCC_NO_COMMON_BLOCKS": "YES",
+    "GCC_OPTIMIZATION_LEVEL[config=Debug]": "0",
+    "GCC_PREPROCESSOR_DEFINITIONS[config=Debug]": [
+      "DEBUG=1",
+      "$(inherited)"
+    ],
+    "GCC_WARN_64_TO_32_BIT_CONVERSION": "YES",
+    "GCC_WARN_ABOUT_RETURN_TYPE": "YES_ERROR",
+    "GCC_WARN_UNDECLARED_SELECTOR": "YES",
+    "GCC_WARN_UNINITIALIZED_AUTOS": "YES_AGGRESSIVE",
+    "GCC_WARN_UNUSED_FUNCTION": "YES",
+    "GCC_WARN_UNUSED_VARIABLE": "YES",
+    "LOCALIZATION_PREFERS_STRING_CATALOGS": "YES",
+    "MTL_ENABLE_DEBUG_INFO[config=Debug]": "INCLUDE_SOURCE",
+    "MTL_ENABLE_DEBUG_INFO[config=Release]": "NO",
+    "MTL_FAST_MATH": "YES",
+    "ONLY_ACTIVE_ARCH[config=Debug]": "YES",
+    "SWIFT_ACTIVE_COMPILATION_CONDITIONS[config=Debug]": "DEBUG $(inherited)",
+    "SWIFT_COMPILATION_MODE[config=Release]": "wholemodule",
+    "SWIFT_OPTIMIZATION_LEVEL[config=Debug]": "-Onone",
+    "MARKETING_VERSION": "6.0",
+    "CURRENT_PROJECT_VERSION": "1",
+    "SWIFT_VERSION": "6.0",
+    "IPHONEOS_DEPLOYMENT_TARGET": "17.2",
+    "MACOSX_DEPLOYMENT_TARGET": "14.2",
+    "CODE_SIGN_STYLE": "Automatic",
+    "CODE_SIGN_ENTITLEMENTS": "Shared/Notefox.entitlements",
+    "SWIFT_EMIT_LOC_STRINGS": "YES",
+    "GENERATE_INFOPLIST_FILE": "YES",
+    "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
+    "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES"
+  },
+  "last-upgrade": "27.3",
+  "last-swift-update": "27.3"
+}

@@ -1,114 +1,39 @@
 {
-  "manifest_version": 2,
+  "manifest_version": 3,
   "name": "Notefox: Websites notes",
   "author": "Saverio Morelli (Sav22999)",
-  "version": "5.1",
+  "version": "6.0",
   "description": "Take notes on every website in a smart and simple way!",
   "icons": {
-    "16": "./img/icon.svg",
-    "24": "./img/icon.svg",
-    "48": "./img/icon.svg",
-    "96": "./img/icon.svg"
+    "16": "img/icons/icon-16.png",
+    "48": "img/icons/icon-48.png",
+    "128": "img/icons/icon-128.png"
   },
-  "commands": {
-    "_execute_browser_action": {
-      "suggested_key": {
-        "default": "Ctrl+Alt+O"
-      },
-      "description": "Open Notefox popup with the default tab"
-    },
-    "opened-by-domain": {
-      "suggested_key": {
-        "default": "Ctrl+Alt+D"
-      },
-      "description": "Open Notefox popup with the current domain tab"
-    },
-    "opened-by-page": {
-      "suggested_key": {
-        "default": "Ctrl+Alt+P"
-      },
-      "description": "Open Notefox popup with the current page tab"
-    },
-    "_execute_sidebar_action": {
-      "suggested_key": {
-        "default": "Ctrl+Alt+S"
-      },
-      "description": "Open Notefox sidebar with the default tab"
-    }
-  },
-  "browser_specific_settings": {
-    "gecko": {
-      "id": "websitesnotes@saveriomorelli.com",
-      "strict_min_version": "60.0"
-    }
-  },
-  "browser_action": {
-    "browser_style": true,
+  "action": {
     "default_icon": {
-      "16": "./img/icon.svg",
-      "24": "./img/icon.svg",
-      "48": "./img/icon.svg",
-      "96": "./img/icon.svg"
+      "16": "img/icons/icon-16.png",
+      "48": "img/icons/icon-48.png",
+      "128": "img/icons/icon-128.png"
     },
-    "theme_icons": [
-      {
-        "dark": "./img/icon.svg",
-        "light": "./img/icon.svg",
-        "size": 16
-      },
-      {
-        "dark": "./img/icon.svg",
-        "light": "./img/icon.svg",
-        "size": 24
-      },
-      {
-        "dark": "./img/icon.svg",
-        "light": "./img/icon.svg",
-        "size": 48
-      },
-      {
-        "dark": "./img/icon.svg",
-        "light": "./img/icon.svg",
-        "size": 96
-      }
-    ],
-    "default_title": "Notefox: Websites notes",
-    "default_popup": "./popup.html"
-  },
-  "sidebar_action": {
-    "default_title": "Notefox: Websites notes",
-    "default_panel": "./popup.html",
-    "default_icon": {
-      "16": "./img/icon.svg",
-      "24": "./img/icon.svg",
-      "48": "./img/icon.svg",
-      "96": "./img/icon.svg"
-    }
+    "default_popup": "./popup.html",
+    "default_title": "Notefox: Websites notes"
   },
   "permissions": [
     "storage",
+    "activeTab",
     "tabs",
     "unlimitedStorage",
-    "activeTab",
-    "menus"
+    "scripting",
+    "contextMenus"
+  ],
+  "host_permissions": [
+    "<all_urls>"
   ],
   "optional_permissions": [
-    "<all_urls>",
-    "https://*.notefox.eu/*",
     "downloads"
   ],
   "background": {
-    "scripts": [
-      "./js/api/api-client.js",
-      "./js/api/api-endpoints.js",
-      "./js/note-identity.js",
-      "./js/attachments.js",
-      "./js/sync-service.js",
-      "./js/background.js",
-      "./js/attachments-background.js",
-      "./js/api-service.js"
-    ],
-    "persistent": true
+    "service_worker": "./js/import-service-workers.js"
   },
   "options_ui": {
     "page": "./settings/index.html"
