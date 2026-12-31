@@ -56,6 +56,9 @@ const it = {
   "capture.open": "Apri Impostazioni di Sistema > Privacy e sicurezza > Registrazione schermo e audio di sistema.", "capture.allow": "Attiva Notefox.",
   "capture.restart": "Esci da Notefox e riaprilo: prima il permesso non vale.",
   "capture.without": "Puoi anche farne a meno: premi Control + Maiuscole + Command + 4, disegna l’area e poi scegli «{paste}» in Notefox.",
+  "images.tooLarge": "Non c’è posto per l’immagine", "images.tooLargeText": "Nel testo di tutte le note sincronizzate ci stanno 1,5 MB. Usa «Allega»: gli allegati non contano.",
+  "images.notValid": "Immagine non inserita", "images.notValidText": "Notefox non riesce a leggerla. Prova con un file PNG o JPEG.",
+  "images.gone": "Immagine non inserita", "images.goneText": "Nel frattempo si è aperta un’altra nota.",
   "shots.empty": "Negli appunti non c’è un’immagine", "shots.deleteTitle": "Eliminare lo screenshot?", "shots.deleteText": "Sparisce anche dagli altri dispositivi. Il testo della nota resta com’è.",
 
   // Windows
@@ -87,7 +90,7 @@ const it = {
   "sync.synced": "Sincronizzato", "sync.syncing": "Sincronizzazione…", "sync.syncingText": "Invio di {count} nota|Invio di {count} note", "sync.receiving": "Controllo delle novità",
   "sync.offline": "Sei offline", "sync.offlineText": "Le note partono da sole appena torna la rete", "sync.offlinePending": "{count} nota in attesa: parte da sola|{count} note in attesa: partono da sole",
   "sync.unreachable": "Server non raggiungibile", "sync.unreachableText": "Le note restano qui e si sincronizzano dopo.", "sync.retry": "Riprova", "sync.waiting": "Riprovo tra poco", "sync.waitingText": "Il server è occupato: le note restano qui.",
-  "sync.expired": "Accesso scaduto", "sync.expiredText": "Accedi di nuovo per sincronizzare.", "sync.tooLarge": "Le note sono troppe per l’account", "sync.tooLargeText": "Elimina o esporta qualche nota, poi riprova.",
+  "sync.expired": "Accesso scaduto", "sync.expiredText": "Accedi di nuovo per sincronizzare.", "sync.tooLarge": "Le note sono troppe per l’account", "sync.tooLargeText": "Togli qualche immagine dal testo oppure elimina delle note, poi riprova.",
   "sync.failed": "Sincronizzazione non riuscita", "sync.failedText": "Le note sono al sicuro su questo computer. Codice {code}.", "sync.local": "Solo su questo computer", "sync.localText": "Accedi per sincronizzare",
   "sync.conflicts": "{count} nota con due versioni|{count} note con due versioni", "sync.conflictsText": "Scegli quale tenere.", "sync.see": "Vedi", "sync.now": "Sincronizza ora", "sync.never": "Non ancora sincronizzato",
   "sync.justNow": "Adesso", "sync.minutes": "{count} minuto fa|{count} minuti fa", "sync.pending": "{count} nota da inviare|{count} note da inviare", "sync.pendingText": "Partenza tra pochi secondi", "sync.status": "Stato della sincronizzazione",

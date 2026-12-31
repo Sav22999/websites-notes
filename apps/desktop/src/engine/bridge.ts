@@ -5,7 +5,7 @@ import type { Service, SharedState } from "./service";
 /** The only methods another window can ask for: nothing about the account */
 const METHODS = [
   "getState", "getNote", "createNote", "updateNote", "findNotesAt", "removeEmptyNote", "removeNotes", "setArchived", "changePlace", "getLabels", "getSharedSettings",
-  "getRecentNotes", "loadScreenshot", "attachImage", "detachScreenshot", "openNoteWindow", "showNote", "showMain", "getSticky", "openSticky", "updateSticky",
+  "getRecentNotes", "getFreeSpace", "loadScreenshot", "attachImage", "detachScreenshot", "openNoteWindow", "showNote", "showMain", "getSticky", "openSticky", "updateSticky",
   "reduceSticky", "closeSticky", "changeSettings",
 ] as const satisfies readonly (keyof Service)[];
 export type NotesService = Pick<Service, (typeof METHODS)[number]>;
