@@ -73,6 +73,61 @@ describe("SyncEngine", () => {
     expect(textsOf(a.store)).toEqual(["from a", "from b", "global"]);
   });
 
+  describe("a text which the merge leaves out", () => {
+    it("is among the versions when the note had also been archived", async () => {
+      const server = createFakeServer();
+      const clock = createClock();
+      const [a, b] = [await createDevice(server, clock), await createDevice(server, clock)];
+      const note = a.store.create(PAGE, "page", { notes: "start" });
+      await a.engine.sync();
+      await b.engine.sync();
+      clock.advance(10);
+      b.store.setArchived([note], true);
+      b.store.update(note, { notes: "from b" });
+      clock.advance(10);
+      a.store.update(note, { notes: "from a" });
+      await a.engine.sync();
+      await b.engine.sync();
+      expect(textsOf(b.store)).toEqual(["from a"]);
+      expect(b.store.versions().map((version) => [version.note.notes, version.origin])).toEqual([["from b", "this-device"]]);
+    });
+
+    it("is not among them when the note had only been archived", async () => {
+      const server = createFakeServer();
+      const clock = createClock();
+      const [a, b] = [await createDevice(server, clock), await createDevice(server, clock)];
+      const note = a.store.create(PAGE, "page", { notes: "start" });
+      await a.engine.sync();
+      await b.engine.sync();
+      clock.advance(10);
+      b.store.setArchived([note], true);
+      clock.advance(10);
+      a.store.update(note, { notes: "from a" });
+      await a.engine.sync();
+      await b.engine.sync();
+      expect(textsOf(b.store)).toEqual(["from a"]);
+      expect(b.store.versions()).toEqual([]);
+    });
+
+    it("brings the note back when who deleted it did not know that text, whatever the clocks say", async () => {
+      const server = createFakeServer();
+      const [clock, behind] = [createClock(), createClock()];
+      const [a, b] = [await createDevice(server, clock), await createDevice(server, behind)];
+      a.store.create(PAGE, "page", { notes: "start" });
+      await a.engine.sync();
+      await b.engine.sync();
+      behind.advance(-3600);
+      clock.advance(10);
+      edit(a.store, "start", "from a");
+      clock.advance(10);
+      a.store.remove(a.store.list());
+      edit(b.store, "start", "from b");
+      await a.engine.sync();
+      for (const device of [b, a, b]) await device.engine.sync();
+      expect([textsOf(a.store), textsOf(b.store)]).toEqual([["from b"], ["from b"]]);
+    });
+  });
+
   describe("with the clock of a device behind the other one", () => {
     /** A note deleted on B and changed on A: the change wins, and the deletion stays recorded */
     async function restoreNote(offset: number) {

@@ -180,11 +180,12 @@ export class SyncEngine {
     // From here to applySync() nothing waits: no change of the user can happen in the middle
     this.options.beforeMerge?.();
     const known = this.store.syncState;
-    const { snapshot, versions, recovered } = mergeWithBase(this.store.buildSnapshot(), server, known.revision === null ? null : known.base, this.now());
+    const { snapshot, versions, unknownDeletions, recovered } = mergeWithBase(this.store.buildSnapshot(), server, known.revision === null ? null : known.base, this.now());
     const isSame = isSameSnapshot(snapshot, server);
     this.store.applySync({ snapshot, versions, revision, base: buildSyncBase(server), pending: !isSame });
+    for (const version of unknownDeletions) if (!this.store.get(version)) this.store.restoreVersion(version);
     this.options.onReport?.({ received: true, conflicts: versions.filter((version) => version.reason === "conflict"), recovered });
-    return isSame ? true : this.push(session, attempt);
+    return isSame && unknownDeletions.length === 0 ? true : this.push(session, attempt);
   }
 
   /** @param revision what this device knows of the server. 0: nothing, and the server refuses the write if it has some data */

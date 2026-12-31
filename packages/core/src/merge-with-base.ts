@@ -19,7 +19,14 @@ const CARRIED_SECTIONS = ["settings", "sticky-notes", "storage"];
 const STORES = ["websites", "websites-archive"] as const;
 const SIMILARITY_THRESHOLD = 0.75;
 
-export interface MergeResult { snapshot: Snapshot; versions: NoteVersion[]; recovered: number }
+export interface MergeResult {
+  snapshot: Snapshot;
+  /** What was written on a device and is not in the result: it stays here for some days */
+  versions: NoteVersion[];
+  /** The ones of them whose note is deleted, by somebody who did not know that text: the note has to come back */
+  unknownDeletions: NoteVersion[];
+  recovered: number;
+}
 
 const copyWebsites = (websites: Websites | null | undefined): Websites => migrateWebsites(JSON.parse(JSON.stringify(websites ?? {})));
 const getState = (note: Note) => getNoteState(note, false);
@@ -112,8 +119,6 @@ export function mergeWithBase(local: Snapshot, server: Snapshot, base: SyncBase 
     return notes;
   });
 
-  const versions: NoteVersion[] = [];
-  const at = formatSnapshotDate(now);
   let recovered = 0;
 
   for (const key of new Set([...there.keys(), ...here.keys()])) {
@@ -123,21 +128,13 @@ export function mergeWithBase(local: Snapshot, server: Snapshot, base: SyncBase 
     const id = note["note-id"]!;
     const known = base?.[key];
 
-    /** What was written on a device and is not in the result stays here for some days */
-    const keepLost = (final: Note) => {
-      const isLost = (side: ActiveNote | undefined) => side !== undefined && known !== getState(side.note) && !isEmptySyncNote(side.note) && withoutDate(side.note) !== withoutDate(final);
-      if (isLost(mine)) versions.push({ url, id, note: mine!.note, at, reason: "conflict", origin: "this-device" });
-      if (isLost(other)) versions.push({ url, id, note: other!.note, at, reason: "conflict", origin: "other-device" });
-    };
-
     const archived = getSyncNotes(archive, url).find((item) => item["note-id"] === id);
     if (archived !== undefined) {
       // Archived on a device after its text had been changed on another one, which did not know it
       const isTextKnown = known !== undefined && getContent(getState(archived)) === getContent(known);
       const edited = isTextKnown ? [other, mine].find((side) => side !== undefined && getContent(getState(side.note)) !== getContent(known)) : undefined;
-      const final = edited ? { ...edited.note, "moved-at": archived["moved-at"], "move-count": archived["move-count"] } : archived;
-      if (edited) archive[url]["all-notes"] = archive[url]["all-notes"]!.map((item) => (item === archived ? final : item));
-      keepLost(final);
+      const moves = { "moved-at": archived["moved-at"], "move-count": archived["move-count"] };
+      if (edited) archive[url]["all-notes"] = archive[url]["all-notes"]!.map((item) => (item === archived ? { ...edited.note, ...moves } : item));
       continue;
     }
 
@@ -146,7 +143,6 @@ export function mergeWithBase(local: Snapshot, server: Snapshot, base: SyncBase 
       // Changed on one side only: that change is the good one, whatever the clocks of the devices say
       const [isMineChanged, isOtherChanged] = [mine, other].map((side) => known !== getState(side.note));
       if (isMineChanged && (!isOtherChanged || compareSyncNotes(mine.note, other.note) > 0)) best = mine.note;
-      if (isMineChanged && isOtherChanged) keepLost(best);
     }
     const notes = getSyncNotes(websites, url);
     const current = notes.find((item) => item["note-id"] === id);
@@ -166,5 +162,32 @@ export function mergeWithBase(local: Snapshot, server: Snapshot, base: SyncBase 
     recovered++;
   }
 
-  return { snapshot, versions, recovered };
+  return { snapshot, ...findLostNotes(local, server, base, snapshot, now), recovered };
+}
+
+/** Texts changed since the last synchronisation, here or on the other devices, which the merge has left out */
+function findLostNotes(local: Snapshot, server: Snapshot, base: SyncBase | null, result: Snapshot, now: Date): Pick<MergeResult, "versions" | "unknownDeletions"> {
+  const versions: NoteVersion[] = [];
+  const unknownDeletions: NoteVersion[] = [];
+  const at = formatSnapshotDate(now);
+  for (const [side, origin] of [[local, "this-device"], [server, "other-device"]] as const) {
+    for (const store of STORES) for (const url of Object.keys(side[store] ?? {})) for (const note of getSyncNotes(side[store], url)) {
+      const id = note["note-id"]!;
+      const key = getDeletedNoteKey(url, id);
+      const known = base?.[key];
+      // Only archived or taken back: its text is the known one
+      if ((known !== undefined && getContent(known) === getContent(getState(note))) || isEmptySyncNote(note)) continue;
+      const notes = STORES.flatMap((name) => getSyncNotes(result[name], url));
+      const final = notes.find((item) => item["note-id"] === id);
+      if (final ? withoutDate(final) === withoutDate(note) : notes.some((item) => item.notes === note.notes && item.title === note.title)) continue;
+      const version: NoteVersion = { url, id, note, at, reason: "conflict", origin };
+      if (!final) {
+        // At the first synchronisation nothing says what has changed; and who deleted this very version knew it
+        if (base === null || result[DELETED_NOTES_KEY]?.[key]?.version === note["last-update"]) continue;
+        unknownDeletions.push(version);
+      }
+      versions.push(version);
+    }
+  }
+  return { versions, unknownDeletions };
 }
