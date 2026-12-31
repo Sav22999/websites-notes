@@ -29,7 +29,7 @@ defineEmits<{ remove: [] }>();
   </span>
   <button v-else type="button" class="nf-tag" :class="add && 'nf-tag--add'" :aria-pressed="pressed === undefined ? undefined : pressed">
     <NfIcon v-if="pressed" name="check" :size="15" />
-    <NfIcon v-else-if="add" name="plus" :size="14" />
+    <NfIcon v-else-if="add" name="plus" :size="15" />
     <i v-if="color" class="nf-swatch" :style="noteColorStyle(color)" />
     <NfIcon v-else-if="icon && !pressed" :name="icon" :size="15" />
     <slot>{{ add ? uiText("tag.label") : "" }}</slot>

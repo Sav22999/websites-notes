@@ -109,6 +109,7 @@ const it = {
   "nav.notes": "Tutte le note",
   "nav.sites": "Siti",
   "nav.folders": "Cartelle",
+  "nav.folderList": "Elenco delle cartelle",
   "nav.settings": "Impostazioni",
   "nav.new": "Nuova nota",
   "textSize.sample": "Comprare il latte e chiamare Anna",
