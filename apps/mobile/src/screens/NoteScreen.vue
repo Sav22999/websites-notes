@@ -14,7 +14,7 @@ import { useAttachments } from "../app/images";
 import { columns } from "../app/layout";
 import { showMessage } from "../app/messages";
 import { back, leavePage, open, replace } from "../app/navigation";
-import { allNotes, removeIfEmpty, saveFailed, store } from "../app/notefox";
+import { allNotes, registerEditor, removeIfEmpty, saveFailed, store } from "../app/notefox";
 import { settings } from "../app/settings";
 import { openAddress } from "../native/browser";
 import { shareText } from "../native/share";
@@ -39,6 +39,8 @@ function saveHtml(html: string, id: string) {
   const [url, noteId] = id.split("\n");
   store.update({ url, id: noteId }, { notes: html });
 }
+
+onUnmounted(registerEditor(() => editor.value?.flush()));
 
 function leaveNote(note: NoteRef) {
   // After the editor has given back its last change

@@ -96,8 +96,19 @@ async function downloadImages(): Promise<void> {
 
 export const hasNotesOfAnotherAccount = (signedIn: Session) => engine.hasNotesOfAnotherAccount(signedIn);
 
+/** The open editors: they give the text to the store only after a short pause */
+const editors = new Set<() => void>();
+export function registerEditor(flush: () => void): () => void {
+  editors.add(flush);
+  return () => void editors.delete(flush);
+}
+const flushEditors = () => editors.forEach((flush) => flush());
+
 /** Write everything before the system can close the app */
-export const saveNow = () => store.flush();
+export function saveNow(): Promise<void> {
+  flushEditors();
+  return store.flush();
+}
 
 export function removeIfEmpty(ref: NoteRef): void {
   const item = store.get(ref);
@@ -119,7 +130,7 @@ export async function start(): Promise<void> {
   const api = createApi(transport, API_URL);
   account = new Account(api, secrets, "app");
   screenshots = new ScreenshotStore(keyValues, store, api, account);
-  engine = new SyncEngine(api, account, store, { afterNotes: () => screenshots.sync() });
+  engine = new SyncEngine(api, account, store, { beforeMerge: flushEditors, afterNotes: () => screenshots.sync() });
 
   try {
     seenConflicts = new Set(JSON.parse((await keyValues.read([SEEN_KEY]))[SEEN_KEY] ?? "[]"));
