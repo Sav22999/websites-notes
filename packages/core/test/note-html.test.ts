@@ -30,5 +30,6 @@ describe("cleanNoteHtml", () => {
 describe("noteHtmlToText", () => {
   it("separates the blocks and drops the tags", () => {
     expect(noteHtmlToText("<div>a <b>b</b></div><ul><li>c</li><li>d</li></ul>e<br>f")).toBe("a b\nc\nd\ne\nf");
+    expect(noteHtmlToText("eggs<div><ul><li>first</li></ul></div>")).toBe("eggs\nfirst");
   });
 });
