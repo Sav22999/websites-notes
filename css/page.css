@@ -1,0 +1,127 @@
+/* The frame of "All notes" and of the settings: see js/page.js */
+.page {
+    display: flex;
+    gap: 20px;
+    min-height: 100vh;
+    padding: 12px 20px 12px 12px;
+}
+
+#page-menu {
+    flex: none;
+}
+
+.nf .nf-sidebar {
+    position: sticky;
+    top: 12px;
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 24px);
+    overflow-y: auto;
+}
+
+.nf .nf-sidebar a {
+    flex: none;
+}
+
+.nf .nf-sidebar a:hover:not([aria-current="page"]) {
+    background: var(--selected);
+}
+
+.nf .nf-sidebar .page-menu-external {
+    min-height: 32px;
+    font-size: 13px;
+}
+
+.nf .nf-sidebar .page-menu-external svg:last-child {
+    margin-inline-start: auto;
+    color: var(--text-muted);
+}
+
+.nf .page-menu-version {
+    padding: 8px 12px 2px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.nf .nf-tabs {
+    display: none;
+}
+
+.page-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+#page-messages {
+    display: grid;
+    gap: 8px;
+}
+
+#page-messages:not(:empty) {
+    padding-bottom: 12px;
+}
+
+.nf .ui-select {
+    position: relative;
+    display: flex;
+    max-width: 180px;
+}
+
+.nf .ui-select[hidden] {
+    display: none;
+}
+
+.nf .ui-select .nf-select {
+    flex: 1;
+    height: 36px;
+    gap: 6px;
+    padding: 0 8px 0 12px;
+    border-radius: var(--radius-inner);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.nf .export-file {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 6px;
+}
+
+.nf .export-file > svg {
+    color: var(--icon-accent);
+}
+
+.nf .export-file small {
+    display: block;
+    font-size: 13px;
+}
+
+@media (max-width: 860px) {
+    .page {
+        flex-direction: column;
+        gap: 0;
+        padding: 12px 12px 90px;
+    }
+
+    .nf .nf-sidebar {
+        display: none;
+    }
+
+    .nf .nf-tabs {
+        position: fixed;
+        left: 50%;
+        bottom: 8px;
+        z-index: 50;
+        display: grid;
+        width: calc(100vw - 16px);
+        transform: translateX(-50%);
+        box-shadow: var(--shadow-popover);
+    }
+
+    .nf.ui-toast {
+        bottom: 88px;
+    }
+}

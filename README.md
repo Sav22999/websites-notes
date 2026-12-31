@@ -121,6 +121,12 @@ You can find the Terms of Service and the Privacy Policy at these links:
 https://www.notefox.eu/privacy/
 https://www.notefox.eu/terms/
 
+## Name and logo
+
+The code is under the Mozilla Public License 2.0, which gives no rights to the name and logo of Notefox. How you can use them, and the
+files to download, are at https://www.notefox.eu/logos/. A modified version you publish needs a name and a logo of its
+own.
+
 ## Screenshots
 
 See folder <code>screenshots</code> to see screenshots also of the older versions.

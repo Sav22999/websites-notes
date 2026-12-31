@@ -1,0 +1,888 @@
+/* The settings, see js/settings.js, js/account.js and js/note-import.js */
+#settings {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+}
+
+#settings-sections {
+    position: sticky;
+    top: 12px;
+    flex: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    width: 212px;
+}
+
+#settings-main {
+    flex: 1;
+    min-width: 0;
+    max-width: 860px;
+    display: grid;
+    gap: 14px;
+    padding-bottom: 40px;
+    /* the space above it in the page */
+    scroll-margin-top: 12px;
+}
+
+#settings-sections .nf-search label {
+    background: var(--background);
+}
+
+.settings-links {
+    display: grid;
+    gap: 2px;
+}
+
+.settings-links a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: var(--radius-inner);
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.settings-links a svg {
+    flex: none;
+    color: var(--icon-accent);
+}
+
+.settings-links a:hover {
+    background: var(--tint);
+}
+
+.settings-links a[aria-current="page"] {
+    background: var(--selected);
+    font-weight: 700;
+}
+
+.settings-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 38px;
+}
+
+.nf .settings-head h1 {
+    margin: 0;
+    font-size: 26px;
+    line-height: 1.3;
+    font-weight: 700;
+    color: var(--title);
+}
+
+.settings-saved {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: var(--radius);
+    background: var(--success-soft);
+    color: var(--success);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.settings-saved[hidden], .nf .nf-row [hidden], .nf .nf-dialog [hidden] {
+    display: none;
+}
+
+.nf .settings-group-text {
+    margin: 0;
+    padding: 0 4px;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* ---------- Rows ---------- */
+
+.nf .settings-pressable {
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.nf .settings-pressable:hover {
+    background: var(--tint);
+}
+
+.nf a.nf-row > svg:last-child {
+    flex: none;
+    color: var(--text-muted);
+}
+
+.nf .settings-sub {
+    padding-inline-start: 34px;
+}
+
+.nf .settings-block {
+    flex-wrap: wrap;
+    padding-bottom: 10px;
+}
+
+.nf .settings-block > span:first-of-type {
+    flex: 1 1 100%;
+}
+
+.nf .settings-block > :last-child {
+    flex: 1 1 100%;
+    min-width: 0;
+}
+
+.nf .settings-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.nf .nf-row .ui-select, .nf .nf-row .nf-button {
+    flex: none;
+}
+
+.nf .nf-row .ui-select {
+    max-width: 230px;
+}
+
+.nf .nf-row .settings-key {
+    width: 68px;
+}
+
+.nf .nf-row kbd {
+    padding: 6px 10px;
+    border-radius: 9px;
+    background: var(--background);
+    font: inherit;
+    font-size: 13px;
+}
+
+.nf .settings-address {
+    overflow-wrap: anywhere;
+}
+
+.settings-order {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.settings-order li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 42px;
+    padding: 0 6px 0 12px;
+    border: 2px solid transparent;
+    border-radius: var(--radius-inner);
+    background: var(--background);
+    cursor: grab;
+}
+
+.settings-order li > svg {
+    flex: none;
+    color: var(--text-muted);
+}
+
+.nf .nf-row .settings-order small {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.settings-order li.dragged {
+    opacity: 0.5;
+}
+
+.settings-order li.drop {
+    border-color: var(--primary);
+}
+
+.settings-checks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 2px 14px;
+}
+
+.nf .settings-checks .ui-check {
+    padding: 5px 0;
+    font-weight: 400;
+}
+
+.settings-themes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 8px;
+}
+
+.settings-theme, .settings-sheet {
+    position: relative;
+    display: grid;
+    gap: 6px;
+    padding: 6px;
+    border: 2px solid transparent;
+    border-radius: var(--radius);
+    background: var(--background);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.settings-theme > span:last-child, .settings-sheet > span:last-child {
+    padding: 0 4px 2px;
+    line-height: 1.3;
+    text-align: center;
+}
+
+.settings-theme:has(input:checked), .settings-sheet:has(input:checked) {
+    border-color: var(--primary);
+}
+
+.settings-theme:has(input:focus-visible), .settings-sheet:has(input:focus-visible) {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.settings-theme input, .settings-sheet input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.settings-theme-preview {
+    display: flex;
+    height: 46px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    overflow: hidden;
+}
+
+.settings-theme-preview i {
+    flex: 1;
+    display: grid;
+    align-content: center;
+    gap: 5px;
+    padding: 0 9px;
+    background: var(--a);
+}
+
+.settings-theme-preview b {
+    height: 12px;
+    border-radius: 4px;
+    background: var(--b);
+}
+
+.settings-theme-preview b:last-child {
+    width: 55%;
+    background: var(--c);
+}
+
+.settings-sheets {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 8px;
+}
+
+.settings-sheet i {
+    height: 46px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: linear-gradient(var(--bar) 0 13px, var(--sheet) 13px);
+}
+
+.settings-range {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.settings-range input {
+    width: 170px;
+    accent-color: var(--accent);
+}
+
+.settings-range output {
+    width: 44px;
+    text-align: end;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.settings-text {
+    container-type: inline-size;
+}
+
+.settings-sizes {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+}
+
+@container (max-width: 560px) {
+    .settings-sizes {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.settings-size {
+    position: relative;
+    display: grid;
+    grid-template-rows: 46px auto;
+    justify-items: center;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 4px 8px;
+    border: 2px solid transparent;
+    border-radius: var(--radius-inner);
+    background: var(--background);
+    cursor: pointer;
+}
+
+.settings-size b {
+    font-family: var(--font), var(--font-ui);
+    font-size: calc(15px * var(--size));
+    font-weight: 400;
+    line-height: 1;
+}
+
+.nf .settings-size > span {
+    align-self: start;
+    max-width: 100%;
+    font-size: var(--fs-small);
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    overflow-wrap: break-word;
+}
+
+.settings-size:hover {
+    background: var(--tint);
+}
+
+.settings-size:has(input:checked) {
+    border-color: var(--primary);
+}
+
+.nf .settings-size input:checked ~ span {
+    font-weight: 700;
+}
+
+.settings-size:has(input:focus-visible) {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.settings-size input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* One line, always as high as the biggest size: the page doesn't move with the mouse */
+.nf #settings-text-preview {
+    height: 58px;
+    margin: 10px 0 0;
+    padding: 0 14px;
+    border-radius: var(--radius-inner);
+    background: var(--background);
+    font-family: var(--font), var(--font-ui);
+    font-size: calc(15px * var(--size));
+    font-weight: 400;
+    line-height: 58px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.settings-line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 4px;
+}
+
+.settings-line .nf-button {
+    flex: none;
+}
+
+.settings-empty {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--text-muted);
+}
+
+.settings-empty svg {
+    color: var(--icon-accent);
+}
+
+.settings-empty strong {
+    font-size: 17px;
+    color: var(--text);
+}
+
+.nf .settings-empty p {
+    margin: 0;
+}
+
+.nf .settings-errors {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.nf .settings-errors .nf-row {
+    align-items: flex-start;
+}
+
+.nf .settings-errors .nf-row > span {
+    overflow-wrap: anywhere;
+}
+
+.nf .settings-errors .settings-error-count {
+    display: inline-block;
+    margin-inline-start: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--tint);
+    font-size: 12px;
+}
+
+.nf .settings-errors em {
+    flex: none;
+    font-size: 12px;
+}
+
+/* ---------- Account ---------- */
+
+.account-welcome {
+    display: grid;
+    gap: 10px;
+    padding: 22px 24px;
+    border-radius: var(--radius);
+    background: var(--tint);
+}
+
+.nf .account-welcome h2 {
+    margin: 0;
+    font-size: 19px;
+}
+
+.nf .account-welcome p {
+    margin: 0;
+    max-width: 60ch;
+}
+
+.account-welcome > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.nf .account-welcome .nf-button--secondary {
+    background: var(--background);
+}
+
+.nf .account-savaccount {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 11px;
+    width: 100%;
+    min-height: 48px;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--tint);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.nf .account-savaccount:hover:not(:disabled) {
+    background: var(--selected);
+}
+
+.nf .account-savaccount:disabled {
+    opacity: 0.6;
+}
+
+.account-savaccount span {
+    display: flex;
+}
+
+[data-theme="dark"] .account-savaccount span {
+    padding: 2px;
+    border-radius: 7px;
+    background: #f7eee8;
+}
+
+.account-or {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.account-or::before, .account-or::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+}
+
+.nf .account-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.account-question {
+    display: grid;
+    justify-items: start;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.nf .nf-dialog .account-note, .nf .nf-dialog .account-again {
+    font-size: 13px;
+}
+
+.nf .account-code input {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 10px;
+    text-transform: uppercase;
+}
+
+.account-rules {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.account-rules li {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.account-rules li.done {
+    color: var(--success);
+    font-weight: 600;
+}
+
+.account-rules i {
+    width: 6px;
+    height: 6px;
+    margin: 0 4.5px;
+    border-radius: 50%;
+    background: var(--off);
+}
+
+.account-rules svg {
+    flex: none;
+}
+
+.nf .account-devices {
+    max-height: 320px;
+    overflow-y: auto;
+}
+
+.nf .nf-dialog .nf-choices {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.nf .nf-dialog .nf-choice small {
+    align-self: center;
+}
+
+.account-version {
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    background: var(--tint);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.account-version strong {
+    font-size: 14px;
+}
+
+.nf .account-version p, .nf .account-version ul {
+    margin: 4px 0 0;
+}
+
+.account-version ul {
+    padding-inline-start: 18px;
+}
+
+/* ---------- Import ---------- */
+
+.import-area {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    padding: 28px 20px;
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    background: var(--tint);
+    text-align: center;
+}
+
+.import-area.drop {
+    border-color: var(--primary);
+    background: var(--selected);
+}
+
+.import-area > svg {
+    color: var(--icon-accent);
+}
+
+.import-area > strong {
+    font-size: 16px;
+}
+
+.import-area > small {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.import-details {
+    font-size: 13px;
+}
+
+.import-details summary {
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.import-details code {
+    display: block;
+    padding: 8px 0 0;
+    overflow-wrap: anywhere;
+}
+
+.import-counts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.import-count {
+    display: grid;
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    background: var(--section);
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+[data-theme="dark"] .nf-dialog .import-count:not(.important) {
+    background: var(--background);
+}
+
+.import-count strong {
+    font-size: 22px;
+    line-height: 1.2;
+    color: var(--text);
+}
+
+.import-count.important {
+    background: var(--selected);
+    color: var(--text);
+}
+
+.import-summary {
+    display: grid;
+    margin: 0;
+    font-size: 14px;
+}
+
+.import-summary div {
+    display: flex;
+    gap: 12px;
+    padding: 9px 6px;
+}
+
+.import-summary div + div {
+    border-top: 1px solid var(--border);
+}
+
+.import-summary dt {
+    flex: 1;
+    color: var(--text-muted);
+}
+
+.import-summary dd {
+    margin: 0;
+    font-weight: 700;
+}
+
+.import-comparison {
+    display: grid;
+    gap: 12px;
+}
+
+.import-position {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.import-position .ui-grow {
+    min-width: 0;
+}
+
+.import-position strong, .import-position small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.import-position strong {
+    font-size: 15px;
+}
+
+.import-versions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 10px;
+    border-radius: var(--radius);
+    background: var(--section);
+}
+
+.import-version {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 2px solid transparent;
+    border-radius: var(--radius);
+    background: var(--background);
+    cursor: pointer;
+}
+
+.import-version:has(input:checked) {
+    border-color: var(--primary);
+}
+
+.import-version-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.import-version-head input {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--accent);
+}
+
+.import-version small {
+    font-size: 13px;
+}
+
+.import-version-text {
+    max-height: 260px;
+    overflow-y: auto;
+    font-size: 14px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.import-version-text div:empty {
+    min-height: 1.55em;
+}
+
+.import-version-details {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    font-size: 13px;
+}
+
+.import-colour {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.import-version mark {
+    padding: 0 2px;
+    border-radius: 4px;
+    background: var(--sticky-yellow, #fffd7d);
+    color: #111111;
+}
+
+@media (max-width: 860px) {
+    #settings {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    #settings-sections {
+        position: static;
+        width: auto;
+    }
+
+    .settings-links {
+        display: flex;
+        margin: 0 -12px;
+        padding: 0 12px 2px;
+        overflow-x: auto;
+    }
+
+    .settings-links a {
+        flex: none;
+    }
+
+    #settings-main {
+        padding-bottom: 12px;
+    }
+}
+
+@media (max-width: 560px) {
+    .nf .nf-row:has(> .settings-range), .nf .nf-row:has(> .settings-controls) {
+        flex-wrap: wrap;
+        padding-bottom: 12px;
+    }
+
+    .nf .nf-row:has(> .settings-range) > span:first-of-type, .nf .nf-row:has(> .settings-controls) > span:first-of-type {
+        flex: 1 1 100%;
+    }
+
+    .settings-line, .account-question {
+        flex-wrap: wrap;
+    }
+
+    .import-versions, .account-rules {
+        grid-template-columns: 1fr;
+    }
+}
