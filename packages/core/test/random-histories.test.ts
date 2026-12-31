@@ -22,6 +22,8 @@ async function play(run: number, offsets: number[]) {
   const server = createFakeServer();
   const start = new Date(2026, 9, 1, 12, 0, 0).getTime();
   const written: string[] = [];
+  /** The note of every text, and the text it has taken the place of */
+  const origins = new Map<string, { id: string; previous?: string }>();
   /** Replaced or deleted by somebody who was reading them */
   const known = new Set<string>();
   /** What every device has read, and who has deleted every note */
@@ -46,7 +48,8 @@ async function play(run: number, offsets: number[]) {
     written.push(text);
     if (item) known.add(item.note.notes);
     if (item) store.update(item, { notes: text });
-    else store.create(PAGES[random(PAGES.length)]!, "page", { notes: text });
+    const { id } = item ?? store.create(PAGES[random(PAGES.length)]!, "page", { notes: text });
+    origins.set(text, { id, previous: item?.note.notes });
     log.push(`${device}: ${item?.note.notes ?? "new"} -> ${text}`);
   };
 
@@ -84,11 +87,20 @@ async function play(run: number, offsets: number[]) {
   for (let i = 0; i < 2; i++) await syncAll();
 
   const texts = devices.map(({ store }) => store.list().map(({ note, archived }) => note.notes + (archived ? " (archived)" : "")).sort().join(", "));
+  const live = new Set(devices.flatMap(({ store }) => store.list().map(({ note }) => note.notes)));
+  /** Nobody else has written in the note or deleted it: its text can't be only among the versions */
+  const isWithoutRivals = (text: string) => {
+    const { id } = origins.get(text)!;
+    const before = new Set<string>();
+    for (let previous: string | undefined = text; previous; previous = origins.get(previous)?.previous) before.add(previous);
+    return !deletedBy.has(id) && written.every((other) => origins.get(other)!.id !== id || before.has(other));
+  };
   const kept = new Set(devices.flatMap(({ store }) => [...store.list(), ...store.versions()].map(({ note }) => note.notes)));
   return {
     log,
     differences: new Set(texts).size - 1,
     lost: written.filter((text) => !known.has(text) && !kept.has(text)),
+    setAside: written.filter((text) => !known.has(text) && !live.has(text) && isWithoutRivals(text)),
     wronglyRestored,
     writesAfterTheEnd: server.revision - revision,
   };
@@ -103,7 +115,7 @@ describe("random histories of some devices", { timeout: 300_000 }, () => {
     const problems = [];
     for (let run = 0; run < RUNS; run++) {
       const { log, ...result } = await play(run, offsets);
-      if (result.differences + result.lost.length + result.wronglyRestored.length + result.writesAfterTheEnd > 0) problems.push({ run, ...result, log: log.join(" | ") });
+      if (result.differences + result.lost.length + result.setAside.length + result.wronglyRestored.length + result.writesAfterTheEnd > 0) problems.push({ run, ...result, log: log.join(" | ") });
     }
     expect(problems).toEqual([]);
   });
