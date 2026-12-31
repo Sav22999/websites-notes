@@ -152,6 +152,9 @@
 :is(#_, .notefox-sticky) svg {
     display: block !important;
     flex: none !important;
+    /* here too: in a zoomed page Safari doesn't enlarge the size written in the icon, after "all: revert" */
+    width: 17px !important;
+    height: 17px !important;
 }
 
 /* The text */
@@ -553,6 +556,8 @@
 :is(#_, .notefox-sticky-tab) svg {
     display: block !important;
     flex: none !important;
+    width: 18px !important;
+    height: 18px !important;
     margin: 0 auto !important;
 }
 
