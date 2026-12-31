@@ -22,6 +22,8 @@
     display: grid;
     gap: 14px;
     padding-bottom: 40px;
+    /* the space above it in the page */
+    scroll-margin-top: 12px;
 }
 
 #settings-sections .nf-search label {
