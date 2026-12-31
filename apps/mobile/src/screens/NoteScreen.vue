@@ -13,6 +13,7 @@ import ScreenshotViewer from "../components/ScreenshotViewer.vue";
 import { useAttachments } from "../app/images";
 import { columns } from "../app/layout";
 import { showMessage } from "../app/messages";
+import { useNotePictures } from "../app/note-pictures";
 import { back, leavePage, open, replace } from "../app/navigation";
 import { allNotes, registerEditor, removeIfEmpty, saveFailed, store } from "../app/notefox";
 import { settings } from "../app/settings";
@@ -33,6 +34,7 @@ const updated = computed(() => formatNoteDate(new Date(parseSnapshotDate(item.va
 const sheet = ref<"details" | "address" | "link" | "color" | "folder" | null>(null);
 const viewer = ref<number | null>(null);
 const { input, isBusy, attach, choose } = useAttachments(() => props.note);
+const { picker, hasRoomFor, onProblem, insert, choosePicture } = useNotePictures(() => editor.value);
 
 /** `id` is the note the text belongs to: the last change can come when another one is already open */
 function saveHtml(html: string, id: string) {
@@ -90,7 +92,7 @@ function remove() {
         <NfButton v-if="item.kind !== 'global'" variant="plain" @click="openAddress(item.url.replace(/\/\*$/, ''))">{{ text("note.open") }}<NfIcon name="external-link" :size="16" /></NfButton>
       </div>
       <NfNoteText
-        :note-id="noteId" :title="item.note.title" :html="item.note.notes ?? ''" :spellcheck="settings.spellcheck" @ready="editor = $event" @link="sheet = 'link'" @open-link="openAddress"
+        :note-id="noteId" :title="item.note.title" :html="item.note.notes ?? ''" :spellcheck="settings.spellcheck" :has-room-for="hasRoomFor" @image-problem="onProblem" @ready="editor = $event" @link="sheet = 'link'" @open-link="openAddress"
         @update:title="store.update(note, { title: $event })" @update:html="saveHtml"
       >
       </NfNoteText>
@@ -108,8 +110,9 @@ function remove() {
       </div>
       <p class="m-hint">{{ text("note.updated", { date: updated }) }}</p>
     </div>
-    <div class="m-format"><NfFormatBar :editor="editor" hide-history @link="sheet = 'link'" @spellcheck="settings.spellcheck = $event" /></div>
+    <div class="m-format"><NfFormatBar :editor="editor" hide-history image @link="sheet = 'link'" @image="choosePicture" @spellcheck="settings.spellcheck = $event" /></div>
     <input ref="input" type="file" accept="image/*" multiple hidden @change="attach">
+    <input ref="picker" type="file" accept="image/*" multiple hidden @change="insert">
     <NoteDetails
       v-if="sheet === 'details'" :item="item" @close="sheet = null" @address="sheet = 'address'" @archive="archive" @remove="remove" @versions="open({ name: 'conflict', note }, true)"
       @share="shareText(item.note.title ?? '', [item.note.title, getNoteText(item.note)].filter(Boolean).join('\n\n'))"

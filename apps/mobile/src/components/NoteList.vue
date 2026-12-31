@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { NfButton, NfEmptyState } from "@notefox/ui";
-import type { NoteItem } from "@notefox/core";
+import type { NoteItem, SearchTerm } from "@notefox/core";
 import NoteCard from "./NoteCard.vue";
 import { text } from "../texts";
 
 /** The cards of a list. With thousands of notes only the ones near the screen are drawn */
-const props = defineProps<{ items: NoteItem[]; total: number; query?: string[]; emptyTitle: string; emptyText: string; hideAddress?: boolean }>();
+const props = defineProps<{ items: NoteItem[]; total: number; query?: SearchTerm[]; emptyTitle: string; emptyText: string; hideAddress?: boolean }>();
 defineEmits<{ reset: [] }>();
 
 const STEP = 40;

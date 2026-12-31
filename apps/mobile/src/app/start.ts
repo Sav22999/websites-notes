@@ -5,6 +5,7 @@ import { isAndroid, isNative } from "../native/platform";
 import { back, canGoBack } from "./navigation";
 import { start } from "./notefox";
 import { listenForSavAccount } from "./savaccount";
+import { startMessages } from "./server-messages";
 import { loadSettings, settings } from "./settings";
 import { shareLabelsWithSystem } from "./share-context";
 import { listenForShared, readShared } from "./shared";
@@ -30,6 +31,7 @@ export async function startUp(): Promise<void> {
   areListenersReady = true;
   void listenForSavAccount();
   void listenForShared();
+  startMessages();
   void App.addListener("resume", () => void checkSubscription());
   if (isAndroid) void App.addListener("backButton", () => { if (!back()) void App.minimizeApp(); });
   if (!isAndroid) addBackSwipe();

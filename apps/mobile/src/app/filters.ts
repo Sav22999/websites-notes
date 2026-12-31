@@ -1,5 +1,5 @@
 import { computed, reactive, ref } from "vue";
-import { countFilters, filterNotes, getNoteColour, type NoteFilters, type NoteItem, type NoteKind } from "@notefox/core";
+import { countFilters, filterNotes, getNoteColour, hasSavedPages, joinSearch, type NoteFilters, type NoteItem, type NoteKind, type SearchTerm } from "@notefox/core";
 import { keepWithPage } from "./navigation";
 import { settings } from "./settings";
 
@@ -8,7 +8,7 @@ export interface ListFilters { folder: string | null; tags: string[]; colours: s
 /** Search and filters of one list. Each screen has its own */
 export function useFilters(items: () => NoteItem[], fixed: () => NoteFilters = () => ({})) {
   const { query, terms, filters } = keepWithPage(() => ({
-    query: ref(""), terms: ref<string[]>([]), filters: reactive<ListFilters>({ folder: null, tags: [], colours: [], kinds: [], withScreenshots: false }),
+    query: ref(""), terms: ref<SearchTerm[]>([]), filters: reactive<ListFilters>({ folder: null, tags: [], colours: [], kinds: [], withScreenshots: false }),
   }));
   const base = computed(() => filterNotes(items(), fixed()));
   const found = computed(() => filterNotes(items(), { ...filters, ...fixed(), query: query.value, terms: terms.value, order: settings.order }));
@@ -24,8 +24,9 @@ export function useFilters(items: () => NoteItem[], fixed: () => NoteFilters = (
   });
   const reset = () => Object.assign(filters, { folder: null, tags: [], colours: [], kinds: [], withScreenshots: false });
   /** Everything which is searched, for the marks in the cards. Empty without a search */
-  const searches = computed(() => [...terms.value, query.value].filter((search) => search.trim() !== ""));
-  return { query, terms, searches, filters, base, found, active, colours, reset };
+  const searches = computed(() => joinSearch(terms.value, query.value));
+  const pages = computed(() => hasSavedPages(base.value));
+  return { query, terms, searches, pages, filters, base, found, active, colours, reset };
 }
 export type Filters = ReturnType<typeof useFilters>;
 

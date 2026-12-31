@@ -36,7 +36,8 @@ final class NoteTests: XCTestCase {
         search(in: app, for: note)
     }
 
-    /// More than one term with the keyboard of the system: its Return adds a term, its Delete takes the last one away
+    /// More than one term with the keyboard of the system: its Return adds a term, its Delete takes the last one away.
+    /// Every term has its rule, in a sheet
     private func search(in app: XCUIApplication, for note: XCUIElement) {
         let back = app.buttons["Back"].firstMatch
         if back.exists { back.tap() }
@@ -46,19 +47,35 @@ final class NoteTests: XCTestCase {
         for letter in ["t", "e", "h"] { press(app.keyboards.keys.matching(NSPredicate(format: "label ==[c] %@", letter)).firstMatch) }
         take("9 first term")
         press(app.keyboards.buttons.matching(NSPredicate(format: "label ==[c] 'return'")).firstMatch)
-        XCTAssertTrue(app.buttons["Take away teh"].waitForExistence(timeout: 20), "Return did not add the term as it was written")
+        XCTAssertTrue(button("teh, Can be there", in: app).waitForExistence(timeout: 20), "Return did not add the term as it was written")
         XCTAssertFalse(note.exists, "The note does not have this word")
         field.typeText("simulator\n")
-        XCTAssertTrue(app.buttons["Take away simulator"].waitForExistence(timeout: 20), "Return did not add the second term")
+        let second = button("simulator, Can be there", in: app)
+        XCTAssertTrue(second.waitForExistence(timeout: 20), "Return did not add the second term")
         press(note, picture: "10 two terms")
         if back.waitForExistence(timeout: 5) { back.tap() }
-        XCTAssertTrue(app.buttons["Take away simulator"].waitForExistence(timeout: 20), "The terms are not there anymore after opening a note")
+        press(second)
+        press(button("Must be there", in: app), picture: "11 rule of a term")
+        press(app.buttons["Done"])
+        XCTAssertTrue(button("simulator, Must be there", in: app).waitForExistence(timeout: 20), "The rule of the term did not change")
+        XCTAssertTrue(note.waitForNonExistence(timeout: 20), "The other term is not in the note")
+        press(button("teh, Can be there", in: app))
+        press(button("Must not be there", in: app))
+        press(app.buttons["Done"])
+        XCTAssertTrue(button("without teh", in: app).waitForExistence(timeout: 20))
+        XCTAssertTrue(note.waitForExistence(timeout: 20), "The note has the necessary term and not the forbidden one")
+        take("12 rules")
         press(field)
         press(app.keyboards.keys.matching(NSPredicate(format: "label ==[c] 'delete'")).firstMatch)
-        XCTAssertTrue(app.buttons["Take away simulator"].waitForNonExistence(timeout: 20), "Delete did not take the last term away")
-        XCTAssertTrue(app.buttons["Take away teh"].exists)
-        press(app.buttons["Take away teh"], picture: "11 one term")
+        XCTAssertTrue(button("simulator, Must be there", in: app).waitForNonExistence(timeout: 20), "Delete did not take the last term away")
+        press(button("without teh", in: app))
+        press(app.buttons["Remove"])
+        XCTAssertTrue(button("without teh", in: app).waitForNonExistence(timeout: 20))
         XCTAssertTrue(note.waitForExistence(timeout: 20), "Without terms every note is in the list")
+    }
+
+    private func button(_ label: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
     }
 
     /// The first start is slow on a machine with a lot to do: a minute, not a few seconds

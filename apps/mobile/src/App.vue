@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { NfButton, NfEmptyState, NfNavigation, NfNotice, uiText } from "@notefox/ui";
+import { NfButton, NfEmptyState, NfMessageDialog, NfNavigation, NfNotice, uiText } from "@notefox/ui";
 import { getNoteFolder } from "@notefox/core";
 import logo from "@notefox/ui/logos/logo-orange.svg";
 import AppSheet from "./components/AppSheet.vue";
@@ -21,12 +21,14 @@ import TutorialScreen from "./screens/TutorialScreen.vue";
 import VersionsScreen from "./screens/VersionsScreen.vue";
 import { columns, navigationShape } from "./app/layout";
 import { hideMessage, message, question } from "./app/messages";
-import { detailPage, isFirstDetail, listPage, open, page, section, selectSection, type Page } from "./app/navigation";
+import { detailPage, isFirstDetail, listPage, open, openLayer, page, section, selectSection, type Page } from "./app/navigation";
 import { allNotes, notes, session, store } from "./app/notefox";
+import { importantMessage } from "./app/server-messages";
 import { settings } from "./app/settings";
 import { startUp, startState } from "./app/start";
 import { isExpired, isUnlocked } from "./app/subscription";
 import { isTutorialOpen } from "./app/tutorial";
+import { openAddress } from "./native/browser";
 import { isAndroid } from "./native/platform";
 import { text } from "./texts";
 
@@ -66,6 +68,12 @@ watch(listKey, (next, previous) => {
   if (list.value && previous) positions.set(previous, list.value.scrollTop);
 }, { flush: "pre" });
 watch(listKey, (next) => { if (list.value) list.value.scrollTop = positions.get(next) ?? 0; }, { flush: "post" });
+
+let releaseMessage: (() => void) | undefined;
+watch(importantMessage, (message) => {
+  releaseMessage?.();
+  releaseMessage = message ? openLayer(() => { importantMessage.value = null; }) : undefined;
+});
 
 function confirm() {
   const { run } = question.value!;
@@ -135,6 +143,7 @@ function confirm() {
         <template v-if="message.action" #action><NfButton variant="secondary" @click="message.action.run(); hideMessage()">{{ message.action.label }}</NfButton></template>
       </NfNotice>
     </div>
+    <NfMessageDialog v-if="importantMessage" :message="importantMessage" @open="openAddress" @close="importantMessage = null" />
     <AppSheet v-if="question" :title="question.title" :width="440" @close="question = null" @submit="confirm">
       <p>{{ question.text }}</p>
       <template #actions>

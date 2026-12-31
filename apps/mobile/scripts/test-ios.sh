@@ -33,6 +33,8 @@ if [ "${3:-}" = store ]; then
 fi
 
 cd "$APP"
+# The test never talks to the real server: nothing answers at this address
+export VITE_API_URL="${VITE_API_URL:-http://localhost:9/api/v2}"
 VITE_TEST_STORE=1 npm run build > "$RESULTS/web.log"
 npx cap sync ios >> "$RESULTS/web.log"
 cd ios/App
