@@ -27,6 +27,15 @@ export const detailPage = computed(() => (DETAILS.includes(page.value.name) ? pa
 /** Opened from the list: with three columns there is nothing to go back to */
 export const isFirstDetail = computed(() => stack.value.filter(({ name }) => DETAILS.includes(name)).length === 1);
 
+const kept = new WeakMap<Page, object>();
+/** State of a list which is still there going back to it from a note, and not after changing section */
+export function keepWithPage<State extends object>(create: () => State): State {
+  const page = listPage.value;
+  const state = (kept.get(page) as State | undefined) ?? create();
+  kept.set(page, state);
+  return state;
+}
+
 /** Something open above the screens (a panel, a window) which the back gesture closes first */
 const closers: (() => void)[] = [];
 export function openLayer(close: () => void): () => void {
@@ -38,8 +47,9 @@ export function openLayer(close: () => void): () => void {
 }
 
 export function selectSection(next: Section): void {
+  // A new page, so what was kept with the old one is gone (see keepWithPage)
+  stack.value = [section.value === next ? stack.value[0] : { ...ROOTS[next] }];
   section.value = next;
-  stack.value = [ROOTS[next]];
 }
 
 /** From a list another detail takes the place of the one which is open; from a detail it goes above it */

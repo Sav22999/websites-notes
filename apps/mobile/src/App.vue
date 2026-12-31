@@ -85,14 +85,12 @@ function confirm() {
     <PlanScreen v-else-if="!isUnlocked" />
     <TutorialScreen v-else-if="isTutorialOpen" @done="isTutorialOpen = false" />
     <template v-else>
-      <NfNavigation v-if="!isPhone" class="m-side" :shape="navigationShape" :current="section" :counts="counts" @select="selectSection" @new="writeNote">
+      <NfNavigation
+        v-if="!isPhone" v-model:folders-open="settings.foldersOpen" class="m-side" :shape="navigationShape" :current="section" :counts="counts"
+        :folders="folders" :folder="listPage.name === 'folder' ? listPage.folder : null"
+        @select="selectSection" @new="writeNote" @folder="selectSection('folders'); open({ name: 'folder', folder: $event })"
+      >
         <template v-if="navigationShape === 'sidebar'" #top><img :src="logo" alt="Notefox" height="44" class="m-side__logo"></template>
-        <template v-if="navigationShape === 'sidebar'" #folders>
-          <a
-            v-for="folder in folders" :key="folder.name" href="#" class="nf-sidebar__folder" :aria-current="listPage.name === 'folder' && listPage.folder === folder.name ? 'page' : undefined"
-            @click.prevent="selectSection('folders'); open({ name: 'folder', folder: folder.name })"
-          ><span class="m-ellipsis">{{ folder.name }}</span><small>{{ folder.count }}</small></a>
-        </template>
         <template v-if="navigationShape === 'sidebar'" #bottom>
           <div class="m-side__account">
             <button v-if="session" type="button" @click="selectSection('settings'); open({ name: 'settings-page', page: 'account' })"><strong>{{ session.username }}</strong><small>{{ session.email }}</small></button>

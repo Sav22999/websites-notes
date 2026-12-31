@@ -17,13 +17,15 @@ export interface Settings {
   language: "system" | "it" | "en";
   order: NoteOrder;
   spellcheck: boolean;
+  /** The folders are listed under their section in the sidebar */
+  foldersOpen: boolean;
   /** The first start is over: tutorial, subscription and account have been shown */
   started: boolean;
 }
 
 const KEY = "app-settings";
 export const settings = reactive<Settings>({
-  theme: "system", font: "Merienda", textSize: "standard", language: "system", order: "newest", spellcheck: true, started: false,
+  theme: "system", font: "Merienda", textSize: "standard", language: "system", order: "newest", spellcheck: true, foldersOpen: false, started: false,
 });
 
 function applySettings(): void {

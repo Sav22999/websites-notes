@@ -1,15 +1,17 @@
 import { computed, reactive, ref } from "vue";
 import { countFilters, filterNotes, getNoteColour, type NoteFilters, type NoteItem, type NoteKind } from "@notefox/core";
+import { keepWithPage } from "./navigation";
 import { settings } from "./settings";
 
 export interface ListFilters { folder: string | null; tags: string[]; colours: string[]; kinds: NoteKind[]; withScreenshots: boolean }
 
 /** Search and filters of one list. Each screen has its own */
 export function useFilters(items: () => NoteItem[], fixed: () => NoteFilters = () => ({})) {
-  const query = ref("");
-  const filters = reactive<ListFilters>({ folder: null, tags: [], colours: [], kinds: [], withScreenshots: false });
+  const { query, terms, filters } = keepWithPage(() => ({
+    query: ref(""), terms: ref<string[]>([]), filters: reactive<ListFilters>({ folder: null, tags: [], colours: [], kinds: [], withScreenshots: false }),
+  }));
   const base = computed(() => filterNotes(items(), fixed()));
-  const found = computed(() => filterNotes(items(), { ...filters, ...fixed(), query: query.value, order: settings.order }));
+  const found = computed(() => filterNotes(items(), { ...filters, ...fixed(), query: query.value, terms: terms.value, order: settings.order }));
   const active = computed(() => countFilters(filters));
   /** The colours in use, the most frequent first */
   const colours = computed(() => {
@@ -21,7 +23,9 @@ export function useFilters(items: () => NoteItem[], fixed: () => NoteFilters = (
     return Array.from(counts, ([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
   });
   const reset = () => Object.assign(filters, { folder: null, tags: [], colours: [], kinds: [], withScreenshots: false });
-  return { query, filters, base, found, active, colours, reset };
+  /** Everything which is searched, for the marks in the cards. Empty without a search */
+  const searches = computed(() => [...terms.value, query.value].filter((search) => search.trim() !== ""));
+  return { query, terms, searches, filters, base, found, active, colours, reset };
 }
 export type Filters = ReturnType<typeof useFilters>;
 
