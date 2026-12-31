@@ -150,6 +150,15 @@ export function mergeWithBase(local: Snapshot, server: Snapshot, base: SyncBase 
       const [isMineNew, isOtherNew] = [mine, other].map((side) => known !== undefined && getText(getState(side.note)) !== getText(known));
       if (isMineNew !== isOtherNew) best = (isMineNew ? mine : other).note;
     }
+    // The new text is in the archive of a device, and the other one has only put the old one back in its address
+    if (known !== undefined && getText(getState(best)) === getText(known)) {
+      const written = [server, local].map((side) => {
+        const copy: Websites = { [url]: { "all-notes": [...getSyncNotes(side["websites-archive"], url)] } as WebsiteEntry };
+        applyDeletedNotes(copy, snapshot[DELETED_NOTES_KEY] ?? {});
+        return getSyncNotes(copy, url).find((item) => item["note-id"] === id);
+      }).find((item) => item !== undefined && getText(getState(item)) !== getText(known));
+      if (written) best = { ...written, "moved-at": best["moved-at"], "move-count": best["move-count"] };
+    }
     const notes = getSyncNotes(websites, url);
     const current = notes.find((item) => item["note-id"] === id);
     if (isEmptySyncNote(best) || (current !== undefined && getState(current) === getState(best))) continue;
