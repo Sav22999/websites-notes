@@ -46,6 +46,21 @@ function pasteInTitle(event: ClipboardEvent) {
   void editor.value?.insertImages(pictures);
 }
 
+/** Below the text there is still the note: a picture dropped there goes at its end */
+function allowBelow(event: DragEvent) {
+  if (event.defaultPrevented || props.readonly || !event.dataTransfer?.types.includes("Files")) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "copy";
+}
+function dropBelow(event: DragEvent) {
+  if (event.defaultPrevented || props.readonly || !event.dataTransfer?.types.includes("Files")) return;
+  event.preventDefault();
+  const pictures = takePictures(event.dataTransfer);
+  if (pictures.length === 0) return emit("image-problem", "not-valid");
+  editor.value?.focusEnd();
+  void editor.value?.insertImages(pictures);
+}
+
 onMounted(() => {
   editor.value = new NoteEditor(text.value!, {
     onChange: (html) => emit("update:html", html, editedNote),
@@ -71,11 +86,11 @@ watch(() => [props.noteId, props.html] as const, ([noteId, html]) => {
 });
 watch(() => props.spellcheck, (active) => editor.value?.setSpellcheck(active));
 
-defineExpose({ editor, focusTitle: () => titleField.value?.focus(), focusText: () => editor.value?.focusEnd() });
+defineExpose({ editor, allowBelow, dropBelow, focusTitle: () => titleField.value?.focus(), focusText: () => editor.value?.focusEnd() });
 </script>
 
 <template>
-  <article class="nf-note">
+  <article class="nf-note" @dragover="allowBelow" @drop="dropBelow">
     <template v-if="!hideTitle">
       <h1 v-if="readonly">{{ title || uiText("note.untitled") }}</h1>
       <div v-else class="nf-note__title" :data-value="title || uiText('note.title')">
