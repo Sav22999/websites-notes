@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SyncEngine, ensureNoteIds, getDeletedNoteKey, mergeSnapshots, type NoteStore, type Session, type Snapshot, type SyncReport } from "../src";
+import { SyncEngine, createApi, ensureNoteIds, getDeletedNoteKey, mergeSnapshots, type NoteStore, type Session, type Snapshot, type SyncReport } from "../src";
 import { SESSION, createClock, createFakeServer, createStore, textsOf } from "./helpers";
 
 const PAGE = "https://example.com/a";
@@ -29,6 +29,14 @@ function createAddOn(server: ReturnType<typeof createFakeServer>, local: Snapsho
       addOn.revision = server.revision;
       if (JSON.stringify(addOn.local) !== JSON.stringify(remote)) push();
     },
+  });
+}
+
+/** The same server, which answers with "data" instead of the notes it has: it refuses every write with its revision */
+function createBrokenServer(server: ReturnType<typeof createFakeServer>, data: string | null, lastRevision = server.revision) {
+  return createApi(async ({ url }) => {
+    const code = url.includes("data/insert") ? 409 : 200;
+    return { status: code, text: JSON.stringify({ code, data: url.includes("last-update") ? { revision: lastRevision } : { revision: server.revision, data } }) };
   });
 }
 
@@ -179,6 +187,121 @@ describe("SyncEngine", () => {
     Object.assign(server, { data: "{broken", revision: 3 });
     expect((await device.engine.sync()).status).toBe("failed");
     expect([server.data, server.revision, textsOf(device.store)]).toEqual(["{broken", 3, ["a"]]);
+  });
+
+  it("changes nothing when the server refuses a write with data which cannot be read", async () => {
+    const server = createFakeServer();
+    const clock = createClock();
+    const [a, b] = [await createDevice(server, clock), await createDevice(server, clock)];
+    a.store.create(PAGE, "page", { notes: "one" });
+    await a.engine.sync();
+    await b.engine.sync();
+    const before = a.store.syncState;
+    b.store.create(PAGE, "page", { notes: "from b" });
+    await b.engine.sync();
+    const good = server.data!;
+    clock.advance(60);
+    a.store.create(PAGE, "page", { notes: "from a" });
+    // The server knows that something is there, but it cannot decrypt it
+    for (const broken of [null, "", "{}", "[]", "null", "{broken", '{"websites":"x"}', '"text"']) {
+      // Found out when reading, or only when writing: the revision changes between the first question and the write
+      for (const lastRevision of [server.revision, before.revision!]) {
+        const engine = new SyncEngine(createBrokenServer(server, broken, lastRevision), a.account, a.store, { now: clock.now });
+        expect([broken, lastRevision, (await engine.sync()).status]).toEqual([broken, lastRevision, "failed"]);
+      }
+      expect([server.data, server.revision]).toEqual([good, 2]);
+      expect(a.store.syncState).toMatchObject({ revision: before.revision, base: before.base, pending: true });
+      expect(textsOf(a.store)).toEqual(["from a", "one"]);
+    }
+    // It works again: nothing of the two devices is lost
+    expect((await a.engine.sync()).status).toBe("synced");
+    await b.engine.sync();
+    expect([textsOf(a.store), textsOf(b.store)]).toEqual([["from a", "from b", "one"], ["from a", "from b", "one"]]);
+  });
+
+  it("keeps what it knows of the server until an empty server accepts the notes", async () => {
+    const server = createFakeServer();
+    const device = await createDevice(server, createClock());
+    device.store.create(PAGE, "page", { notes: "one" });
+    await device.engine.sync();
+    const before = device.store.syncState;
+    const real = [server.data, server.revision] as const;
+    Object.assign(server, { data: null });
+    // "No data", but the write is refused: it was not empty
+    server.beforeInsert = () => Object.assign(server, { data: "", revision: real[1] });
+    expect((await device.engine.sync()).status).toBe("failed");
+    expect(device.store.syncState).toMatchObject({ revision: before.revision, base: before.base });
+    expect(server.data).toBe("");
+  });
+
+  it("puts back a note which disappeared without being deleted, and never one which was deleted", async () => {
+    const server = createFakeServer();
+    const clock = createClock();
+    const [a, b] = [await createDevice(server, clock), await createDevice(server, clock)];
+    for (const notes of ["kept", "lost", "deleted", "deleted long ago"]) a.store.create(PAGE, "page", { notes });
+    const remove = (store: NoteStore, text: string) => store.remove(store.list().filter((item) => item.note.notes === text));
+    remove(a.store, "deleted long ago");
+    await a.engine.sync();
+    await b.engine.sync();
+    clock.advance(60);
+    remove(a.store, "deleted");
+    await a.engine.sync();
+    expect(textsOf(a.store)).toEqual(["kept", "lost"]);
+
+    // An old client changes a note, drops another one without recording it and brings back the deleted one
+    const snapshot: Snapshot = JSON.parse(server.data!);
+    const entry = snapshot.websites![PAGE];
+    clock.advance(60);
+    const deleted = b.store.list().find((item) => item.note.notes === "deleted")!.note;
+    const kept = entry["all-notes"]!.find((note) => note.notes === "kept")!;
+    entry["all-notes"] = [{ ...kept, notes: "kept, changed", "last-update": a.store.date() }, deleted];
+    snapshot["last-update"] = a.store.date();
+    Object.assign(server, { data: JSON.stringify(snapshot), revision: server.revision + 1 });
+    for (let i = 0; i < 3; i++) {
+      clock.advance(60);
+      await b.engine.sync();
+      await a.engine.sync();
+      expect([textsOf(a.store), textsOf(b.store), texts(JSON.parse(server.data!))]).toEqual([["kept, changed", "lost"], ["kept, changed", "lost"], ["kept, changed", "lost"]]);
+    }
+    expect([a.store.versions(), b.store.versions()]).toEqual([[], []]);
+    // Then nobody writes any more
+    const { revision } = server;
+    await a.engine.sync();
+    await b.engine.sync();
+    expect(server.revision).toBe(revision);
+  });
+
+  it("recognises a note which an old client sends back without its id", async () => {
+    const server = createFakeServer();
+    const clock = createClock();
+    const device = await createDevice(server, clock);
+    const note = device.store.create(PAGE, "page", { notes: "call Anna about the boiler on Monday" });
+    await device.engine.sync();
+    const snapshot: Snapshot = JSON.parse(server.data!);
+    clock.advance(60);
+    const old = snapshot.websites![PAGE]["all-notes"]![0];
+    delete old["note-id"];
+    Object.assign(old, { notes: "call Anna about the boiler on Tuesday morning", "last-update": device.store.date() });
+    Object.assign(snapshot.websites![PAGE], { "last-update": device.store.date() });
+    Object.assign(server, { data: JSON.stringify({ ...snapshot, "last-update": device.store.date() }), revision: server.revision + 1 });
+    await device.engine.sync();
+    expect(device.store.list().map((item) => [item.id, item.note.notes])).toEqual([[note.id, "call Anna about the boiler on Tuesday morning"]]);
+  });
+
+  it("keeps the fields of the add-on it does not use, as the theme of a sticky note", async () => {
+    const server = createFakeServer();
+    const clock = createClock();
+    const [a, b] = [await createDevice(server, clock), await createDevice(server, clock)];
+    const item = { "note-id": "x", title: "", notes: "one", "last-update": a.store.date(), "sticky-theme": "lime", sticky: true };
+    Object.assign(server, { data: JSON.stringify({ websites: { [PAGE]: { type: 2, domain: "https://example.com", "all-notes": [item] } }, "last-update": a.store.date() }), revision: 1 });
+    await a.engine.sync();
+    await b.engine.sync();
+    clock.advance(60);
+    edit(a.store, "one", "two");
+    await a.engine.sync();
+    await b.engine.sync();
+    expect(JSON.parse(server.data!).websites[PAGE]["all-notes"]).toMatchObject([{ notes: "two", "sticky-theme": "lime", sticky: true }]);
+    expect(b.store.list()[0].note).toMatchObject({ notes: "two", "sticky-theme": "lime" });
   });
 
   it("sends everything again when the server has nothing anymore", async () => {

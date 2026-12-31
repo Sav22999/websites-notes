@@ -14,7 +14,7 @@ export interface NoteVersion {
   note: Note;
   /** When it was put aside, as a date of the snapshot */
   at: string;
-  /** conflict: changed on two devices. removed: it disappeared from the server without being deleted. replaced: by the user */
+  /** conflict: changed on two devices. replaced: by the user. removed: not used any more, a missing note is put back */
   reason: "conflict" | "removed" | "replaced";
   /** Where the version was written, for the conflicts */
   origin?: "this-device" | "other-device";
