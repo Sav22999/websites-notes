@@ -294,7 +294,7 @@
 .nf .nf-theme__sample b { height: 5px; border-radius: 3px; background: var(--section); }
 .nf .nf-theme__sample b:first-child { width: 70%; height: 9px; border-radius: 5px; background: var(--primary); }
 .nf .nf-theme__sample b:last-child { width: 75%; }
-.nf[data-density="touch"] .nf-themes, .nf [data-density="touch"] .nf-themes { grid-template-columns: repeat(3, minmax(0, 168px)); width: fit-content; }
+.nf[data-density="touch"] .nf-themes, .nf [data-density="touch"] .nf-themes { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 640px; }
 .nf[data-density="touch"] .nf-theme__sample, .nf [data-density="touch"] .nf-theme__sample { height: 84px; }
 .nf[data-density="touch"] .nf-theme__sample i, .nf [data-density="touch"] .nf-theme__sample i { gap: 7px; padding: 12px 10px 0; background: var(--background); }
 .nf[data-density="touch"] .nf-theme__sample i:not(:only-child), .nf [data-density="touch"] .nf-theme__sample i:not(:only-child) { padding-inline: 6px; }
