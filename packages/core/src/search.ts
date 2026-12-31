@@ -51,24 +51,29 @@ export function addSearchTerm(terms: readonly string[], text: string): string[] 
 export function findSearchWords(text: string, searches: string | readonly string[]): [number, number][] {
   const words = [...new Set([searches].flat().flatMap(toWords))];
   if (words.length === 0) return [];
-  // A letter can become more than one, or none: each one remembers its place in the text
-  let foldedText = "";
-  const places: number[] = [];
-  let place = 0;
-  for (const letter of text) {
-    const simple = foldText(letter);
-    for (let i = 0; i < simple.length; i++) places.push(place);
-    foldedText += simple;
-    place += letter.length;
+  // A letter can become more than one, or none: each one remembers its place in the text. Nearly every text does not need it
+  let foldedText = foldText(text);
+  let places: number[] | null = null;
+  if (foldedText.length !== text.length || /[\u0300-\u036f]/.test(text)) {
+    foldedText = "";
+    places = [];
+    let place = 0;
+    for (const letter of text) {
+      const simple = foldText(letter);
+      for (let i = 0; i < simple.length; i++) places.push(place);
+      foldedText += simple;
+      place += letter.length;
+    }
   }
+  const startOf = (index: number) => (places ? places[index] : index);
   const endOf = (index: number) => {
     let next = index + 1;
-    while (next < places.length && places[next] === places[index]) next++;
-    return places[next] ?? text.length;
+    while (places && next < places.length && places[next] === places[index]) next++;
+    return places ? places[next] ?? text.length : next;
   };
   const found: [number, number][] = [];
   for (const word of words) {
-    for (let at = foldedText.indexOf(word); at >= 0; at = foldedText.indexOf(word, at + word.length)) found.push([places[at], endOf(at + word.length - 1)]);
+    for (let at = foldedText.indexOf(word); at >= 0; at = foldedText.indexOf(word, at + word.length)) found.push([startOf(at), endOf(at + word.length - 1)]);
   }
   return found.sort((a, b) => a[0] - b[0]).reduce<[number, number][]>((ranges, [start, end]) => {
     const last = ranges.at(-1);
