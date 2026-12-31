@@ -295,13 +295,9 @@ function getAppearanceGroups() {
         {title: "notes-text-group", rows: [
             createRow({title: "font-title", control: createSelect({
                 label: getString("font-title"), items: supportedFontFamily.slice().sort().map((name) => [name, name]), value: settings_json["font-family"],
-                onchange: (value) => saveSetting({"font-family": value}).then(showTextPreview)
+                onchange: (value) => saveSetting({"font-family": value}).then(() => showTextPreview())
             })}),
-            createRow({title: "text-size-title", control: createSelect({
-                label: getString("text-size-title"), items: supportedTextSize.map((name) => [name, getString(name + "-text-size")]), value: settings_json["text-size"],
-                onchange: (value) => saveSetting({"text-size": value}).then(showTextPreview)
-            })}),
-            createTextPreview(),
+            createRow({title: "text-size-title", block: createTextSizeChooser()}),
             createRow({title: "date-format-title", control: createSelect({
                 label: getString("date-format-title"), items: ["auto", ...supportedDatetimeFormat].map((format) => [format, datetimeToDisplay(getDate(), format)]),
                 value: settings_json["datetime-format"] || "auto", onchange: (value) => saveSetting({"datetime-format": value})
@@ -330,18 +326,30 @@ function createThemeChooser() {
     return chooser;
 }
 
-function createTextPreview() {
-    const row = uiEl("div", {class: "nf-row"}, uiEl("p", {id: "settings-text-preview", text: getString("text-preview")}));
-    row.dataset.search = "";
-    requestAnimationFrame(showTextPreview);
-    return row;
+/**
+ * A card for each size, with the letters as big as in the notes, and a sentence
+ * which follows also the card under the mouse or with the focus
+ */
+function createTextSizeChooser() {
+    const cards = uiEl("div", {class: "settings-sizes", role: "radiogroup", "aria-label": getString("text-size-title")}, supportedTextSize.map((size) => {
+        const input = uiEl("input", {type: "radio", name: "text-size", value: size});
+        input.checked = settings_json["text-size"] === size;
+        input.addEventListener("change", () => saveSetting({"text-size": size}).then(() => showTextPreview()));
+        input.addEventListener("focus", () => showTextPreview(size));
+        input.addEventListener("blur", () => showTextPreview());
+        const card = uiEl("label", {class: "settings-size"}, input, uiEl("b", {"aria-hidden": "true", "--size": parseFloat(textSizeValues[size]), text: "Aa"}), uiEl("span", {text: getString(size + "-text-size")}));
+        card.addEventListener("mouseenter", () => showTextPreview(size));
+        return card;
+    }));
+    cards.addEventListener("mouseleave", () => showTextPreview());
+    return uiEl("div", {class: "settings-text"}, cards, uiEl("p", {id: "settings-text-preview", text: getString("text-preview")}));
 }
 
-function showTextPreview() {
+function showTextPreview(size = settings_json["text-size"]) {
     const preview = document.getElementById("settings-text-preview");
     if (preview === null) return;
-    preview.style.fontFamily = `"${settings_json["font-family"]}"`;
-    preview.style.fontSize = `calc(15px * ${parseFloat(textSizeValues[settings_json["text-size"]])})`;
+    preview.style.setProperty("--size", parseFloat(textSizeValues[size]));
+    preview.parentElement.style.setProperty("--font", `"${settings_json["font-family"]}"`);
 }
 
 /* ---------- Sticky notes ---------- */

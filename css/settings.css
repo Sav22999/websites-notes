@@ -313,10 +313,90 @@
     font-weight: 700;
 }
 
-.nf #settings-text-preview {
-    margin: 0;
-    line-height: 1.55;
+.settings-text {
+    container-type: inline-size;
+}
+
+.settings-sizes {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+}
+
+@container (max-width: 560px) {
+    .settings-sizes {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.settings-size {
+    position: relative;
+    display: grid;
+    grid-template-rows: 46px auto;
+    justify-items: center;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 4px 8px;
+    border: 2px solid transparent;
+    border-radius: var(--radius-inner);
+    background: var(--background);
+    cursor: pointer;
+}
+
+.settings-size b {
+    font-family: var(--font), var(--font-ui);
+    font-size: calc(15px * var(--size));
     font-weight: 400;
+    line-height: 1;
+}
+
+.nf .settings-size > span {
+    align-self: start;
+    max-width: 100%;
+    font-size: var(--fs-small);
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    overflow-wrap: break-word;
+}
+
+.settings-size:hover {
+    background: var(--tint);
+}
+
+.settings-size:has(input:checked) {
+    border-color: var(--primary);
+}
+
+.nf .settings-size input:checked ~ span {
+    font-weight: 700;
+}
+
+.settings-size:has(input:focus-visible) {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.settings-size input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* One line, always as high as the biggest size: the page doesn't move with the mouse */
+.nf #settings-text-preview {
+    height: 58px;
+    margin: 10px 0 0;
+    padding: 0 14px;
+    border-radius: var(--radius-inner);
+    background: var(--background);
+    font-family: var(--font), var(--font-ui);
+    font-size: calc(15px * var(--size));
+    font-weight: 400;
+    line-height: 58px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .settings-line {

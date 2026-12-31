@@ -278,10 +278,14 @@ body {
     color: var(--accent);
 }
 
+/* From right to left too */
+.nf .nf-row {
+    text-align: start;
+}
+
+/* No colour: the same icon at every size, as in the apps and on the site */
 .nf .ui-swatch-none {
-    background: transparent;
-    box-shadow: none;
-    border: 2px dashed var(--off);
+    background: linear-gradient(135deg, transparent 46%, var(--danger) 46%, var(--danger) 54%, transparent 54%);
 }
 
 .nf .nf-inks .nf-swatch {

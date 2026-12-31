@@ -230,10 +230,6 @@
     text-overflow: ellipsis;
 }
 
-.nf #note-labels .ui-swatch-none {
-    border-color: var(--accent);
-}
-
 #note-foot {
     display: flex;
     align-items: center;
