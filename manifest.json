@@ -101,6 +101,7 @@
     "scripts": [
       "./js/platform.js",
       "./js/languages.js",
+      "./js/error-logs.js",
       "./js/api/api-client.js",
       "./js/api/api-endpoints.js",
       "./js/note-identity.js",

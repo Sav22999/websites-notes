@@ -107,60 +107,6 @@ const MAX_PARAMETERS = 5;
     }
 });*/
 
-/**
- * Use this function to capture errors and save on the local storage (to be used as logs)
- * @param context {string} - context of the error (where it happened) || use format "file::function[::line]"
- * @param text {string} - text to be saved as error || it's automatically saved also the date and time
- * @param url {string} - url of the page where the error happened (if applicable)
- */
-// Max number of error logs kept locally (avoids unbounded growth when the user
-// never enables automatic sending, which clears the queue).
-const MAX_ERROR_LOGS = 200;
-
-// Only the website is recorded, and only when it is a real one: never the full address of a page,
-// which may say what somebody was reading.
-function sanitizeErrorUrl(url) {
-    if (typeof url !== "string" || !/^https?:\/\//.test(url) || url.startsWith("https://addons.mozilla.org")) return "";
-    try {
-        return new URL(url).origin;
-    } catch (e) {
-        return "";
-    }
-}
-
-function sanitizeErrorText(text) {
-    return String(text).replace(/https?:\/\/[^\s"'<>]+/g, (url) => sanitizeErrorUrl(url) || "(address)");
-}
-
-function onError(context, text, url = undefined) {
-    try {
-        let safeUrl = sanitizeErrorUrl(url);
-        browser.storage.sync.get("anonymous-userid").then(resultSync => {
-            let anonymous_userid = resultSync["anonymous-userid"];
-            if (anonymous_userid === undefined) {
-                anonymous_userid = generateSecureUUID();
-                browser.storage.sync.set({"anonymous-userid": anonymous_userid});
-            }
-            const error = {
-                "datetime": getDate(),
-                "context": context,
-                "error": sanitizeErrorText(text),
-                url: safeUrl,
-                "notefox-version": browser.runtime.getManifest().version,
-                "anonymous-userid": anonymous_userid
-            };
-            browser.storage.local.get("error-logs").then(result => {
-                let error_logs = Array.isArray(result["error-logs"]) ? result["error-logs"] : [];
-                error_logs.push(error);
-                if (error_logs.length > MAX_ERROR_LOGS) error_logs = error_logs.slice(error_logs.length - MAX_ERROR_LOGS);
-                browser.storage.local.set({"error-logs": error_logs});
-            });
-        });
-    } catch (e) {
-        // never let error logging throw
-    }
-}
-
 function checkSyncLocal() {
     sync_local = browser.storage.local;
     // One-time, idempotent migration of the stored notes to the all-notes[] model,
@@ -249,7 +195,7 @@ async function checkVersion() {
     }
     if (versions[currentVersion] !== undefined) return;
     versions[currentVersion] = {"date": getDate()};
-    await browser.storage.local.set({"error-logs": [], "telemetry": []});
+    await clearRecords("telemetry");
     await browser.storage.sync.set({"versions": versions});
 }
 
@@ -283,7 +229,7 @@ function checkSyncData(just_once = false) {
             //the revision state machine decides everything (js/sync-service.js)
             syncPull().catch((e) => {
                 console.error(`E-B3: ${e}`);
-                onError("background.js::checkSyncData", e.message, tab_url);
+                onError("background.js::checkSyncData", e.message);
             }).then(() => processAttachments());
 
             syncData(1 * 60 * 1000, just_once); //1 minute if the user is logged in
@@ -321,89 +267,69 @@ function hasNotefoxServerPermission() {
 }
 
 /**
+ * Send what waits in a list, some at a time. What isn't sent stays there for the next round
+ * @param list {string} - "error-logs" or "telemetry"
+ * @param type {string} - the request of the API
+ */
+async function sendRecords(list, type) {
+    //never without an end, even if what has been sent couldn't be taken away from the list
+    for (let round = 0; round < 10; round++) {
+        const records = (await readRecords(list)).slice(0, MAX_RECORDS_PER_REQUEST);
+        if (records.length === 0) return;
+        const answer = await api_request({"api": true, "type": type, "data": {[list]: records}});
+        if (answer === undefined || answer === null || answer.code !== 200) {
+            if (answer && !isRateLimited(answer.code) && !isNetworkFailure(answer.code)) console.error("[background.js::sendRecords] " + type, answer);
+            return;
+        }
+        await removeSentRecords(list, records);
+    }
+}
+
+/**
  * Check if there are error logs in the local storage each 10 minutes
  */
 function checkErrorLogs() {
-    //console.log("Check error logs");
-    sync_local.get(["settings", "error-logs"]).then(async result => {
-        settings_json = {};
-        if (result["settings"] !== undefined) settings_json = result["settings"];
+    updateErrorLogs().then(() => sync_local.get("settings")).then(async (result) => {
+        settings_json = result["settings"] !== undefined ? result["settings"] : {};
         if (settings_json["sending-error-logs-automatically"] === undefined) settings_json["sending-error-logs-automatically"] = false;
 
         //the error logs stay saved locally anyway (they can be exported from Settings)
-        if (settings_json["sending-error-logs-automatically"] && await hasNotefoxServerPermission()) {
-            if (result["error-logs"] !== undefined && result["error-logs"].length > 0) {
-                //console.error("Error logs: ", result["error-logs"]);
-                const answer = await api_request({
-                    "api": true, "type": "send-error-logs", "data": {"error-logs": result["error-logs"]}
-                });
-
-                if (answer !== undefined && answer !== null && answer.code === 200) {
-                    //sent: the queue can be emptied
-                    sync_local.set({"error-logs": []});
-                } else if (answer !== undefined && answer !== null && !isRateLimited(answer.code) && !isNetworkFailure(answer.code)) {
-                    //rate limited or unreachable: the logs stay queued for the next round
-                    console.error("[background.js::checkErrorLogs] Error: ", answer);
-                }
-            }
-        }
-    })
-
-    const time = 10 * 60 * 1000; //10 minutes
+        if (settings_json["sending-error-logs-automatically"] && await hasNotefoxServerPermission()) await sendRecords("error-logs", "send-error-logs");
+    }).catch((e) => console.error("[background.js::checkErrorLogs] ", e));
 
     setTimeout(function () {
         checkErrorLogs();
-    }, time); //10 minutes
+    }, 10 * 60 * 1000); //10 minutes
 }
 
 /**
  * Check if there are telemetry logs in the local storage each 10 minutes
  */
 function checkTelemetryLogs() {
-    //console.log("Check error logs");
-    sync_local.get(["settings", "telemetry"]).then(async result => {
-        settings_json = {};
-        if (result["settings"] !== undefined) settings_json = result["settings"];
+    sync_local.get("settings").then(async (result) => {
+        settings_json = result["settings"] !== undefined ? result["settings"] : {};
         if (settings_json["send-telemetry"] === undefined) settings_json["send-telemetry"] = false;
 
-        if (settings_json["send-telemetry"] && !(await hasNotefoxServerPermission())) {
-            //without the access to the Notefox servers the telemetry can't be sent: don't keep it
-            if (result["telemetry"] !== undefined && result["telemetry"].length > 0) sync_local.set({"telemetry": []});
-        } else if (settings_json["send-telemetry"]) {
-            if (result["telemetry"] !== undefined && result["telemetry"].length > 0) {
-                //console.error("Telemetry: ", result["telemetry"]);
-                const answer = await api_request({
-                    "api": true, "type": "send-telemetry", "data": {"telemetry": result["telemetry"]}
-                });
-
-                if (answer !== undefined && answer !== null && answer.code === 200) {
-                    //sent: the queue can be emptied
-                    sync_local.set({"telemetry": []});
-                } else if (answer !== undefined && answer !== null && !isRateLimited(answer.code) && !isNetworkFailure(answer.code)) {
-                    //rate limited or unreachable: the logs stay queued for the next round
-                    console.error("[background.js::checkTelemetryLogs] Error: ", answer);
-                }
-            }
-        }
-    })
-
-    const time = 10 * 60 * 1000; //10 minutes
+        if (!settings_json["send-telemetry"]) return;
+        //without the access to the Notefox servers the telemetry can't be sent: don't keep it
+        if (await hasNotefoxServerPermission()) await sendRecords("telemetry", "send-telemetry");
+        else await clearRecords("telemetry");
+    }).catch((e) => console.error("[background.js::checkTelemetryLogs] ", e));
 
     setTimeout(function () {
         checkTelemetryLogs();
-    }, time); //10 minutes
+    }, 10 * 60 * 1000); //10 minutes
 }
 
+/**
+ * The pages of the add-on read again the notes. Without any open page there is nobody to tell, and it isn't an error:
+ * they read the notes when they are opened
+ */
 function syncUpdateFromServer() {
-    //console.log("Receiving...")
-    browser.runtime.sendMessage({"sync_update": true}).then(response => {
-        //console.log("Sync update from server: " + response);
-    }).catch((e) => {
-        setTimeout(function () {
-            syncUpdateFromServer();
-        }, 5 * 60 * 1000); //5 minutes if any issues
-        console.error(`E-B2: ${e}`);
-        onError("background.js::syncUpdateFromServer", JSON.stringify(e), tab_url);
+    browser.runtime.sendMessage({"sync_update": true}).catch((e) => {
+        if (isNobodyListening(e)) return;
+        console.error("[background.js::syncUpdateFromServer] ", e);
+        onError("background.js::syncUpdateFromServer", e.message);
     });
 
     loaded();

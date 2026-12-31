@@ -444,6 +444,15 @@
     overflow-wrap: anywhere;
 }
 
+.nf .settings-errors .settings-error-count {
+    display: inline-block;
+    margin-inline-start: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--tint);
+    font-size: 12px;
+}
+
 .nf .settings-errors em {
     flex: none;
     font-size: 12px;
