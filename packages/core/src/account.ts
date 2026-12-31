@@ -1,5 +1,6 @@
 /** Notefox account: API v2, sections 7.2 to 7.6 of notefox-eu/api/v2/API.md. */
 import { API_CODE, type ApiResult, type NotefoxApi } from "./api";
+import { serverDateToLocal } from "./dates";
 import type { SecretStore } from "./storage";
 
 export interface Session { loginId: string; token: string; username: string; email: string; expiry: string | null }
@@ -148,11 +149,18 @@ export class Account {
     await this.setSession(null);
   }
 
+  private timeZone = "";
+  private async readServerDate(): Promise<(value: string) => string> {
+    if (!this.timeZone) this.timeZone = (await this.api.call("status")).data?.["server-timezone"] ?? "";
+    return (value) => (this.timeZone ? serverDateToLocal(value, this.timeZone) : value);
+  }
+
+  /** The dates are in the time of this device */
   async listSessions(): Promise<AccountSession[] | null> {
-    const { ok, data } = await this.call("sessions");
+    const [{ ok, data }, toLocal] = await Promise.all([this.call("sessions"), this.readServerDate()]);
     if (!ok || !Array.isArray(data?.sessions)) return null;
     return data.sessions.map((item: any) => ({
-      id: String(item["login-id"]), ip: item["ip-address"] ?? null, since: item.verified ?? null, expiry: item.expiry ?? null, current: item.current === true,
+      id: String(item["login-id"]), ip: item["ip-address"] ?? null, since: item.verified ? toLocal(item.verified) : null, expiry: item.expiry ? toLocal(item.expiry) : null, current: item.current === true,
     }));
   }
 
@@ -167,8 +175,8 @@ export class Account {
   }
 
   async listHistory(): Promise<{ id: number; date: string }[] | null> {
-    const { ok, data } = await this.call("data/get/history", { service: "notefox" });
-    return ok && Array.isArray(data?.entries) ? data.entries.map((entry: any) => ({ id: entry.id, date: entry["inserted-date"] })) : null;
+    const [{ ok, data }, toLocal] = await Promise.all([this.call("data/get/history", { service: "notefox" }), this.readServerDate()]);
+    return ok && Array.isArray(data?.entries) ? data.entries.map((entry: any) => ({ id: entry.id, date: toLocal(String(entry["inserted-date"] ?? "")) })) : null;
   }
 
   readHistory(id: number): Promise<ApiResult> {
