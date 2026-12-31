@@ -853,6 +853,7 @@ strings[lang] = {
     "welcome-errors-title": "エラーログ",
     "welcome-errors-text": "問題をより早く修正するのに役立ちます。",
     "welcome-errors-list": "エラーの技術的なメッセージ、日付、ウェブサイト（ページは含まない）、Notefoxのバージョン、ランダムな識別子。",
+    "welcome-messages-text": "Notefoxを開くと、利用者向けのメッセージがあるかをサーバーに確認します（多くても6時間に1回）。このリクエストは全員同じで、あなたに関するデータは含まれません。",
     "welcome-start-button": "Notefoxを使い始める",
     "welcome-links": "<a href=\"{{terms}}\">利用規約</a>と<a href=\"{{privacy}}\">プライバシーポリシー</a>。使用しない場合は、",
     "uninstall-link": "Notefoxをアンインストール",

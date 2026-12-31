@@ -893,6 +893,7 @@ strings[lang] = {
     "welcome-errors-title": "Dziennik błędów",
     "welcome-errors-text": "Pomaga szybciej naprawiać problemy.",
     "welcome-errors-list": "Techniczny komunikat o błędzie, data, witryna bez strony, wersja Notefox i losowy identyfikator.",
+    "welcome-messages-text": "Gdy otwierasz Notefox, pyta on serwer, czy są wiadomości dla jego użytkowników, najwyżej raz na sześć godzin. Zapytanie jest takie samo dla wszystkich i nie zawiera danych o tobie.",
     "welcome-start-button": "Zacznij korzystać z Notefox",
     "welcome-links": "<a href=\"{{terms}}\">Warunki korzystania</a> i <a href=\"{{privacy}}\">Polityka prywatności</a>. Jeśli nie chcesz z niego korzystać,",
     "uninstall-link": "odinstaluj Notefox",

@@ -111,6 +111,8 @@ async function api_request(message) {
             return await apiErrorLogs(data["error-logs"]);
         case "send-telemetry":
             return await apiTelemetry(data["telemetry"]);
+        case "server-messages":
+            return await refreshServerMessages();
         case "sync-pull":
             return await syncPull();
         case "sync-push":
@@ -122,6 +124,38 @@ async function api_request(message) {
             onError("api-service.js::api_request", "Unknown API request type (" + message["type"] + ")");
             return apiResult(400, 0, null, "Unknown API request type (" + message["type"] + ")");
     }
+}
+
+const SERVER_MESSAGES_INTERVAL = 6 * 60 * 60 * 1000;
+//the request didn't reach the server: it can be tried again before
+const SERVER_MESSAGES_OFFLINE_INTERVAL = 10 * 60 * 1000;
+let serverMessagesRequest = null;
+
+/**
+ * The list of the messages for who uses Notefox, the same for everybody: see js/server-messages.js.
+ * Only a page which somebody has opened asks for it, never the background by itself, and at most every six hours.
+ * It's done here because the popup can be closed before the answer. Without an answer the last list is still good
+ * @returns {Promise<boolean>}
+ */
+function refreshServerMessages() {
+    if (serverMessagesRequest === null) {
+        serverMessagesRequest = updateServerMessages().catch(() => false).finally(() => serverMessagesRequest = null);
+    }
+    return serverMessagesRequest;
+}
+
+async function updateServerMessages() {
+    const saved = (await browser.storage.local.get("server-messages"))["server-messages"] || {};
+    const now = Date.now();
+    //with the clock moved back the next time could be years away
+    if (saved["next"] > now && saved["next"] - now <= SERVER_MESSAGES_INTERVAL) return false;
+    const result = await apiEndpoint("messages");
+    const list = result.ok && result.data !== null && Array.isArray(result.data["messages"]) ? result.data["messages"].slice(0, 20) : null;
+    await browser.storage.local.set({"server-messages": {
+        "next": now + (result.code === API_CODE_NETWORK_ERROR ? SERVER_MESSAGES_OFFLINE_INTERVAL : SERVER_MESSAGES_INTERVAL),
+        "messages": list !== null ? list : Array.isArray(saved["messages"]) ? saved["messages"] : []
+    }});
+    return list !== null;
 }
 
 /**

@@ -44,7 +44,8 @@ const API_V2 = {
     sessions: {path: "/sessions/"},
     sessionsRevoke: {path: "/sessions/revoke/"},
     errorLogs: {path: "/error-logs/insert/"},
-    telemetry: {path: "/telemetry/insert/"}
+    telemetry: {path: "/telemetry/insert/"},
+    messages: {path: "/messages/", anonymous: true}
 };
 
 /**
@@ -60,7 +61,7 @@ async function apiEndpoint(name, body = {}) {
         onError("api-endpoints.js::apiEndpoint", "Unknown endpoint (" + name + ")");
         return apiResult(400, 0, null, "Unknown endpoint (" + name + ")");
     }
-    return await apiCall(endpoint["path"], body, {method: endpoint["method"] !== undefined ? endpoint["method"] : "POST"});
+    return await apiCall(endpoint["path"], body, {method: endpoint["method"] !== undefined ? endpoint["method"] : "POST", anonymous: endpoint["anonymous"] === true});
 }
 
 /* Signup */

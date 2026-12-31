@@ -893,6 +893,7 @@ strings[lang] = {
     "welcome-errors-title": "Protokol chyb",
     "welcome-errors-text": "Pomáhá rychleji opravovat problémy.",
     "welcome-errors-list": "Technickou zprávu o chybě, datum, web bez stránky, verzi Notefox a náhodný identifikátor.",
+    "welcome-messages-text": "Když Notefox otevřeš, zeptá se serveru, jestli jsou zprávy pro jeho uživatele, nejvýše jednou za šest hodin. Dotaz je pro všechny stejný a neobsahuje žádné údaje o tobě.",
     "welcome-start-button": "Začít používat Notefox",
     "welcome-links": "<a href=\"{{terms}}\">Podmínky služby</a> a <a href=\"{{privacy}}\">Zásady ochrany osobních údajů</a>. Pokud ho používat nechcete,",
     "uninstall-link": "odinstalujte Notefox",

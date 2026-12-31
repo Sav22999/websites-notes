@@ -23,6 +23,7 @@ async function renderWelcome() {
         uiEl("p", {text: getString("welcome-text")}),
         createChoice("send-telemetry", isOn("send-telemetry")),
         createChoice("sending-error-logs-automatically", isOn("sending-error-logs-automatically")),
+        uiEl("p", {class: "welcome-messages", text: getString("welcome-messages-text")}),
         uiButton(getString(accepted ? "close-button" : "welcome-start-button"), {kind: "", class: "welcome-start", onclick: startNotefox}),
         uiEl("p", {class: "welcome-foot"}, uiRichText(getString("welcome-links").replace("{{terms}}", links.terms).replace("{{privacy}}", links.privacy)), " ", uninstall));
 }

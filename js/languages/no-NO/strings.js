@@ -853,6 +853,7 @@ strings[lang] = {
     "welcome-errors-title": "Feillogg",
     "welcome-errors-text": "Den bidrar til at problemene løses raskere.",
     "welcome-errors-list": "Den tekniske feilmeldingen, datoen, nettstedet uten siden, Notefox-versjonen og en tilfeldig id.",
+    "welcome-messages-text": "Når du åpner Notefox, spør den serveren om det finnes meldinger til dem som bruker den, høyst hver sjette time. Forespørselen er lik for alle og inneholder ingen data om deg.",
     "welcome-start-button": "Begynn å bruke Notefox",
     "welcome-links": "<a href=\"{{terms}}\">Tjenestevilkår</a> og <a href=\"{{privacy}}\">personvernerklæring</a>. Hvis du ikke vil bruke det,",
     "uninstall-link": "kan du avinstallere Notefox",

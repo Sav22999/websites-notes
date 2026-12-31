@@ -67,6 +67,7 @@ function loaded() {
         if (editing !== null) saveEditing();
     });
     refresh().then(checkUser);
+    showServerMessages({isBusy: () => editing !== null});
 }
 
 /**

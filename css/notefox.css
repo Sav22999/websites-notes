@@ -402,6 +402,22 @@ mark [data-text-color], [data-text-color] mark {
     }
 }
 
+/* On the side of the page, also when the message is written in the other direction */
+.nf .server-message-title, .nf .server-message-text {
+    text-align: match-parent;
+}
+
+.nf .server-message-text {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.nf .nf-dialog__head > svg {
+    flex: none;
+    color: var(--warning);
+}
+
 /* A dialog which comes from the bottom of a small screen, with large things for the fingers */
 .nf.ui-sheet {
     place-items: end stretch;

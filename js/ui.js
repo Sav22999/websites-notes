@@ -306,6 +306,7 @@ function uiDialog(options) {
 
     const head = uiEl("header", {class: "nf-dialog__head"},
         options.back ? uiIconButton("back", getString("back-to-list-button", "Back"), {filled: true, onclick: () => options.back(dialog)}) : null,
+        options.icon ? uiIcon(options.icon, 24) : null,
         uiEl("h2", {id: titleId, text: options.title}),
         dialog.closable ? uiIconButton("close", getString("close-button", "Close"), {onclick: () => dialog.close(null), class: "ui-dialog-close"}) : null);
     const body = uiEl("div", {class: "ui-dialog-body"}, (options.body || []).map((item) => typeof item === "string" ? uiEl("p", {}, uiRichText(item)) : item));
@@ -513,13 +514,13 @@ function uiCheckbox(label, checked = false, onchange = null) {
  * @param options.kind {string} - "info", "success", "warning" or "danger"
  * @param options.action {{label: string, onclick: function}}
  */
-function uiNotice({kind = "info", title = "", text = "", action = null, icon = null, onclose = null}) {
+function uiNotice({kind = "info", title = "", text = "", action = null, icon = null, onclose = null, closeLabel = null}) {
     const icons = {info: "cloud", success: "check", warning: "warning", danger: "warning"};
     return uiEl("div", {class: "nf-notice" + (kind === "info" ? "" : " nf-notice--" + kind), role: kind === "danger" ? "alert" : "status"},
         uiIcon(icon || icons[kind], 20),
-        uiEl("div", {}, title ? uiEl("strong", {text: title}) : null, text ? uiRichText(text) : null),
+        uiEl("div", {}, title ? uiEl("strong", {text: title}) : null, text ? (text instanceof Node ? text : uiRichText(text)) : null),
         action ? uiButton(action.label, {onclick: action.onclick}) : null,
-        onclose ? uiIconButton("close", getString("close-button", "Close"), {size: 16, onclick: onclose}) : null);
+        onclose ? uiIconButton("close", closeLabel || getString("close-button", "Close"), {size: 16, onclick: onclose}) : null);
 }
 
 let uiToastTimer = null;

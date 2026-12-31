@@ -39,6 +39,15 @@
     padding: 10px 12px;
 }
 
+/* The whole title is in the window which "Read" opens */
+#page-messages [data-message="notefox"] strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
 #page-messages .nf-button {
     min-height: 36px;
     padding: 0 14px;

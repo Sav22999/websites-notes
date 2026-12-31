@@ -47,6 +47,7 @@ function loaded() {
     listenerShortcuts();
     listenAccountProblems(() => openPage("./settings/index.html#login", "login-expired-settings"));
     checkUser();
+    showServerMessages({small: true});
 }
 
 /**

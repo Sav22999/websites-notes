@@ -853,6 +853,7 @@ strings[lang] = {
     "welcome-errors-title": "Log degli errori",
     "welcome-errors-text": "Aiuta a correggere i problemi più in fretta.",
     "welcome-errors-list": "Il messaggio tecnico dell’errore, la data, il sito senza la pagina, la versione di Notefox e un identificativo casuale.",
+    "welcome-messages-text": "Quando apri Notefox, chiede al server se ci sono messaggi per chi lo usa, al massimo ogni sei ore. La richiesta è uguale per tutti e non contiene dati su di te.",
     "welcome-start-button": "Inizia a usare Notefox",
     "welcome-links": "<a href=\"{{terms}}\">Termini del servizio</a> e <a href=\"{{privacy}}\">Informativa sulla privacy</a>. Se non vuoi usarlo,",
     "uninstall-link": "disinstalla Notefox",

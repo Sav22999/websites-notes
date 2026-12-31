@@ -82,6 +82,11 @@ body.nf {
     font-size: 15px;
 }
 
+#welcome .welcome-messages {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
 #welcome .welcome-foot {
     font-size: 13px;
     text-align: center;

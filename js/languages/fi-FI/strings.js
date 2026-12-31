@@ -853,6 +853,7 @@ strings[lang] = {
     "welcome-errors-title": "Virheloki",
     "welcome-errors-text": "Se auttaa korjaamaan ongelmat nopeammin.",
     "welcome-errors-list": "Virheen tekninen viesti, päivämäärä, sivusto ilman sivua, Notefoxin versio ja satunnainen tunniste.",
+    "welcome-messages-text": "Kun avaat Notefoxin, se kysyy palvelimelta, onko käyttäjille viestejä, enintään kuuden tunnin välein. Pyyntö on kaikille sama eikä sisällä tietoja sinusta.",
     "welcome-start-button": "Aloita Notefoxin käyttö",
     "welcome-links": "<a href=\"{{terms}}\">Käyttöehdot</a> ja <a href=\"{{privacy}}\">tietosuojakäytäntö</a>. Jos et halua käyttää sitä,",
     "uninstall-link": "poista Notefox",

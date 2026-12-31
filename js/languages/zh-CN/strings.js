@@ -853,6 +853,7 @@ strings[lang] = {
     "welcome-errors-title": "错误日志",
     "welcome-errors-text": "有助于更快修复问题。",
     "welcome-errors-list": "错误的技术信息、日期、网站（不含具体页面）、Notefox 版本和一个随机标识符。",
+    "welcome-messages-text": "打开 Notefox 时，它会向服务器查询是否有给用户的消息，最多每六小时一次。所有人的请求都相同，不包含任何关于你的数据。",
     "welcome-start-button": "开始使用 Notefox",
     "welcome-links": "<a href=\"{{terms}}\">服务条款</a>和<a href=\"{{privacy}}\">隐私政策</a>。如果您不想使用它，",
     "uninstall-link": "卸载 Notefox",
