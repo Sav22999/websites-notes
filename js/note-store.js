@@ -55,7 +55,6 @@ function findNote(websites, url, noteId) {
 function changeNotes(store, items, change) {
     return queueSave(async () => {
         const websites = await readNoteStore(store);
-        const now = getDate();
         let changed = 0;
         items.forEach((item) => {
             const note = findNote(websites, item.url, item.id);
@@ -63,7 +62,7 @@ function changeNotes(store, items, change) {
             const before = JSON.stringify(note);
             change(note);
             if (JSON.stringify(note) === before) return;
-            note["last-update"] = now;
+            note["last-update"] = getChangeDate(websites[item.url]);
             changed++;
         });
         if (changed > 0) await writeNoteStores({[store]: websites});

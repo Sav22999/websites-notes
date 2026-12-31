@@ -1385,7 +1385,6 @@ function renameLabelAcrossStores(activeWebsites, archivedWebsites, registry, kin
     if (!oldTrim || !newTrim) return {active, archived, registry: normReg, updatedNotes: 0};
 
     let updatedNotes = 0;
-    const now = typeof getDate === "function" ? getDate() : new Date().toISOString();
 
     if (kind === "tag") {
         const oldLower = oldTrim.toLowerCase();
@@ -1413,7 +1412,7 @@ function renameLabelAcrossStores(activeWebsites, archivedWebsites, registry, kin
                     }
                     if (changed) {
                         note["tags-text"] = nextTags;
-                        note["last-update"] = now;
+                        note["last-update"] = getChangeDate(entry);
                         updatedNotes++;
                     }
                 }
@@ -1434,7 +1433,7 @@ function renameLabelAcrossStores(activeWebsites, archivedWebsites, registry, kin
                 for (const note of entry["all-notes"]) {
                     if ((note["tag-folder"] || "").trim() === oldTrim) {
                         note["tag-folder"] = newTrim;
-                        note["last-update"] = now;
+                        note["last-update"] = getChangeDate(entry);
                         updatedNotes++;
                     }
                 }
@@ -1461,7 +1460,6 @@ function deleteLabelAcrossStores(activeWebsites, archivedWebsites, registry, kin
     if (!trimName) return {active, archived, registry: normReg, updatedNotes: 0};
 
     let updatedNotes = 0;
-    const now = typeof getDate === "function" ? getDate() : new Date().toISOString();
 
     if (kind === "tag") {
         const lowerTarget = trimName.toLowerCase();
@@ -1474,7 +1472,7 @@ function deleteLabelAcrossStores(activeWebsites, archivedWebsites, registry, kin
                     const before = note["tags-text"].length;
                     note["tags-text"] = note["tags-text"].filter((t) => (t || "").trim().toLowerCase() !== lowerTarget);
                     if (note["tags-text"].length !== before) {
-                        note["last-update"] = now;
+                        note["last-update"] = getChangeDate(entry);
                         updatedNotes++;
                     }
                 }
@@ -1492,7 +1490,7 @@ function deleteLabelAcrossStores(activeWebsites, archivedWebsites, registry, kin
                 for (const note of entry["all-notes"]) {
                     if ((note["tag-folder"] || "").trim() === trimName) {
                         note["tag-folder"] = "";
-                        note["last-update"] = now;
+                        note["last-update"] = getChangeDate(entry);
                         updatedNotes++;
                     }
                 }

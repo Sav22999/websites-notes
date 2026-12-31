@@ -847,7 +847,7 @@ function saveEditing() {
         if (note["notes"] === waiting.values.html && (note["title"] || "") === waiting.values.title) return;
         note["notes"] = waiting.values.html;
         if (waiting.values.title !== "" || note["title"] !== undefined) note["title"] = waiting.values.title;
-        note["last-update"] = getDate();
+        note["last-update"] = getChangeDate(websites[item.url]);
         await writeNoteStores({[store]: websites});
         saved.textContent = getString("saved-now-text");
     });

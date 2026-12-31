@@ -431,7 +431,9 @@ function mergeSnapshots(local, server) {
  * What a version of a note is: its content and how many times it has been moved
  */
 function getNoteState(note) {
-    return hashNoteText(getNoteFingerprint(note)) + ":" + (Number(note["move-count"]) || 0);
+    //what somebody has written apart from the rest: the merge can date again a note which nobody has changed
+    const text = hashNoteText(JSON.stringify([note["title"] || "", note["notes"] || ""]));
+    return text + "@" + hashNoteText(getNoteFingerprint(note)) + ":" + (Number(note["move-count"]) || 0);
 }
 
 /**
@@ -508,8 +510,8 @@ function mergeWithBase(local, server, base = null) {
     const websites = merged["websites"];
     const archive = merged["websites-archive"] || {};
     const isEmpty = (note) => ((note["title"] || "") + (note["notes"] || "")).replace(/<(?!img\b)[^>]*>|&nbsp;|\s/gi, "") === "" && !(Array.isArray(note["attachments"]) && note["attachments"].length > 0);
-    const [here, there] = [local, server].map((side) => {
-        const copy = migrateWebsites(JSON.parse(JSON.stringify(side["websites"] || {})));
+    const [here, there, archived_here, archived_there] = [local["websites"], server["websites"], local["websites-archive"], server["websites-archive"]].map((side) => {
+        const copy = migrateWebsites(JSON.parse(JSON.stringify(side || {})));
         ensureNoteIds(copy);
         applyDeletedNotes(copy, merged[DELETED_NOTES_KEY] || {});
         const notes = new Map();
@@ -517,30 +519,42 @@ function mergeWithBase(local, server, base = null) {
         return notes;
     });
 
-    new Set([...there.keys(), ...here.keys()]).forEach((key) => {
+    new Set([...there.keys(), ...here.keys(), ...archived_there.keys(), ...archived_here.keys()]).forEach((key) => {
         const mine = here.get(key);
         const other = there.get(key);
-        const {url, entry} = other || mine;
-        const id = (other || mine).note["note-id"];
+        const in_archives = [archived_there.get(key), archived_here.get(key)];
+        const {url, entry, note: {"note-id": id}} = other || mine || in_archives[0] || in_archives[1];
         const known = base !== null ? base[key] : undefined;
+        const getText = (note) => getNoteState(note).split("@")[0];
+        const isNew = (side) => side !== undefined && known !== undefined && getText(side.note) !== known.split("@")[0];
 
         const archived = getSyncNotes(archive, url).find((note) => note["note-id"] === id);
         if (archived !== undefined) {
             //archived on a device after its text had been changed on another one, which didn't know it
             const getContent = (note) => getNoteState(note).split(":")[0];
-            const edited = known === undefined || getContent(archived) !== known.split(":")[0] ? undefined : [other, mine].find((side) => side !== undefined && getContent(side.note) !== known.split(":")[0]);
+            let edited = undefined;
+            //the text first: who has archived it can have changed the rest of the note, for example its colour
+            if (!isNew({note: archived})) edited = [other, mine].concat(in_archives).find(isNew);
+            if (edited === undefined && known !== undefined && getContent(archived) === known.split(":")[0]) edited = [other, mine].find((side) => side !== undefined && getContent(side.note) !== known.split(":")[0]);
             if (edited === undefined) return;
             const moves = {"moved-at": archived["moved-at"], "move-count": archived["move-count"]};
             archive[url]["all-notes"] = archive[url]["all-notes"].map((note) => note === archived ? Object.assign({}, edited.note, moves) : note);
             return;
         }
 
+        if (other === undefined && mine === undefined) return;
+
         let best = (other || mine).note;
         if (mine !== undefined && other !== undefined) {
             //changed on one side only: that change is the good one, whatever the clocks of the devices say
             const [mine_changed, other_changed] = [mine, other].map((side) => known !== getNoteState(side.note));
             if (mine_changed && (!other_changed || compareSyncNotes(mine.note, other.note) > 0)) best = mine.note;
+            //only one has another text than the last synchronisation: it is the new one, whatever the dates say
+            if (isNew(mine) !== isNew(other)) best = (isNew(mine) ? mine : other).note;
         }
+        //the new text is in the archive of a device, and the other one has only put the old one back in its address
+        const written = isNew({note: best}) ? undefined : in_archives.find(isNew);
+        if (written !== undefined) best = Object.assign({}, written.note, {"moved-at": best["moved-at"], "move-count": best["move-count"]});
         const notes = getSyncNotes(websites, url);
         const current = notes.find((note) => note["note-id"] === id);
         if (isEmpty(best) || (current !== undefined && getNoteState(current) === getNoteState(best))) return;

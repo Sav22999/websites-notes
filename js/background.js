@@ -1406,9 +1406,9 @@ browser.menus.onClicked.addListener((info, tab) => {
                 urlKey = getContextMenuPageKey(pageUrl, s);
             }
 
-            let now = getDate();
             let multipleNotesEnabled = s["multiple-notes-per-type"] === true || s["multiple-notes-per-type"] === "yes";
             migrateWebsites(ws);
+            let now = getChangeDate(ws[urlKey]);
             let hasNotes = ws[urlKey] !== undefined && Array.isArray(ws[urlKey]["all-notes"]) && ws[urlKey]["all-notes"].some(n => n["notes"] !== undefined && n["notes"] !== "");
             if (hasNotes) {
                 if (multipleNotesEnabled) {

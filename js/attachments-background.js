@@ -222,7 +222,7 @@ async function attachImageToNote(url, noteId, image, description) {
 
     note["note-id"] = noteId;
     note["attachments"] = getNoteAttachments(note).concat([attachment]);
-    note["last-update"] = getDate();
+    note["last-update"] = getChangeDate(entry);
     await sync_local.set({"websites": websites, "last-update": getDate()});
     browser.runtime.sendMessage({"updated": true, "attachment-added": true}).catch(() => {});
     return {ok: true, attachment: attachment};

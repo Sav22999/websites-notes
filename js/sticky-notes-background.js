@@ -154,7 +154,7 @@ function saveStickyNote(ref, data) {
         } else {
             if (typeof data.text === "string") note["notes"] = data.text;
             if (STICKY_THEMES.includes(data.theme)) note["sticky-theme"] = data.theme;
-            if (typeof data.text === "string" || data.theme !== undefined) note["last-update"] = getDate();
+            if (typeof data.text === "string" || data.theme !== undefined) note["last-update"] = getChangeDate(websites[ref.url]);
             if (data.sticky !== undefined) note["sticky"] = data.sticky === true;
             if (data.minimized !== undefined) note["minimized"] = data.minimized === true;
             if (data.pinned !== undefined) note["pinned"] = data.pinned === true;

@@ -579,7 +579,7 @@ async function writeNote(job) {
     }
     note["notes"] = job.html;
     if (isSettingOn(settings_json, "show-title-textbox", false)) note["title"] = job.title;
-    note["last-update"] = getDate();
+    note["last-update"] = getChangeDate(entry);
     if (note["tag-colour"] === undefined) note["tag-colour"] = settings_json["default-tag-colour-" + getCurrentTabNameTag(job.tab)] || "none";
     if (note["sticky"] === undefined) note["sticky"] = false;
     if (note["minimized"] === undefined) note["minimized"] = false;
@@ -625,7 +625,7 @@ function changeNote(change) {
         const note = getNoteIn(websites, url, index);
         if (note === undefined) return;
         change(note);
-        note["last-update"] = getDate();
+        note["last-update"] = getChangeDate(websites[getUrlWithSupportedProtocol(url, websites)]);
         await writeWebsites(websites);
         updateEditorState();
     });
