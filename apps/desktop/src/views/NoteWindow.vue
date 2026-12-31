@@ -11,6 +11,7 @@ import Messages from "../parts/Messages.vue";
 import NotePane from "../parts/NotePane.vue";
 import TitleBar from "../parts/TitleBar.vue";
 import { t } from "../texts";
+import { MESSAGES } from "../windows";
 
 const { platform, notes, state } = useApp();
 const session = shallowRef<NoteSession | null>(null);
@@ -40,6 +41,7 @@ platform.window.onClose(async () => {
   await session.value?.close();
   return true;
 });
+void platform.listen(MESSAGES.beforeQuit, () => void session.value?.save());
 async function open(note: { url: string; id: string }) {
   const next = await NoteSession.open(notes, note);
   if (!next) return;

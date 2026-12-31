@@ -22,9 +22,12 @@ const { dialog } = main;
 const close = () => { dialog.value = null; };
 const name = computed(() => state.account?.username || state.account?.email || "");
 
-function removeNotes() {
+async function removeNotes() {
   if (dialog.value?.kind !== "delete") return;
-  engine.store.remove(dialog.value.items);
+  const { items } = dialog.value;
+  // What is still being written is part of the deleted notes
+  await main.session.value?.save();
+  engine.store.remove(items);
   main.selected.value = new Set();
   close();
 }

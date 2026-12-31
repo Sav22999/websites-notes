@@ -67,6 +67,7 @@ const toggleDetails = () => {
 };
 /** The last change of a note may arrive when another one is already open: it goes to its own note */
 let previous = props.session;
+watch(() => props.session, (session) => { session.flushEditor = () => editor.value?.flush(); }, { immediate: true });
 const saveText = (html: string, id: string) => (id === props.session.id ? props.session : previous).type({ notes: html });
 const setTags = (list: string[]) => void props.session.change({ "tags-text": list });
 
@@ -120,6 +121,8 @@ async function remove() {
   deleting.value = false;
   const { value } = props.session.ref;
   if (!value) return;
+  // What is still being written is part of the deleted note
+  await props.session.save();
   await notes.removeNotes([value]);
   emit("deleted");
 }

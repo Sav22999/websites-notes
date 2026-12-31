@@ -3,7 +3,7 @@
  * the other windows ask it for the notes (see bridge.ts), so there is only one copy of them.
  */
 import {
-  Account, NoteStore, ScreenshotStore, SyncEngine, applyBackup, compareByDate, createApi, createBackup, getBackupName, getDisplayAddress, getNoteText,
+  Account, NoteStore, ScreenshotStore, SyncEngine, applyBackup, compareByDate, createApi, createBackup, formatSnapshotDate, getBackupName, getDisplayAddress, getNoteText,
   isEmptyNote, mergeTwoNotes, planImport, prepareImage, readBackup, type ApiResult, type ImportChoice, type ImportPlan, type ImportStats, type NoteChanges,
   type NoteItem, type NoteRef, type NoteVersion, type SavAccountFlow, type SignInResult, type Snapshot, type SyncStatus,
 } from "@notefox/core";
@@ -57,6 +57,8 @@ export class Service {
   private scheduler!: SyncScheduler;
   private stickies: Sticky[] = [];
   private seenVersions = new Set<string>();
+  /** The notes as the windows of this computer have written them */
+  private readonly writtenHere = new WeakSet<object>();
   private flow: SavAccountFlow | null = null;
   private plan: ImportPlan | null = null;
   private stateTimer: ReturnType<typeof setTimeout> | null = null;
@@ -163,8 +165,26 @@ export class Service {
     return toData(this.store.create(url, kind, changes));
   }
 
-  async updateNote(ref: NoteRef, changes: NoteChanges): Promise<void> {
-    this.store.update(ref, changes);
+  /**
+   * @param basis the texts which the changes started from. If something else has taken their place in the meantime, written on
+   * another device or in another window, it stays among the versions of the note
+   * @returns null when the note is not there anymore
+   */
+  async updateNote(ref: NoteRef, changes: NoteChanges, basis: NoteChanges = {}): Promise<NoteData | null> {
+    const item = this.store.get(ref);
+    if (!item) return null;
+    const isCovered = (["title", "notes"] as const).some((field) => {
+      const text = item.note[field] ?? "";
+      return field in changes && field in basis && text !== basis[field] && text !== changes[field];
+    });
+    if (isCovered && !isEmptyNote(item.note)) {
+      const { url, id, note } = item;
+      const at = formatSnapshotDate(new Date());
+      this.store.applySync({ versions: [{ url, id, note, at, ...(this.writtenHere.has(note) ? { reason: "replaced" } : { reason: "conflict", origin: "other-device" }) }] });
+    }
+    const updated = this.store.update(ref, changes)!;
+    this.writtenHere.add(updated.note);
+    return toData(updated);
   }
 
   /** The notes of an address, for who does not want more than one */

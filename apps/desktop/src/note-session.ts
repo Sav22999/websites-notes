@@ -8,6 +8,8 @@ import type { NotesService } from "./engine/bridge";
 import { GLOBAL_KEY, type Place, type PlaceKind, toPlaceKind } from "./engine/place";
 
 const SAVE_DELAY = 350;
+/** What is written letter by letter, and may change on another device in the meantime */
+const TEXTS = ["title", "notes"] as const;
 let last = 0;
 
 export type SessionNotes = Pick<NotesService, "getNote" | "createNote" | "updateNote" | "removeEmptyNote" | "changePlace">;
@@ -22,7 +24,11 @@ export class NoteSession {
   /** The note has been deleted, here or on another device */
   readonly missing = shallowRef(false);
   readonly isDraft = computed(() => this.ref.value === null);
+  /** Set by who shows the note: the editor gives to type() the words it has not given yet */
+  flushEditor: (() => void) | null = null;
   private pending: NoteChanges = {};
+  /** The texts which the changes started from: the engine puts aside what has taken their place in the meantime */
+  private basis: NoteChanges = {};
   private timer: ReturnType<typeof setTimeout> | null = null;
   private queue: Promise<void> = Promise.resolve();
 
@@ -48,8 +54,12 @@ export class NoteSession {
     if (!ref) return;
     const data = await this.notes.getNote(ref);
     if (this.ref.value !== ref) return;
+    this.flushEditor?.();
+    // Deleted by another device while it is being written here: the words go in a new note
+    if (!data && hasText(this.pending)) return this.save();
     this.missing.value = data === null;
     if (!data) return;
+    this.rebase(data.note);
     this.note.value = { ...data.note, ...this.pending };
     this.archived.value = data.archived;
     Object.assign(this.place, { url: data.url, kind: toPlaceKind(data.kind) });
@@ -70,28 +80,40 @@ export class NoteSession {
   }
 
   save(): Promise<void> {
+    this.flushEditor?.();
     if (this.timer !== null) clearTimeout(this.timer);
     this.timer = null;
     this.queue = this.queue.then(async () => {
       const changes = this.pending;
       if (Object.keys(changes).length === 0 || this.missing.value) return;
-      if (this.ref.value) {
-        await this.notes.updateNote(this.ref.value, changes);
+      const updated = this.ref.value && await this.notes.updateNote(this.ref.value, changes, this.basis);
+      if (updated) {
+        this.rebase(updated.note, changes);
       } else {
         // A draft with only a colour or a folder is not a note yet
-        if (isEmptyNote(this.note.value)) return;
+        const isNote = !isEmptyNote(this.note.value);
+        this.missing.value = this.ref.value !== null && !(isNote && hasText(changes));
+        if (this.missing.value || !isNote) return;
         const { title, notes, attachments } = this.note.value;
-        const { url, id } = await this.notes.createNote(this.place.url, this.place.kind, {
+        const { url, id, note } = await this.notes.createNote(this.place.url, this.place.kind, {
           title, notes, "tags-text": this.note.value["tags-text"], "tag-folder": this.note.value["tag-folder"], "tag-colour": this.note.value["tag-colour"],
           ...(attachments ? { attachments } : {}),
         });
         this.ref.value = { url, id };
+        this.rebase(note, note);
       }
       // Something more may have been typed in the meantime
       const left = Object.entries(this.pending).filter(([key, value]) => changes[key as keyof NoteChanges] !== value);
       this.pending = Object.fromEntries(left);
     }).catch((error) => console.error("[note]", error));
     return this.queue;
+  }
+
+  /** @param written the changes which are now in the note. Without them, all the texts except those still to be written */
+  private rebase(note: Note, written?: NoteChanges): void {
+    for (const field of TEXTS) {
+      if (written ? field in written : !(field in this.pending)) this.basis = { ...this.basis, [field]: note[field] ?? "" };
+    }
   }
 
   async move(url: string, kind: PlaceKind): Promise<void> {
@@ -108,9 +130,10 @@ export class NoteSession {
   async ensureNote(): Promise<NoteRef> {
     await this.save();
     if (!this.ref.value) {
-      const { url, id } = await this.notes.createNote(this.place.url, this.place.kind, this.note.value as NoteChanges);
+      const { url, id, note } = await this.notes.createNote(this.place.url, this.place.kind, this.note.value as NoteChanges);
       this.ref.value = { url, id };
       this.pending = {};
+      this.rebase(note);
     }
     return this.ref.value;
   }
@@ -120,4 +143,8 @@ export class NoteSession {
     await this.save();
     if (this.ref.value && !this.missing.value && isEmptyNote(this.note.value)) await this.notes.removeEmptyNote(this.ref.value);
   }
+}
+
+function hasText(changes: NoteChanges): boolean {
+  return TEXTS.some((field) => field in changes);
 }

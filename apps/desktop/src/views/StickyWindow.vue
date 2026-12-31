@@ -66,6 +66,7 @@ win.onFocus((value) => {
 onMounted(async () => {
   [session.value, sticky.value] = await Promise.all([NoteSession.open(notes, note), notes.getSticky(note)]);
   if (!session.value || !sticky.value) return void win.close();
+  session.value.flushEditor = () => editor.value?.flush();
   if (sticky.value.minimized) await showTab();
   focused.value = document.hasFocus();
   if (!session.value.note.value.notes) text.value?.focusText();
