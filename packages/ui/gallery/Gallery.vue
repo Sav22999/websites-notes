@@ -2,9 +2,9 @@
 import { addSearchTerm, type ReadableMessage, type SearchTerm } from "@notefox/core";
 import { computed, ref, shallowRef, watchEffect } from "vue";
 import * as Ui from "../src";
-import type { NoteColorName, NoteEditor, Section, StickyTheme } from "../src";
+import type { FormatButton, NoteColorName, NoteEditor, Section, StickyTheme } from "../src";
 
-const { NfButton, NfChoiceList, NfConnectedDevices, NfDialog, NfEmptyState, NfField, NfFormatBar, NfIcon, NfIconButton, NfLinkDialog, NfMenu, NfNavigation, NfNoteCard,
+const { NfButton, NfChoiceList, NfConnectedDevices, NfDialog, NfEmptyState, NfField, NfFormatBar, NfFormatChoice, NfIcon, NfIconButton, NfLinkDialog, NfMenu, NfNavigation, NfNoteCard,
   NfNoteColor, NfNoteText, NfNotice, NfPopover, NfProgress, NfScopeSwitch, NfSearchBar, NfSettingRow, NfSettingsGroup, NfSignIn, NfStickyNote, NfStickyTab, NfTag, NfTextSize, NfToggle } = Ui;
 
 const query = new URLSearchParams(location.search);
@@ -40,6 +40,7 @@ const menu = ref(false);
 const step = ref<"login" | "code">("login");
 const editor = shallowRef<NoteEditor>();
 const width = ref(640);
+const hiddenFormats = ref<FormatButton[]>([]);
 const title = ref("Griglia CSS: esempi da riusare");
 const html = ref(`Per la pagina dei progetti uso <code>auto-fit</code> con una larghezza minima: le schede vanno a capo <span data-text-color="red"><b>senza media query</b></span>.<br><code>.progetti {<br>  display: grid;<br>}</code><h2>Da ricordare</h2><ul><li>funziona anche con <i>flexbox</i></li><li><mark>minmax(0, 1fr) evita che un testo <span data-text-color="blue">lungo</span> allarghi la colonna</mark></li><li><span data-text-color="blue">provare con 3, 4 e 7 schede</span></li></ul>Vedi la <a href="https://developer.mozilla.org/">guida</a>.`);
 const today = new Date();
@@ -58,7 +59,8 @@ defineExpose({ html });
     <section class="g-wide"><h6>NoteText, FormatBar, TextColor</h6>
       <div :style="{ width: `${width}px` }">
         <NfNoteText note-id="1" v-model:title="title" :html="html" @update:html="html = $event" @ready="editor = $event" @link="link = true" />
-        <div style="margin-top: 12px"><NfFormatBar :editor="editor" image screenshot @link="link = true" /></div>
+        <div style="margin-top: 12px"><NfFormatBar :editor="editor" image screenshot :hidden="hiddenFormats" @link="link = true" /></div>
+        <div style="margin-top: 12px"><NfFormatChoice v-model="hiddenFormats" /></div>
         <pre id="html">{{ html }}</pre>
       </div>
     </section>

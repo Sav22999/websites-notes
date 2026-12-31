@@ -280,6 +280,9 @@
 /* ChoiceList */
 .nf .nf-choice input { margin: 0; }
 .nf .nf-choice__text { flex: 1; min-width: 0; }
+.nf .nf-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 0 14px; padding: var(--space-8) 14px; border-radius: var(--radius); background: var(--section); }
+.nf .nf-check { display: flex; align-items: center; gap: var(--space-12); min-height: var(--item); }
+.nf .nf-check input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
 .nf .nf-choice--disabled { color: var(--text-muted); }
 
 /* ThemeChoice: the colours of each sample are the ones of its theme, not of the theme in use */

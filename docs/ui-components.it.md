@@ -92,6 +92,7 @@ Barra di formattazione: gruppi arancioni con icone chiare, come nell'addon di og
 - Ogni pulsante è largo almeno quanto è alto: `item-compact` con il mouse, `item-touch` con il dito.
 - Il comando attivo si inverte: `accent` su `on-primary`.
 - Se non c'è spazio, altre voci passano in "Altri formati": Collegamento, Screenshot, Elenco numerato, Elenco puntato. Mai rimpicciolire i pulsanti. Se non basta ancora, la barra scorre di lato.
+- Ogni pulsante si può togliere dalle impostazioni ("Pulsanti da mostrare", `NfFormatChoice`): Annulla e Ripeti insieme, i quattro stili insieme, gli altri uno per uno. Di base ci sono tutti. Se "Altri formati" resta vuoto sparisce, e senza pulsanti sparisce la barra. La scelta è del dispositivo, non dell'account.
 - La barra sta sotto il testo della nota. Sul telefono sta sopra la tastiera, e Annulla e Ripeti passano in alto.
 
 ## TextColor
