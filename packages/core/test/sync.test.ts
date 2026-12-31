@@ -332,6 +332,30 @@ describe("SyncEngine", () => {
         expect(server.revision).toBe(revision);
       });
 
+      const cases = [false, true].flatMap((withColour) => [false, true].flatMap((isWrittenAfter) => [false, true].flatMap((isWriterFirst) => [false, true].map((withOther) => ({ withColour, isWrittenAfter, isWriterFirst, withOther })))));
+      it.each(cases)("wins when the other device has archived the note: %o", async ({ withColour, isWrittenAfter, isWriterFirst, withOther }) => {
+        const { server, clock, a, b, note, syncAll } = await prepare();
+        if (withOther) a.store.create(PAGE, "page", { notes: "other" });
+        for (let i = 0; i < 2; i++) await syncAll();
+        clock.advance(60);
+        if (!isWrittenAfter) b.store.update(note, { notes: "NEW TEXT" });
+        clock.advance(60);
+        if (withColour) a.store.update(note, { "tag-colour": "red" });
+        clock.advance(5);
+        a.store.setArchived([note], true);
+        clock.advance(60);
+        if (isWrittenAfter) b.store.update(note, { notes: "NEW TEXT" });
+        if (!isWriterFirst) await a.engine.sync();
+        for (let i = 0; i < 3; i++) await syncAll();
+        // It stays where the newest of its versions is
+        const expected = isWrittenAfter ? [["NEW TEXT", ...(withOther ? ["other"] : [])], []] : [withOther ? ["other"] : [], ["NEW TEXT"]];
+        expect([a, b].map(({ store }) => [textsOf(store), textsOf(store, true)])).toEqual([expected, expected]);
+        expect([a, b].map(({ store }) => store.versions())).toEqual([[], []]);
+        const { revision } = server;
+        await syncAll();
+        expect(server.revision).toBe(revision);
+      });
+
       it("does not win when both devices have written: the newest one stays, the other one is among the versions", async () => {
         const { clock, a, b, note, syncAll } = await prepare();
         await syncAll();
