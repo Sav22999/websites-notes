@@ -115,7 +115,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: non
   padding: 6px calc(var(--safe-right) + 16px) 32px calc(var(--safe-left) + 16px);
 }
 .m-app:not(.m-app--1) .m-note { padding-inline: max(28px, calc((100% - 720px) / 2)); }
-.m-note > * { flex: none; }
+.m-note > *, .m-note > .nf-note > * { flex: none; }
 .nf .m-note > .nf-note { display: contents; }
 .m-note .nf-note__title { font-family: var(--font-note); font-size: calc(var(--note-size, 17px) * 1.6); }
 .m-note .nf-note__text { font-size: var(--note-size, 17px); min-height: 5em; }
