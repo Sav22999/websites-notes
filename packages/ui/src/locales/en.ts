@@ -10,6 +10,10 @@ const en: Record<UiText, string> = {
   "search.placeholder": "Search…",
   "search.label": "Search the notes",
   "search.clear": "Clear the search",
+  "search.hint": "Press Enter to add another term",
+  "search.added": "{name} added.",
+  "search.removed": "{name} removed.",
+  "search.found": "{count} note|{count} notes",
   "search.filter": "Filter",
   "search.filterActive": "Filter, {count} active filter|Filter, {count} active filters",
   "action.cancel": "Cancel",
@@ -109,6 +113,7 @@ const en: Record<UiText, string> = {
   "nav.folders": "Folders",
   "nav.settings": "Settings",
   "nav.new": "New note",
+  "textSize.sample": "Buy some milk and call Anna",
   "date.today": "today, {time}",
   "date.yesterday": "yesterday, {time}",
 };

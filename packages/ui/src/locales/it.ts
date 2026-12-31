@@ -8,6 +8,10 @@ const it = {
   "search.placeholder": "Cerca…",
   "search.label": "Cerca nelle note",
   "search.clear": "Cancella la ricerca",
+  "search.hint": "Premi Invio per aggiungere un altro termine",
+  "search.added": "Aggiunto {name}.",
+  "search.removed": "Tolto {name}.",
+  "search.found": "{count} nota|{count} note",
   "search.filter": "Filtra",
   "search.filterActive": "Filtra, {count} filtro attivo|Filtra, {count} filtri attivi",
   "action.cancel": "Annulla",
@@ -107,6 +111,7 @@ const it = {
   "nav.folders": "Cartelle",
   "nav.settings": "Impostazioni",
   "nav.new": "Nuova nota",
+  "textSize.sample": "Comprare il latte e chiamare Anna",
   "date.today": "oggi, {time}",
   "date.yesterday": "ieri, {time}",
 };

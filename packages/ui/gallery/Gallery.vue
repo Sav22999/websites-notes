@@ -4,7 +4,7 @@ import * as Ui from "../src";
 import type { NoteColorName, NoteEditor, Section, StickyTheme } from "../src";
 
 const { NfButton, NfChoiceList, NfConnectedDevices, NfDialog, NfEmptyState, NfField, NfFormatBar, NfIcon, NfIconButton, NfLinkDialog, NfMenu, NfNavigation, NfNoteCard,
-  NfNoteColor, NfNoteText, NfNotice, NfPopover, NfProgress, NfScopeSwitch, NfSearchBar, NfSettingRow, NfSettingsGroup, NfSignIn, NfStickyNote, NfStickyTab, NfTag, NfToggle } = Ui;
+  NfNoteColor, NfNoteText, NfNotice, NfPopover, NfProgress, NfScopeSwitch, NfSearchBar, NfSettingRow, NfSettingsGroup, NfSignIn, NfStickyNote, NfStickyTab, NfTag, NfTextSize, NfToggle } = Ui;
 
 const query = new URLSearchParams(location.search);
 const dark = ref(query.has("dark"));
@@ -18,9 +18,11 @@ watchEffect(() => {
 });
 
 const scope = ref("all");
+const size = ref(1);
 const on = ref(true);
 const off = ref(false);
 const search = ref("");
+const searchTerms = ref<string[]>(["griglia", "tessera biblioteca"]);
 const choice = ref("all");
 const color = ref<NoteColorName | null>("teal");
 const theme = ref<StickyTheme>("yellow");
@@ -58,14 +60,16 @@ defineExpose({ html });
     </section>
     <section><h6>Button</h6><div class="g-row"><NfButton>Esporta</NfButton><NfButton variant="secondary">Annulla</NfButton><NfButton variant="plain">Seleziona tutto</NfButton><NfButton variant="danger" @click="dialog = true">Elimina</NfButton><NfButton variant="danger-soft">Elimina l’account…</NfButton><NfButton disabled>Accesso in corso…</NfButton><NfButton icon="plus">Nuova nota</NfButton></div>
       <h6>IconButton</h6><div class="g-row"><NfIconButton icon="pin" label="Fissa" /><NfIconButton icon="trash" label="Elimina" /><NfIconButton icon="sync" label="Sincronizza ora" filled /><NfIconButton icon="filter" label="Filtra" filled :count="6" /><NfPopover v-model:open="menu"><template #button="{ toggle }"><NfIconButton icon="more" label="Altre azioni" @click="toggle" /></template><NfMenu label="Altre azioni" :items="[{ id: 'a', label: 'Apri la pagina', icon: 'external-link' }, { id: 'b', label: 'Archivia', icon: 'archive' }, { id: 'c', label: 'Elimina', icon: 'trash', danger: true, separated: true }]" @select="menu = false" /></NfPopover></div>
+      <h6>TextSize</h6><NfTextSize v-model="size" label="Dimensione del testo" :sizes="[{ value: 0.85, label: 'Piccola' }, { value: 1, label: 'Standard' }, { value: 1.15, label: 'Grande' }, { value: 1.3, label: 'Molto grande' }, { value: 1.5, label: 'Massima' }]" />
       <h6>ScopeSwitch, Toggle</h6><NfScopeSwitch v-model="scope" all /><div class="g-row" style="margin-top: 8px"><NfToggle v-model="on" label="Acceso" /><NfToggle v-model="off" label="Spento" /></div>
       <h6>SearchBar</h6><NfSearchBar v-model="search" filterable :filters="search ? 2 : 0" shortcut="⌘F" />
+      <div style="margin-top: 8px"><NfSearchBar v-model="search" v-model:terms="searchTerms" filterable shortcut="⌘F" :found="searchTerms.length" /></div>
     </section>
     <section><h6>NoteCard</h6>
       <div class="nf-panel"><div class="nf-cards">
-        <NfNoteCard title="Griglia CSS: esempi da riusare" text="Per la pagina dei progetti uso auto-fit con una larghezza minima: le schede vanno a capo senza media query." scope="page" address="developer.mozilla.org/it/docs/Web/CSS/CSS_grid_layout" color="teal" :labels="['css', 'layout']" :date="today" current :query="search" />
-        <NfNoteCard title="Da fare questa settimana" text="Rinnovare la tessera della biblioteca, chiamare l’idraulico, mandare la fattura." scope="global" color="yellow" :labels="['promemoria']" :date="today" :query="search" />
-        <NfNoteCard text="Nota senza titolo e senza colore: la prima riga fa da titolo" scope="domain" address="github.com" date="2026-12-12 10:00:00" :query="search" />
+        <NfNoteCard title="Griglia CSS: esempi da riusare" text="Per la pagina dei progetti uso auto-fit con una larghezza minima: le schede vanno a capo senza media query." scope="page" address="developer.mozilla.org/it/docs/Web/CSS/CSS_grid_layout" color="teal" :labels="['css', 'layout']" :date="today" current :query="[...searchTerms, search]" />
+        <NfNoteCard title="Da fare questa settimana" text="Rinnovare la tessera della biblioteca, chiamare l’idraulico, mandare la fattura." scope="global" color="yellow" :labels="['promemoria']" :date="today" :query="[...searchTerms, search]" />
+        <NfNoteCard text="Nota senza titolo e senza colore: la prima riga fa da titolo" scope="domain" address="github.com" date="2026-12-12 10:00:00" :query="[...searchTerms, search]" />
       </div></div>
     </section>
     <section><h6>Tag</h6><div class="g-row"><NfTag color="teal">Verde acqua</NfTag><NfTag icon="folder">Lavoro</NfTag><NfTag icon="tag">css</NfTag><NfTag add /><NfTag removable="css">css</NfTag><NfTag :pressed="pressed" @click="pressed = !pressed">Dominio</NfTag><NfTag :pressed="!pressed" color="orange" @click="pressed = !pressed">Arancione</NfTag></div>
