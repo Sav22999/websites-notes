@@ -215,6 +215,13 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: transparent;
 .app-themes b { height: 5px; border-radius: 3px; background: var(--section); }
 .app-themes b:first-child { height: 9px; width: 70%; border-radius: 5px; background: var(--primary); }
 .app-themes b:last-child { width: 75%; }
+.app-tray-row { padding-bottom: 14px; }
+.nf .app-tray-icons { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); padding: 4px 14px 0 46px; background: transparent; }
+.nf .nf-choice__text > .app-tray-icons__sample { display: flex; margin-top: var(--space-8); }
+/* The colours of a menu bar or of a taskbar, whatever the theme of the app is */
+.app-tray-icons__sample i { flex: 1; display: grid; place-items: center; height: 28px; border-radius: var(--radius-inner) 0 0 var(--radius-inner); background: #ececec; }
+.app-tray-icons__sample .app-tray-icons__dark { border-radius: 0 var(--radius-inner) var(--radius-inner) 0; background: #2b2b2e; }
+.app-tray-icons__sample :is(b, img) { display: block; width: 18px; height: 18px; }
 .app-sheets { display: flex; gap: var(--space-6); flex: none; }
 .app-sheets button { width: 28px; height: 28px; padding: 0; border: 1px solid var(--swatch-edge); border-radius: 50%; }
 .app-sheets button[aria-checked="true"] { outline: 3px solid var(--primary); outline-offset: 1px; }

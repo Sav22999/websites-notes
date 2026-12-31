@@ -3,6 +3,7 @@ mod files;
 #[cfg(target_os = "macos")]
 mod mac;
 mod storage;
+mod tray;
 
 use std::collections::HashMap;
 use tauri::{ipc::Response, AppHandle, Emitter, Manager, RunEvent, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -74,8 +75,8 @@ async fn api_call(api: State<'_, api::Api>, request: api::Request) -> Result<api
 }
 
 #[tauri::command]
-fn tray_icon() -> Response {
-    Response::new(include_bytes!("../icons/tray.png").to_vec())
+fn tray_icon(app: AppHandle, choice: String) -> Response {
+    Response::new(tray::icon(&app, &choice).to_vec())
 }
 
 #[tauri::command]
@@ -164,6 +165,8 @@ pub fn run() {
                 use tauri_plugin_deep_link::DeepLinkExt;
                 let _ = app.deep_link().register_all();
             }
+            #[cfg(windows)]
+            tray::watch(app.handle().clone());
             create_main_window(app.handle())?;
             Ok(())
         })

@@ -110,6 +110,7 @@ export async function createBrowserPlatform(): Promise<Platform> {
     setAutostart: nothing,
     setGlobalShortcut: async () => true,
     setTray: nothing,
+    setTrayIcon: nothing,
     onOpenUrl: nothing,
     onQuitRequest: nothing,
     quit: nothing,

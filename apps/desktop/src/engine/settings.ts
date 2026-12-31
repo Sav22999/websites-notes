@@ -1,6 +1,10 @@
 import { NOTE_FONTS, STICKY_THEMES, toStickyTheme, toTheme, type NoteFont, type StickyTheme, type Theme } from "@notefox/ui";
 import type { NoteOrder } from "@notefox/core";
 
+/** Colour of the icon in the menu bar or next to the clock. "auto" follows the bar */
+export const TRAY_ICONS = ["auto", "white", "black", "orange", "green"] as const;
+export type TrayIconChoice = (typeof TRAY_ICONS)[number];
+
 /** Settings of this computer: they are not part of the account, as in the other apps */
 export interface AppSettings {
   language: "auto" | "it" | "en";
@@ -9,6 +13,7 @@ export interface AppSettings {
   /** Size of the text of the notes: 1 is the standard one */
   textSize: number;
   tray: boolean;
+  trayIcon: TrayIconChoice;
   quickNoteShortcut: string;
   reopenStickies: boolean;
   multipleNotes: boolean;
@@ -27,7 +32,7 @@ export interface AppSettings {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  language: "auto", theme: "auto", noteFont: "Merienda", textSize: 1, tray: true, quickNoteShortcut: "Alt+CommandOrControl+N", reopenStickies: true,
+  language: "auto", theme: "auto", noteFont: "Merienda", textSize: 1, tray: true, trayIcon: "auto", quickNoteShortcut: "Alt+CommandOrControl+N", reopenStickies: true,
   multipleNotes: true, confirmDelete: true, spellcheck: true, stickyTheme: "yellow", stickyOpacity: 1, stickyOnTop: true, order: "newest",
   details: false, foldersOpen: false, welcomed: false,
 };
@@ -47,6 +52,7 @@ export function readSettings(saved: string | undefined): AppSettings {
   result.stickyTheme = toStickyTheme(result.stickyTheme);
   if (!NOTE_FONTS.includes(result.noteFont)) result.noteFont = "Merienda";
   if (!TEXT_SIZES.includes(result.textSize)) result.textSize = 1;
+  if (!TRAY_ICONS.includes(result.trayIcon)) result.trayIcon = "auto";
   if (!["auto", "it", "en"].includes(result.language)) result.language = "auto";
   if (!["newest", "oldest", "title"].includes(result.order)) result.order = "newest";
   result.stickyOpacity = clampOpacity(result.stickyOpacity);

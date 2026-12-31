@@ -1,3 +1,4 @@
+import type { TrayIconChoice } from "../engine/settings";
 import type { KeyValueStore, SecretStore, Transport } from "@notefox/core";
 
 export type Os = "mac" | "windows" | "linux";
@@ -91,7 +92,9 @@ export interface Platform {
   setAutostart(active: boolean): Promise<void>;
   /** False when another app already uses the shortcut */
   setGlobalShortcut(accelerator: string | null, handler: () => void): Promise<boolean>;
-  setTray(menu: MenuEntry[] | null, tooltip: string, onOpen: (area: Rect | null) => void, onSelect: (id: string) => void): Promise<void>;
+  setTray(menu: MenuEntry[] | null, icon: TrayIconChoice, tooltip: string, onOpen: (area: Rect | null) => void, onSelect: (id: string) => void): Promise<void>;
+  /** Changes the icon of `setTray`, which stays where it is */
+  setTrayIcon(icon: TrayIconChoice): Promise<void>;
   /** Only on the Mac: elsewhere the menus are in the window */
   setMenu?: (menu: MenuEntry[], onSelect: (id: string) => void) => Promise<void>;
   onOpenUrl(handler: (url: string) => void): Promise<void>;
