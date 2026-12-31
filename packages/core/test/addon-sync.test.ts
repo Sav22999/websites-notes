@@ -34,9 +34,13 @@ function createStorage(values: Record<string, any>) {
 function createAddOn(session: { loginId: string; token: string }, websites: any) {
   const local = createStorage({ websites, settings: { "api-endpoint": URL, "sync-automatically": false }, storage: "local", "last-update": "2026-12-20 10:00:00" });
   const sync = createStorage({ "notefox-account": { "login-id": session.loginId, token: session.token } });
-  const browser = new Proxy({ storage: { local, sync, onChanged: nothing } }, { get: (target: any, key) => target[key] ?? nothing });
+  // The files of the add-on are read from its folder
+  const HOME = "moz-extension://test/";
+  const runtime = new Proxy({ getURL: (file: string) => HOME + file } as any, { get: (target, key) => target[key] ?? nothing });
+  const fetchFile = (url: any, options?: any) => (String(url).startsWith(HOME) ? Promise.resolve(new Response(readFileSync(join(DIR, String(url).slice(HOME.length))))) : fetch(url, options));
+  const browser = new Proxy({ runtime, storage: { local, sync, onChanged: nothing } }, { get: (target: any, key) => target[key] ?? nothing });
   const context = createContext({
-    browser, chrome: browser, console: { ...console, log() {}, warn() {}, error() {} }, fetch, navigator: { userAgent: "Firefox", language: "en" }, crypto, TextEncoder, URL: globalThis.URL,
+    browser, chrome: browser, console: { ...console, log() {}, warn() {}, error() {} }, fetch: fetchFile, navigator: { userAgent: "Firefox", language: "en" }, crypto, TextEncoder, URL: globalThis.URL,
     setTimeout: () => 0, setInterval: () => 0, clearTimeout() {}, clearInterval() {},
   });
   const { background } = JSON.parse(readFileSync(join(DIR, "manifest.json"), "utf8"));
@@ -71,7 +75,7 @@ describe.skipIf(!isAvailable)("an app and the add-on on the same account", { tim
       return device.account.session!;
     };
     const app = await createDevice();
-    await app.account.signUp("Test", email, PASSWORD);
+    expect(await app.account.signUp("Test", email, PASSWORD)).toMatchObject({ code: 200 });
     expect(await app.account.confirmSignUp(email, PASSWORD, readCode(email))).toMatchObject({ code: 200 });
 
     // Notes as they are in the add-on, also from its older versions: one note directly in the address, no ids
@@ -116,7 +120,26 @@ describe.skipIf(!isAvailable)("an app and the add-on on the same account", { tim
     expect((await app.engine.sync()).status).toBe("synced");
     expect(texts()).toEqual(["from the browser", "old format", "written in the app"]);
 
-    // Nothing left to exchange: the two do not keep on sending their own version
+    // A note which disappears without being recorded as deleted comes back, and the deleted ones do not
+    app.store.create("https://example.com/recipes", "page", { notes: "not deleted by anybody" });
+    await app.engine.sync();
+    await addOn.sync();
+    const entry = addOn.local.websites["https://example.com/recipes"];
+    expect(entry["all-notes"].map((note: any) => note.notes).sort()).toEqual(["from the browser", "not deleted by anybody"]);
+    entry["all-notes"] = entry["all-notes"].filter((note: any) => note.notes === "from the browser");
+    entry["all-notes"][0].notes = "from the browser, again";
+    entry["all-notes"][0]["last-update"] = addOn.local["last-update"] = formatSnapshotDate(new Date(Date.now() + 5000));
+    await addOn.sync();
+    await app.engine.sync();
+    await addOn.sync();
+    await app.engine.sync();
+    const all = ["from the browser, again", "not deleted by anybody", "old format", "written in the app"];
+    expect(texts()).toEqual(all);
+    expect(inAddOn("websites").map((note) => note.notes).sort()).toEqual(all);
+
+    // Nothing left to exchange: the two do not keep on sending their own version. 5.1 may write once more, with its own "notefox" section
+    await addOn.sync();
+    await app.engine.sync();
     const revision = addOn.local["sync-revision"];
     await addOn.sync();
     await app.engine.sync();
