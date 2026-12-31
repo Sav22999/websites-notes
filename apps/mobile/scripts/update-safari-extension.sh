@@ -7,6 +7,8 @@ APP="$(cd "$(dirname "$0")/.." && pwd)/ios/App"
 WEB="$APP/SafariExtension/web"
 rm -rf "$WEB"
 "$SOURCE/safari/scripts/copy-web-extension.sh" "$WEB"
+# Copies made by iCloud ("index 2.html") when the folder is written again
+find "$WEB" -name "* [0-9].*" -delete
 # The native side of the extension is the same too
 cp "$SOURCE/safari/Extension/SafariWebExtensionHandler.swift" "$APP/SafariExtension/"
 cp "$SOURCE/safari/Shared/Subscription.swift" "$APP/Shared/"

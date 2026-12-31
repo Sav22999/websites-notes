@@ -12,25 +12,35 @@ VERSION=$(node -p "require('$APP/package.json').version")
 mkdir -p "$OUT"
 cd "$APP"
 
+# iCloud adds copies like "index 2.html" to a folder which is written again: they must not get into the packages
+COPY="* [0-9].*"
+remove_copies() { find "$@" -name "$COPY" -delete; }
+check_copies() { if [ -n "$1" ]; then echo "error: the package has copies made by iCloud: $1" >&2; exit 1; fi; }
+
 if env | grep -q "^VITE_"; then echo "error: a VITE_ variable of the tests is set" >&2; exit 1; fi
 npm run build
+remove_copies dist
 if grep -rqE "127\.0\.0\.1|localhost:|unsafe-eval" dist; then echo "error: the build has test addresses" >&2; exit 1; fi
 
 case "${1:-}" in
 android)
     npx cap sync android
+    remove_copies android/app/src
     export NOTEFOX_ANDROID_BUILD="$OUT/gradle"
     (cd android && ./gradlew :app:bundleRelease --no-daemon --max-workers=4 --project-cache-dir "$OUT/gradle/.gradle")
     cp "$OUT/gradle/_app/outputs/bundle/release/app-release.aab" "$OUT/notefox-$VERSION.aab"
+    check_copies "$(unzip -Z1 "$OUT/notefox-$VERSION.aab" | grep -E " [0-9]\.[^/]*$" || true)"
     ;;
 ios)
     [ -f ios/App/SafariExtension/web/manifest.json ] || { echo "error: the Safari extension is missing" >&2; exit 1; }
     npx cap sync ios
+    remove_copies ios/App/SafariExtension/web ios/App/App/public
     rm -rf "$OUT/Notefox.xcarchive"
     SIGN=(CODE_SIGNING_ALLOWED=NO)
     if [ -n "${2:-}" ]; then SIGN=(DEVELOPMENT_TEAM="$2" -allowProvisioningUpdates); fi
     xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release -destination "generic/platform=iOS" \
         -archivePath "$OUT/Notefox.xcarchive" -derivedDataPath "$OUT/xcode" "${SIGN[@]}"
+    check_copies "$(find "$OUT/Notefox.xcarchive" -name "$COPY")"
     if [ -n "${2:-}" ]; then
         cat > "$OUT/export.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

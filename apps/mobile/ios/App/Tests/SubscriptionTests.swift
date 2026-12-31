@@ -54,6 +54,22 @@ final class SubscriptionTests: XCTestCase {
         XCTAssertEqual(SharedSubscription.load()?.state, .expired)
     }
 
+    /// Bought elsewhere with the same account, then "Restore purchases" in an app which was never opened
+    func testRestoreFindsTheSubscriptionOfTheAccount() async throws {
+        let empty = SubscriptionStore()
+        await empty.restore()
+        var state = await empty.status().subscription.state
+        XCTAssertEqual(state, .none)
+
+        _ = try await session.buyProduct(identifier: Subscription.productID)
+        try await Task.sleep(for: .seconds(1))
+        let store = SubscriptionStore()
+        await store.restore()
+        state = await store.status().subscription.state
+        XCTAssertEqual(state, .trial)
+        XCTAssertEqual(SharedSubscription.load()?.state, .trial)
+    }
+
     func testRefundLocksTheApp() async throws {
         _ = try await session.buyProduct(identifier: Subscription.productID)
         try await Task.sleep(for: .seconds(1))
