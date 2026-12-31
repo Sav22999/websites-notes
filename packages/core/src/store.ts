@@ -75,8 +75,14 @@ const noteKey = (ref: NoteRef) => getDeletedNoteKey(ref.url, ref.id);
 
 /** What changes when a note is edited, moved or archived */
 export function getNoteState(note: Note, archived: boolean): string {
-  return `${hashNoteText(getNoteFingerprint(note))}:${Number(note["move-count"]) || 0}${archived ? ":a" : ""}`;
+  const text = hashNoteText(getNoteFingerprint({ ...note, "last-update": "" }));
+  return `${text}@${String(note["last-update"] || "").replaceAll(":", ".")}:${Number(note["move-count"]) || 0}${archived ? ":a" : ""}`;
 }
+
+/** Text and date, without the moves */
+export const getContent = (state: string) => state.split(":")[0];
+/** Without the date, which changes also with the colour, the folder or the labels */
+export const getText = (state: string) => state.split("@")[0];
 
 export function buildSyncBase(snapshot: Snapshot | null | undefined): SyncBase {
   const base: SyncBase = {};
@@ -209,7 +215,7 @@ export class NoteStore {
     const entry = this.state.websites[url] ?? createEntry(url, kind);
     const note: Note = {
       "tags-text": [], "tag-folder": "", "tag-colour": "none", sticky: false, minimized: false, notes: "",
-      ...this.cleanChanges(changes), "note-id": id, "last-update": this.dateAfter(getEntryLastUpdate(entry)),
+      ...this.cleanChanges(changes), "note-id": id, "last-update": this.dateOnPage(url),
     };
     this.commit({
       websites: { ...this.state.websites, [url]: { ...entry, "all-notes": [...(entry["all-notes"] ?? []), note] } },
@@ -257,7 +263,7 @@ export class NoteStore {
   changeAddress(ref: NoteRef, url: string, kind: NoteKind): NoteItem | undefined {
     const item = this.get(ref);
     if (!item || url === ref.url) return item;
-    const moved = { ...item, url, note: { ...this.moved(item.note), "last-update": this.date() } };
+    const moved = { ...item, url, note: { ...this.moved(item.note), "last-update": this.dateOnPage(url) } };
     this.commit({ ...this.with([moved], this.without([item]), kind), "deleted-notes": this.recordDeletions([item]) });
     return this.get({ url, id: ref.id });
   }
@@ -297,9 +303,9 @@ export class NoteStore {
       const deleted = { ...this.state["deleted-notes"] };
       // The version can be older than the last moves of the note, and the server still knows the deletion
       const moves = Math.max(Number(version.note["move-count"]) || 0, deleted[noteKey(version)]?.moves ?? 0);
-      const note = { ...this.moved({ ...version.note, "move-count": moves }), "note-id": id, "last-update": this.date() };
-      delete deleted[noteKey(version)];
       const kind = getNoteKind(url);
+      const note = { ...this.moved({ ...version.note, "move-count": moves }), "note-id": id, "last-update": this.dateOnPage(url) };
+      delete deleted[noteKey(version)];
       this.commit({ ...this.with([{ url, id, key: noteKey(version), note, entry: createEntry(url, kind), archived: false, kind, site: "" }]), "deleted-notes": deleted, versions });
     }
     return this.get(version);
@@ -409,9 +415,15 @@ export class NoteStore {
     return formatSnapshotDate(new Date(Math.max(this.now().getTime(), (previous ?? 0) + (isNewer ? 1000 : 0))));
   }
 
-  /** The other devices know this version of the note. While somebody is writing only the first change needs a newer date */
+  /** Date of a note which enters an address: new, restored or moved there */
+  private dateOnPage(url: string): string {
+    return this.dateAfter(getEntryLastUpdate(this.state.websites[url]));
+  }
+
+  /** The other devices know the note with this date. While somebody is writing only the first change needs a newer one */
   private isShared(item: NoteItem): boolean {
-    return this.state["sync-base"][item.key] === getNoteState(item.note, item.archived);
+    const known = this.state["sync-base"][item.key];
+    return known !== undefined && getContent(known) === getContent(getNoteState(item.note, item.archived));
   }
 
   private cleanChanges(changes: NoteChanges): NoteChanges {

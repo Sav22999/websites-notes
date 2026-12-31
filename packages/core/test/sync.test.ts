@@ -73,6 +73,61 @@ describe("SyncEngine", () => {
     expect(textsOf(a.store)).toEqual(["from a", "from b", "global"]);
   });
 
+  describe("a text which the merge leaves out", () => {
+    it("is among the versions when the note had also been archived", async () => {
+      const server = createFakeServer();
+      const clock = createClock();
+      const [a, b] = [await createDevice(server, clock), await createDevice(server, clock)];
+      const note = a.store.create(PAGE, "page", { notes: "start" });
+      await a.engine.sync();
+      await b.engine.sync();
+      clock.advance(10);
+      b.store.setArchived([note], true);
+      b.store.update(note, { notes: "from b" });
+      clock.advance(10);
+      a.store.update(note, { notes: "from a" });
+      await a.engine.sync();
+      await b.engine.sync();
+      expect(textsOf(b.store)).toEqual(["from a"]);
+      expect(b.store.versions().map((version) => [version.note.notes, version.origin])).toEqual([["from b", "this-device"]]);
+    });
+
+    it("is not among them when the note had only been archived", async () => {
+      const server = createFakeServer();
+      const clock = createClock();
+      const [a, b] = [await createDevice(server, clock), await createDevice(server, clock)];
+      const note = a.store.create(PAGE, "page", { notes: "start" });
+      await a.engine.sync();
+      await b.engine.sync();
+      clock.advance(10);
+      b.store.setArchived([note], true);
+      clock.advance(10);
+      a.store.update(note, { notes: "from a" });
+      await a.engine.sync();
+      await b.engine.sync();
+      expect(textsOf(b.store)).toEqual(["from a"]);
+      expect(b.store.versions()).toEqual([]);
+    });
+
+    it("brings the note back when who deleted it did not know that text, whatever the clocks say", async () => {
+      const server = createFakeServer();
+      const [clock, behind] = [createClock(), createClock()];
+      const [a, b] = [await createDevice(server, clock), await createDevice(server, behind)];
+      a.store.create(PAGE, "page", { notes: "start" });
+      await a.engine.sync();
+      await b.engine.sync();
+      behind.advance(-3600);
+      clock.advance(10);
+      edit(a.store, "start", "from a");
+      clock.advance(10);
+      a.store.remove(a.store.list());
+      edit(b.store, "start", "from b");
+      await a.engine.sync();
+      for (const device of [b, a, b]) await device.engine.sync();
+      expect([textsOf(a.store), textsOf(b.store)]).toEqual([["from b"], ["from b"]]);
+    });
+  });
+
   describe("with the clock of a device behind the other one", () => {
     /** A note deleted on B and changed on A: the change wins, and the deletion stays recorded */
     async function restoreNote(offset: number) {
@@ -138,6 +193,62 @@ describe("SyncEngine", () => {
       await app.engine.sync();
       addOn.sync();
       expect(texts(addOn.local)).toEqual(["changed in the app", "of the app"]);
+    });
+
+    it("does not bring back a note whose text was known to who has deleted it, when elsewhere only its colour has changed", async () => {
+      const server = createFakeServer();
+      const clock = createClock();
+      const [a, b] = [await createDevice(server, clock), await createDevice(server, clock)];
+      const note = a.store.create(PAGE, "page", { notes: "known" });
+      for (const { engine } of [a, b]) await engine.sync();
+      clock.advance(10);
+      a.store.update(note, { "tag-colour": "red" });
+      await a.engine.sync();
+      clock.advance(10);
+      edit(b.store, "known", "changed here");
+      clock.advance(10);
+      b.store.remove(b.store.list());
+      for (const { engine } of [b, a, b]) await engine.sync();
+      expect([a, b].map(({ store }) => textsOf(store))).toEqual([[], []]);
+    });
+
+    it.each(["restored", "moved to another page"])("gives the add-on 5.1 a note %s, whatever the date of the page", async (action) => {
+      const server = createFakeServer();
+      const clock = createClock();
+      const app = await createDevice(server, clock);
+      const old = formatSnapshotDate(new Date(clock.now().getTime() - 100_000));
+      const [first, second] = [PAGE, "https://example.com/b"];
+      const createPage = (...notes: string[]) => ({ type: 2, domain: "https://example.com", "all-notes": notes.map((text) => ({ notes: text, "last-update": old })) });
+      const addOn = createAddOn(server, { websites: { [first]: createPage("stays", "goes"), [second]: createPage("other") }, "last-update": old });
+      addOn.sync();
+      await app.engine.sync();
+      const item = app.store.list().find(({ note }) => note.notes === "goes")!;
+      if (action === "restored") app.store.remove([item]);
+      await app.engine.sync();
+      addOn.sync();
+      const target = action === "restored" ? first : second;
+      const page = addOn.local.websites![target]!["all-notes"]![0]!;
+      page.notes = "of the add-on";
+      page["last-update"] = addOn.local["last-update"] = formatSnapshotDate(new Date(clock.now().getTime() + 3600_000));
+      addOn.sync();
+      await app.engine.sync();
+      if (action === "restored") app.store.restoreVersion({ url: first, id: item.id, note: item.note, at: old, reason: "replaced" });
+      else app.store.changeAddress(item, second, "page");
+      await app.engine.sync();
+      addOn.sync();
+      expect(texts(addOn.local, target)).toEqual(["goes", "of the add-on"]);
+    });
+
+    it("keeps a change made with the clock behind to a note which had just been archived, and is deleted elsewhere", async () => {
+      const server = createFakeServer();
+      const [a, b] = [await createDevice(server, createClock()), await createDevice(server, createClock(new Date(Date.now() - 3600_000)))];
+      a.store.create(PAGE, "page", { notes: "old" });
+      for (const { engine } of [a, b]) await engine.sync();
+      for (const { store } of [a, b]) store.setArchived(store.list(), true);
+      a.store.remove(a.store.list());
+      edit(b.store, "old", "changed there");
+      for (const { engine } of [a, b, a]) await engine.sync();
+      expect([a, b].map(({ store }) => store.list().map(({ note }) => note.notes))).toEqual([["changed there"], ["changed there"]]);
     });
 
     it("does not run ahead of the clock while somebody is writing", async () => {
