@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   Account, NoteStore, ScreenshotStore, SyncEngine, createApi, createMemorySecrets, createMemoryStore, ensureNoteIds, formatSnapshotDate, getNoteScreenshots,
-  mergeSnapshots, type Snapshot, type SyncReport, type Transport,
+  mergeSnapshots, parseSnapshotDate, type Snapshot, type SyncReport, type Transport,
 } from "../src";
 import { textsOf } from "./helpers";
 
@@ -76,7 +76,8 @@ describe.skipIf(!isAvailable)("with the code of the server", { timeout: 120_000 
     expect(await device.account.signIn(email, "Wrong-password-1")).toMatchObject({ step: "error", code: 410 });
     const { account } = await signIn(email);
     expect(account.session).toMatchObject({ username: "Tèst 🦊", email });
-    expect((await account.listSessions())!.some((session) => session.current)).toBe(true);
+    const current = (await account.listSessions())!.find((session) => session.current)!;
+    expect(Math.abs(Date.now() - parseSnapshotDate(current.since))).toBeLessThan(60_000);
   });
 
   it("synchronises two devices, offline too, and keeps both texts of a note changed twice", async () => {

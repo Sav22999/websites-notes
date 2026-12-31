@@ -21,3 +21,15 @@ export function parseSnapshotDate(value: string | null | undefined): number {
     : new Date(value).getTime();
   return Number.isNaN(time) ? 0 : time;
 }
+
+/** The dates which the server writes (sign-ins, history) are in its time zone: the same moment, in the time of the device */
+export function serverDateToLocal(value: string, timeZone: string): string {
+  const wall = Date.parse(`${value.replace(" ", "T")}Z`);
+  if (Number.isNaN(wall)) return value;
+  try {
+    const shown = Date.parse(`${new Date(wall).toLocaleString("sv-SE", { timeZone }).replace(" ", "T")}Z`);
+    return formatSnapshotDate(new Date(wall - (shown - wall)));
+  } catch {
+    return value;
+  }
+}
