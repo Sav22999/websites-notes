@@ -67,15 +67,16 @@
 .nf .nf-search--some label { align-items: flex-start; }
 .nf .nf-search--some label > svg { margin-top: calc((var(--control) - 20px) / 2); }
 .nf .nf-search--some label > .nf-search__clear { margin-top: calc((var(--control) - 28px) / 2); }
-.nf .nf-search .nf-tag { max-width: 100%; margin: 4px 0; }
-.nf .nf-search__term { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.nf .nf-search__terms > .nf-anchor { min-width: 0; max-width: 100%; margin: 4px 0; }
+.nf .nf-search input:placeholder-shown { text-overflow: ellipsis; }
 .nf .nf-search--some input { min-width: 24px; height: var(--line); }
 /* What is written goes on its own line rather than in a corner */
 .nf .nf-search--some.nf-search--writing input { min-width: min(14ch, 100%); }
 .nf .nf-search__hint { flex-basis: 100%; margin: 0; padding: 0 var(--space-12); color: var(--text-muted); font-size: var(--fs-small); }
 .nf .nf-search__hint[hidden] { display: none; }
-.nf .nf-search__message { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.nf .nf-search__message, .nf .nf-only-read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .nf .nf-search ::placeholder { color: var(--text-muted); opacity: 1; }
+.nf .nf-search__below { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--space-8); }
 .nf .nf-search .nf-icon-button { width: var(--control); height: var(--control); border-radius: var(--radius); }
 
 /* ChoiceList */
@@ -198,6 +199,11 @@
 .nf .nf-notice--warning { background: var(--warning-soft); } .nf .nf-notice--warning > svg, .nf .nf-notice--warning strong { color: var(--warning); }
 .nf .nf-notice--danger { background: var(--danger-soft); } .nf .nf-notice--danger > svg, .nf .nf-notice--danger strong { color: var(--danger); }
 .nf .nf-notice .nf-button { background: var(--background); color: var(--text); }
+/* A message of Notefox: the button is under the text, which can be long */
+.nf .nf-message { align-items: flex-start; }
+.nf .nf-message__text { display: block; white-space: pre-line; overflow-wrap: anywhere; }
+.nf .nf-message .nf-button { margin-top: var(--space-10); }
+.nf .nf-message .nf-icon-button { flex: none; margin: -8px -8px 0 0; }
 
 /* EmptyState and Progress */
 .nf .nf-empty { display: grid; justify-items: center; gap: var(--space-12); max-width: 440px; margin: 0 auto; text-align: center; }
@@ -281,10 +287,7 @@
 .nf .nf-tag[aria-pressed="true"] > svg, .nf .nf-tag--add > svg { color: inherit; }
 .nf .nf-tag[aria-pressed] { font-size: max(14px, var(--fs-tag)); }
 .nf .nf-tag__remove { display: inline-flex; padding: 4px; border: 0; border-radius: 50%; margin-right: -6px; background: transparent; }
-.nf .nf-search .nf-tag__remove { position: relative; flex: none; }
-.nf[data-density="touch"] .nf-search .nf-tag__remove, .nf [data-density="touch"] .nf-search .nf-tag__remove { padding: 10px; margin-inline-end: -10px; }
 /* As large as a finger: 44 px */
-.nf[data-density="touch"] .nf-search .nf-tag__remove::before, .nf [data-density="touch"] .nf-search .nf-tag__remove::before { content: ""; position: absolute; inset: -6px; }
 
 /* NoteCard as a button */
 .nf .nf-cards, .nf .nf-note-card { grid-template-columns: minmax(0, 1fr); }
@@ -312,6 +315,9 @@
 .nf .nf-note__text blockquote { padding-left: var(--space-12); border-left: 3px solid var(--border); }
 .nf .nf-note__text a { text-underline-offset: 3px; }
 .nf .nf-note__text img { max-width: 100%; height: auto; border-radius: var(--radius-inner); }
+/* Something is being dragged over the text: the line is where it will go */
+.nf .nf-note__text[data-drop] { outline: 2px dashed var(--accent); outline-offset: 6px; border-radius: var(--radius-inner); }
+.nf .nf-note__text[data-drop]::after { content: ""; position: absolute; top: var(--drop-y, 0); left: var(--drop-x, -9px); width: 2px; height: var(--drop-height, 0); border-radius: 1px; background: var(--accent); pointer-events: none; }
 .nf .nf-note__text code { padding: 1px 6px; border-radius: 6px; background: var(--section); font-family: var(--font-mono); font-size: 0.85em; white-space: pre-wrap; }
 .nf .nf-note__text code:has(br) { display: block; margin: 0 0 0.6em; padding: var(--space-12) 14px; border-radius: var(--radius-inner); line-height: 1.6; }
 /* Shades which keep the text readable on every sheet of a sticky note, whatever the theme of the device */
@@ -321,6 +327,34 @@
 .nf .nf-sticky .nf-note { --note-size: 14px; }
 .nf .nf-sticky__bar button[aria-pressed="true"] { background: var(--sticky-hover); }
 .nf .nf-sticky__bar strong { cursor: default; }
+
+/* A term of the search with its rule, and the panel to change it */
+.nf .nf-term { position: relative; display: inline-flex; max-width: 100%; min-width: 0; min-height: var(--tag); border-radius: var(--radius-pill); background: var(--tint); color: var(--text); font-size: max(13px, var(--fs-tag)); }
+.nf .nf-term--must { background: var(--accent); color: var(--background); }
+.nf .nf-term--not { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text); }
+.nf .nf-term button { display: inline-flex; align-items: center; border: 0; border-radius: var(--radius-pill); background: transparent; color: inherit; }
+.nf .nf-term__rule { gap: var(--space-6); min-width: 0; padding: 0 var(--space-12); }
+.nf .nf-term__rule:not(:last-child) { padding-inline-end: 2px; }
+.nf .nf-term__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nf .nf-term__remove { flex: none; justify-content: center; width: 28px; padding: 0; }
+.nf[data-density="touch"] .nf-term, .nf [data-density="touch"] .nf-term { min-height: 44px; font-size: 16px; }
+.nf[data-density="touch"] .nf-term__rule, .nf [data-density="touch"] .nf-term__rule { padding: 0 var(--space-16); }
+.nf .nf-rule-panel { width: min(340px, calc(100vw - 16px)); }
+.nf .nf-rule { display: grid; gap: var(--space-8); }
+.nf .nf-rule__modes { display: grid; gap: var(--space-4); }
+.nf .nf-rule__modes button { display: grid; gap: 1px; padding: 9px var(--space-12); border: 2px solid transparent; border-radius: var(--radius-inner); background: transparent; text-align: start; }
+.nf .nf-rule__modes button:hover { background: var(--section); }
+.nf .nf-rule__modes button[aria-pressed="true"] { border-color: var(--primary); background: var(--tint); }
+.nf .nf-rule__modes span { font-size: var(--fs-small); color: var(--text-muted); }
+.nf .nf-rule__label { margin-top: var(--space-4); font-size: var(--fs-section); }
+.nf .nf-rule .nf-rule__note { margin: 0; font-size: var(--fs-small); color: var(--text-muted); }
+.nf .nf-scope button:disabled { color: var(--text-muted); opacity: 0.6; cursor: default; }
+.nf[data-density="touch"] .nf-rule__modes, .nf [data-density="touch"] .nf-rule__modes { gap: var(--space-10); }
+.nf[data-density="touch"] .nf-rule__modes button, .nf [data-density="touch"] .nf-rule__modes button { min-height: 60px; }
+.nf[data-density="touch"] .nf-rule__modes button:not([aria-pressed="true"]), .nf [data-density="touch"] .nf-rule__modes button:not([aria-pressed="true"]) { background: var(--section); }
+.nf[data-density="touch"] .nf-rule .nf-scope button, .nf [data-density="touch"] .nf-rule .nf-scope button { padding: 0 6px; font-size: 15px; }
+.nf .nf-rule__end { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-10); }
+.nf .nf-note-card__page { font-size: var(--fs-caption); color: var(--text-muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 
 /* FormatBar: as wide as its buttons, its place is as wide as the note */
 .nf .nf-format-place { display: flex; width: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; }
@@ -357,6 +391,8 @@
 .nf .nf-dialog { outline: 0; max-height: 100%; overflow: auto; }
 .nf .nf-dialog__head { align-items: flex-start; }
 .nf .nf-dialog__head h2 { padding-top: 5px; text-wrap: balance; }
+.nf .nf-dialog--warning .nf-dialog__head svg { flex: none; margin-top: 5px; color: var(--warning); }
+.nf .nf-dialog--warning .nf-dialog__head h2 { padding-top: 3px; overflow-wrap: anywhere; color: var(--warning); }
 .nf[data-density="touch"] .nf-backdrop--screen { place-items: end center; padding: var(--space-24) 0 0; }
 
 /* Setting rows */

@@ -12,17 +12,19 @@ const props = defineProps<{
   editor?: NoteEditor | null;
   /** The device can take or attach a screenshot. Never on the website. */
   screenshot?: boolean;
+  /** The device can choose a picture to put in the text */
+  image?: boolean;
   /** Undo and Redo are somewhere else, for example at the top of a phone */
   hideHistory?: boolean;
 }>();
-const emit = defineEmits<{ link: []; screenshot: []; spellcheck: [active: boolean] }>();
+const emit = defineEmits<{ link: []; screenshot: []; image: []; spellcheck: [active: boolean] }>();
 
 const GAP = 8;
 const PADDING = 12;
 const FORMAT_ICONS: Record<SimpleFormat, string> = { bold: "bold", italic: "italic", underline: "underline", strike: "strikethrough", highlight: "highlighter" };
-type Optional = "link" | "screenshot" | "numbers" | "bullets";
+type Optional = "link" | "screenshot" | "image" | "numbers" | "bullets";
 /** What moves into "Altri formati" when there is no room, in this order */
-const LEAVE_ORDER: Optional[] = ["link", "screenshot", "numbers", "bullets"];
+const LEAVE_ORDER: Optional[] = ["link", "screenshot", "image", "numbers", "bullets"];
 
 const place = ref<HTMLElement>();
 const width = ref(Number.POSITIVE_INFINITY);
@@ -32,11 +34,11 @@ const moreOpen = ref(false);
 const state = computed(() => props.editor?.state);
 
 const shown = computed(() => {
-  const optional = LEAVE_ORDER.filter((item) => item !== "screenshot" || props.screenshot);
+  const optional = LEAVE_ORDER.filter((item) => (item !== "screenshot" || props.screenshot) && (item !== "image" || props.image));
   for (let hidden = 0; hidden <= optional.length; hidden++) {
     const visible = new Set(optional.slice(hidden));
     const lists = 1 + Number(visible.has("bullets")) + Number(visible.has("numbers"));
-    const groups = [props.hideHistory ? 0 : 2, 5, lists, Number(visible.has("link")), Number(visible.has("screenshot")), 1].filter(Boolean);
+    const groups = [props.hideHistory ? 0 : 2, 5, lists, Number(visible.has("link")), Number(visible.has("image")) + Number(visible.has("screenshot")), 1].filter(Boolean);
     const needed = groups.reduce((total, count) => total + count * itemSize.value, 0) + (groups.length - 1) * GAP + PADDING;
     if (needed <= width.value || hidden === optional.length) return visible;
   }
@@ -46,6 +48,7 @@ const shown = computed(() => {
 const moreItems = computed<MenuItem[]>(() => {
   const items: MenuItem[] = [];
   if (!shown.value.has("link")) items.push({ id: "link", label: uiText("format.link"), icon: "link" });
+  if (props.image && !shown.value.has("image")) items.push({ id: "image", label: uiText("format.image"), icon: "image" });
   if (props.screenshot && !shown.value.has("screenshot")) items.push({ id: "screenshot", label: uiText("format.screenshot"), icon: "camera" });
   items.push({ id: "heading", label: uiText("format.heading"), icon: "heading", checked: state.value?.heading ?? false });
   if (!shown.value.has("bullets")) items.push({ id: "bullets", label: uiText("format.bullets"), icon: "bullet-list", checked: state.value?.bullets ?? false });
@@ -64,6 +67,7 @@ function run(id: string) {
   if (!editor) return;
   if (id === "link") emit("link");
   else if (id === "screenshot") emit("screenshot");
+  else if (id === "image") emit("image");
   else if (id === "heading") editor.toggleHeading();
   else if (id === "bullets" || id === "numbers") editor.toggleList(id);
   else if (id === "code") editor.toggleCode();
@@ -123,8 +127,9 @@ onBeforeUnmount(() => observer?.disconnect());
       <div v-if="shown.has('link')" class="nf-format__group">
         <button type="button" :aria-label="uiText('format.link')" :title="uiText('format.link')" :aria-pressed="state?.link ?? false" @click="run('link')"><NfIcon name="link" /></button>
       </div>
-      <div v-if="shown.has('screenshot')" class="nf-format__group">
-        <button type="button" :aria-label="uiText('format.screenshot')" :title="uiText('format.screenshot')" @click="run('screenshot')"><NfIcon name="camera" /></button>
+      <div v-if="shown.has('image') || shown.has('screenshot')" class="nf-format__group">
+        <button v-if="shown.has('image')" type="button" :aria-label="uiText('format.image')" :title="uiText('format.image')" @click="run('image')"><NfIcon name="image" /></button>
+        <button v-if="shown.has('screenshot')" type="button" :aria-label="uiText('format.screenshot')" :title="uiText('format.screenshot')" @click="run('screenshot')"><NfIcon name="camera" /></button>
       </div>
       <div class="nf-format__group">
         <NfPopover v-model:open="moreOpen">

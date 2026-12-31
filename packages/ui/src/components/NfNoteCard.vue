@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import type { SearchTerm } from "@notefox/core";
 import NfHighlight from "./NfHighlight.vue";
 import NfIcon from "./NfIcon.vue";
 import NfTag from "./NfTag.vue";
@@ -19,7 +20,9 @@ const props = defineProps<{
   date?: string | number | Date;
   current?: boolean;
   /** Text searched by the user, or its terms: every word is marked */
-  query?: string | string[];
+  query?: string | readonly (string | SearchTerm)[];
+  /** Phrase of the saved page with the word which was found only there: see findPagePhrase() in @notefox/core */
+  page?: string | null;
   /** Hide the address where it is already written, for example in the page of a website */
   hideAddress?: boolean;
 }>();
@@ -42,6 +45,7 @@ const moment = computed(() => {
   >
     <span class="nf-note-card__title"><NfHighlight :text="heading" :query="query" /></span>
     <span v-if="preview" class="nf-note-card__text"><NfHighlight :text="preview" :query="query" /></span>
+    <span v-if="page" class="nf-note-card__page">{{ uiText("card.page", { text: page }) }}</span>
     <span v-if="!hideAddress" class="nf-note-card__where"><NfIcon :name="SCOPE_ICONS[scope]" :size="15" /><span>{{ where }}</span></span>
     <span class="nf-note-card__foot">
       <span v-if="labels?.length" class="nf-note-card__labels"><NfTag v-for="label in labels" :key="label" read>{{ label }}</NfTag></span>

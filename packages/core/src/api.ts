@@ -27,11 +27,11 @@ function result(code: number, httpStatus: number, data: any = null, description?
 export const isAuthError = (code: number): boolean => code >= 402 && code <= 405;
 
 export function createApi(transport: Transport, baseUrl: string = API_URL) {
-  async function call(path: string, body?: Record<string, unknown>): Promise<ApiResult> {
+  async function call(path: string, body?: Record<string, unknown>, headers: Record<string, string> = {}): Promise<ApiResult> {
     const request: HttpRequest = {
       url: `${baseUrl}/${path.replace(/^\/+|\/+$/g, "")}/`,
       method: body === undefined ? "GET" : "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...headers },
     };
     if (body !== undefined) {
       request.body = JSON.stringify(body);
