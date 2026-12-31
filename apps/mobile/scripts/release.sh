@@ -3,7 +3,7 @@
 #   release.sh android          -> notefox-<version>.aab (signed only when the key is configured, see android/app/build.gradle)
 #   release.sh ios <team id>    -> Notefox.xcarchive and Notefox.ipa. It signs with the account of Xcode, which registers
 #                                  the identifiers of the app and of its extensions in the Apple account.
-#   release.sh ios              -> Notefox.xcarchive with a local signature: it only checks that everything compiles
+#   release.sh ios              -> Notefox.xcarchive without a signature: it only checks that everything compiles
 # The Safari extension comes from scripts/update-safari-extension.sh, to run before.
 set -euo pipefail
 APP=$(cd "$(dirname "$0")/.." && pwd)
@@ -27,7 +27,7 @@ ios)
     [ -f ios/App/SafariExtension/web/manifest.json ] || { echo "error: the Safari extension is missing" >&2; exit 1; }
     npx cap sync ios
     rm -rf "$OUT/Notefox.xcarchive"
-    SIGN=(CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES)
+    SIGN=(CODE_SIGNING_ALLOWED=NO)
     if [ -n "${2:-}" ]; then SIGN=(DEVELOPMENT_TEAM="$2" -allowProvisioningUpdates); fi
     xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release -destination "generic/platform=iOS" \
         -archivePath "$OUT/Notefox.xcarchive" -derivedDataPath "$OUT/xcode" "${SIGN[@]}"
