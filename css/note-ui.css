@@ -166,9 +166,17 @@
 
 .nf .screenshot-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
 }
 
 .nf .screenshot-actions .nf-button {
-    flex: 1;
+    flex: 1 1 auto;
+}
+
+/* in the popup the three buttons don't fit in one line */
+@media (max-width: 480px) {
+    .nf .screenshot-actions .screenshot-show {
+        flex-basis: 100%;
+    }
 }
