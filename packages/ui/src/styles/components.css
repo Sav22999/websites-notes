@@ -74,7 +74,7 @@
 .nf .nf-search--some.nf-search--writing input { min-width: min(14ch, 100%); }
 .nf .nf-search__hint { flex-basis: 100%; margin: 0; padding: 0 var(--space-12); color: var(--text-muted); font-size: var(--fs-small); }
 .nf .nf-search__hint[hidden] { display: none; }
-.nf .nf-search__message, .nf .nf-only-read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.nf .nf-search__message { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .nf .nf-search ::placeholder { color: var(--text-muted); opacity: 1; }
 .nf .nf-search__below { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--space-8); }
 .nf .nf-search .nf-icon-button { width: var(--control); height: var(--control); border-radius: var(--radius); }
@@ -206,7 +206,7 @@
 .nf .nf-message .nf-icon-button { flex: none; margin: -8px -8px 0 0; }
 
 /* EmptyState and Progress */
-.nf .nf-empty { display: grid; justify-items: center; gap: var(--space-12); max-width: 440px; margin: 0 auto; text-align: center; }
+.nf .nf-empty { display: grid; align-content: center; justify-items: center; gap: var(--space-12); max-width: 440px; margin: 0 auto; text-align: center; }
 .nf .nf-empty > svg { color: var(--icon-accent); }
 .nf .nf-empty h2 { margin: 0; font-size: var(--fs-heading); line-height: 1.3; color: var(--accent); }
 .nf .nf-empty p { margin: 0; color: var(--text-muted); }
@@ -314,7 +314,7 @@
 .nf .nf-note__text :is(ul, ol) { padding-left: 1.5em; }
 .nf .nf-note__text blockquote { padding-left: var(--space-12); border-left: 3px solid var(--border); }
 .nf .nf-note__text a { text-underline-offset: 3px; }
-.nf .nf-note__text img { max-width: 100%; height: auto; border-radius: var(--radius-inner); }
+.nf .nf-note__text img { max-width: 100%; height: auto; border-radius: var(--radius-inner); scroll-margin-bottom: 2em; } /* room for the line of the caret */
 /* Something is being dragged over the text: the line is where it will go */
 .nf .nf-note__text[data-drop] { outline: 2px dashed var(--accent); outline-offset: 6px; border-radius: var(--radius-inner); }
 .nf .nf-note__text[data-drop]::after { content: ""; position: absolute; top: var(--drop-y, 0); left: var(--drop-x, -9px); width: 2px; height: var(--drop-height, 0); border-radius: 1px; background: var(--accent); pointer-events: none; }
