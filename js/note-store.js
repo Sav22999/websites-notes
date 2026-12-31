@@ -140,6 +140,79 @@ function putNotesBack(removed) {
 }
 
 /**
+ * All the notes of an address go to another one, after the ones which are already there
+ * @param target {{url: string, type: number, domain: string}}
+ * @returns {Promise<Object>} - what moveNotesBack() needs
+ */
+async function moveNotesToAddress(store, url, target) {
+    const moved = {store: store, url: url, target: target, entry: null, notes: []};
+    if (url === target.url) return moved;
+    await queueSave(async () => {
+        const websites = await readNoteStore(store);
+        const entry = websites[url];
+        if (entry === undefined || !Array.isArray(entry["all-notes"]) || entry["all-notes"].length === 0) return;
+        const others = await readNoteStore(store === "websites" ? "websites-archive" : "websites");
+        const there = websites[target.url];
+        const used = new Set([there, others[target.url]].flatMap((place) => place ? place["all-notes"].map((note) => note["note-id"]) : []));
+        //between two copies of an address the newest one is kept by the 5.1: here there is something new
+        const date = there !== undefined ? getDateAfter(Math.max(noteDateToTime(getChangeDate(there)), noteDateToTime(getChangeDate(entry)))) : null;
+        moved.entry = Object.assign({}, entry, {"all-notes": []});
+        moved.notes = entry["all-notes"].map((note) => {
+            const after = markNoteAsMoved(cloneNoteData(note));
+            if (used.has(after["note-id"])) renewNoteIdentity(after);
+            if (date !== null) after["last-update"] = date;
+            return {before: cloneNoteData(note), after: after};
+        });
+        await recordDeletedNotes([{url: url, notes: entry["all-notes"]}]);
+        delete websites[url];
+        websites[target.url] = there !== undefined ? there : Object.assign({}, entry, {"type": target.type, "domain": target.domain, "all-notes": []});
+        websites[target.url]["all-notes"] = websites[target.url]["all-notes"].concat(moved.notes.map((note) => cloneNoteData(note.after)));
+        await forgetDeletedNotes(moved.notes.map((note) => ({url: target.url, id: note.after["note-id"]})));
+        await writeNoteStores({[store]: websites});
+    });
+    return moved;
+}
+
+/**
+ * The notes go back to their address, as they were. The ones changed in the meantime keep the change, and the ones which
+ * aren't there any more (deleted, archived, moved again) aren't touched
+ */
+function moveNotesBack(moved) {
+    return queueSave(async () => {
+        const websites = await readNoteStore(moved.store);
+        const {url, target} = moved;
+        const back = moved.notes.map((note, index) => ({index: index, before: note.before, after: note.after, current: findNote(websites, target.url, note.after["note-id"])}))
+            .filter((note) => note.current !== undefined);
+        if (back.length === 0) return;
+        const there = websites[target.url]["all-notes"];
+        await recordDeletedNotes([{url: target.url, notes: there, indexes: back.map((note) => there.indexOf(note.current))}]);
+        websites[target.url]["all-notes"] = there.filter((note) => !back.some((other) => other.current === note));
+        if (websites[target.url]["all-notes"].length === 0) delete websites[target.url];
+        //a new note was written there in the meantime
+        const date = websites[url] !== undefined ? getChangeDate(websites[url]) : null;
+        if (date === null) websites[url] = Object.assign({}, moved.entry, {"all-notes": []});
+        back.forEach((note) => {
+            const isSame = getNoteContent(note.current) === getNoteContent(note.after);
+            const result = cloneNoteData(isSame ? note.before : note.current);
+            result["note-id"] = note.before["note-id"];
+            result["move-count"] = Math.max(Number(note.before["move-count"]) || 0, Number(note.current["move-count"]) || 0) + 1;
+            result["moved-at"] = getDate();
+            if (date !== null) result["last-update"] = date;
+            websites[url]["all-notes"].splice(note.index, 0, result);
+        });
+        await forgetDeletedNotes(back.map((note) => ({url: url, id: note.before["note-id"]})));
+        await writeNoteStores({[moved.store]: websites});
+    });
+}
+
+/**
+ * Everything of a note, always in the same order
+ */
+function getNoteContent(note) {
+    return JSON.stringify(Object.keys(note).sort().map((field) => [field, note[field]]));
+}
+
+/**
  * The notes are back: they aren't deleted any more
  * @param items {{url: string, id: string}[]}
  */

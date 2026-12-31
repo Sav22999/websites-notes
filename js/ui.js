@@ -232,8 +232,10 @@ function uiFullscreen(element, close) {
     const listening = new AbortController();
     const fit = () => {
         const view = window.visualViewport;
-        element.style.setProperty("--covered", window.innerHeight - uiVisibleBottom() + "px");
-        element.style.setProperty("--above", (view && Math.abs(view.scale - 1) <= 0.01 ? Math.round(view.offsetTop) : 0) + "px");
+        const same = view && Math.abs(view.scale - 1) <= 0.01;
+        //from the start of the window, where what is fixed is placed: uiVisiblePart() can be measured from elsewhere
+        element.style.setProperty("--covered", (same ? Math.max(0, window.innerHeight - Math.round(view.offsetTop + view.height)) : 0) + "px");
+        element.style.setProperty("--above", (same ? Math.round(view.offsetTop) : 0) + "px");
     };
     if (window.visualViewport) ["resize", "scroll"].forEach((name) => window.visualViewport.addEventListener(name, fit, {signal: listening.signal}));
     fit();
@@ -341,7 +343,8 @@ function uiDialog(options) {
     const field = body.querySelector("input:not([type='radio']):not([type='checkbox']):not([type='file']), textarea:not([readonly])");
     //Enter doesn't have to delete anything by mistake
     const last = options.actions && options.actions.length > 0 && options.actions[options.actions.length - 1].kind === "danger" ? actions[0] : actions[actions.length - 1];
-    const target = options.focus || field || last || dialog.element;
+    //on the iPhone a field which gets the focus by itself has no keyboard, and the first tap on it takes the focus away
+    const target = IS_SAFARI_TOUCH ? dialog.element : options.focus || field || last || dialog.element;
     target.focus({preventScroll: true});
     return dialog;
 }
@@ -396,9 +399,14 @@ function uiAlert({title, body = [], button = getString("close-button", "Close")}
  * A question with a field
  * @returns {Promise<string|null>} null when it's been cancelled
  */
-function uiPrompt({title, body = [], label, value = "", placeholder = "", type = "text", confirm, validate = null}) {
+function uiPrompt({title, body = [], label, value = "", placeholder = "", type = "text", confirm, validate = null, describe = null}) {
     return new Promise((resolve) => {
         const field = uiField({label: label, value: value, placeholder: placeholder, type: type});
+        //what would happen with the text which is there now
+        const about = uiEl("div", {class: "ui-prompt-about", role: "status"});
+        const show = () => about.replaceChildren(...(describe ? describe(field.input.value.trim()) : []).map((text) => uiEl("p", {text: text})));
+        field.input.addEventListener("input", show);
+        show();
         const submit = (dialog) => {
             const text = field.input.value.trim();
             const error = validate ? validate(text) : null;
@@ -410,7 +418,7 @@ function uiPrompt({title, body = [], label, value = "", placeholder = "", type =
             dialog.close(text);
         };
         const dialog = uiDialog({
-            title: title, width: 440, body: [].concat(body, [field]),
+            title: title, width: 440, body: [].concat(body, [field], describe ? [about] : []),
             actions: [{label: getString("cancel-button", "Cancel"), value: null}, {label: confirm, kind: "", onclick: submit}],
             onclose: resolve
         });
@@ -570,14 +578,15 @@ function uiClosePopover(focusAnchor = false) {
 }
 
 /**
- * Where the part of the page which can really be seen ends: on phones and tablets the keyboard covers the page
- * without making the window lower, and a popup of Safari can be lower than its window
+ * The part of the page which can really be seen, in the measures of getBoundingClientRect(): on phones and tablets the
+ * keyboard covers the page without making the window lower, and a popup of Safari can be lower than its window
  */
-function uiVisibleBottom() {
+function uiVisiblePart() {
     const view = window.visualViewport;
     //enlarged with two fingers, the visible part says nothing about the keyboard
-    if (!view || Math.abs(view.scale - 1) > 0.01) return window.innerHeight;
-    return Math.min(window.innerHeight, Math.round(view.offsetTop + view.height));
+    if (!view || Math.abs(view.scale - 1) > 0.01) return {top: 0, bottom: window.innerHeight};
+    const top = Math.max(0, Math.round(view.pageTop - window.scrollY));
+    return {top: top, bottom: Math.min(window.innerHeight, Math.round(top + view.height))};
 }
 
 function uiPlacePopover() {
@@ -596,17 +605,20 @@ function uiPlacePopover() {
     element.style.maxHeight = "none";
     const width = element.offsetWidth;
     //under the button or above it, where there is more room, and there it scrolls: the button stays in sight
-    const bottom = uiVisibleBottom();
+    const {top: start, bottom} = uiVisiblePart();
     const below = bottom - place.bottom - gap - margin;
-    const above = Math.min(place.top - gap, bottom - margin) - margin;
+    const above = Math.min(place.top - gap, bottom - margin) - start - margin;
     const up = element.offsetHeight > below && above > below;
     const room = up ? above : below;
-    const height = Math.min(element.offsetHeight, room >= 120 ? room : bottom - margin * 2);
+    const height = Math.min(element.offsetHeight, room >= 120 ? room : bottom - start - margin * 2);
     element.style.maxHeight = height + "px";
     const right = document.documentElement.dir === "rtl" ? place.right - width : place.left;
     element.style.left = Math.max(margin, Math.min(right, window.innerWidth - width - margin)) + "px";
     const top = up ? place.top - gap - height : place.bottom + gap;
-    element.style.top = Math.max(margin, Math.min(top, bottom - margin - height)) + "px";
+    //with the keyboard open Safari on the iPhone measures from what is seen, but places from the start of the window
+    element.style.top = "0px";
+    const origin = element.getBoundingClientRect().top;
+    element.style.top = Math.max(start + margin, Math.min(top, bottom - margin - height)) - origin + "px";
     element.scrollTop = scrolled;
 }
 
@@ -645,7 +657,7 @@ document.addEventListener("pointerdown", (event) => {
     uiClosePopover();
 }, true);
 window.addEventListener("resize", () => uiPlacePopover());
-if (window.visualViewport) window.visualViewport.addEventListener("resize", () => uiPlacePopover());
+if (window.visualViewport) ["resize", "scroll"].forEach((type) => window.visualViewport.addEventListener(type, () => uiPlacePopover()));
 window.addEventListener("scroll", (event) => {
     if (uiOpenPopover !== null && event.target instanceof Node && !uiOpenPopover.element.contains(event.target)) uiPlacePopover();
 }, true);

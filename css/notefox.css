@@ -140,6 +140,16 @@ body {
     display: none;
 }
 
+.nf .ui-prompt-about {
+    display: grid;
+    gap: 6px;
+    font-size: var(--fs-small);
+}
+
+.nf .ui-prompt-about:empty {
+    display: none;
+}
+
 .nf .nf-dialog p strong, .nf .nf-dialog p b {
     color: var(--text);
 }

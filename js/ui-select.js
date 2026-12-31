@@ -42,11 +42,13 @@ function notefoxSelect(select, icon) {
     function place() {
         if (!panel) return;
         // What is really visible: on phones and tablets the keyboard covers the page without making the window lower
-        const view = win.visualViewport, seen = view && Math.abs(view.scale - 1) < 0.01 ? Math.round(view.offsetTop + view.height) : win.innerHeight;
-        const at = button.getBoundingClientRect(), width = doc.documentElement.clientWidth, height = Math.min(win.innerHeight, seen);
+        const view = win.visualViewport, same = view && Math.abs(view.scale - 1) < 0.01;
+        const start = same ? Math.max(0, Math.round(view.pageTop - win.scrollY)) : 0;
+        const at = button.getBoundingClientRect(), width = doc.documentElement.clientWidth;
+        const height = same ? Math.min(win.innerHeight, Math.round(start + view.height)) : win.innerHeight;
         // The button went out of sight while scrolling: nothing to be next to
-        if (at.bottom < 0 || at.top > height || at.right < 0 || at.left > width) return close();
-        const below = height - at.bottom - GAP - MARGIN, above = at.top - GAP - MARGIN;
+        if (at.bottom < start || at.top > height || at.right < 0 || at.left > width) return close();
+        const below = height - at.bottom - GAP - MARGIN, above = at.top - start - GAP - MARGIN;
         const scrolled = panel.scrollTop;
         panel.style.width = "max-content";
         panel.style.maxHeight = "none";
@@ -60,7 +62,10 @@ function notefoxSelect(select, icon) {
         const rtl = win.getComputedStyle(button).direction === "rtl";
         const left = rtl ? at.right - panel.offsetWidth : at.left;
         panel.style.left = Math.max(MARGIN, Math.min(left, width - panel.offsetWidth - MARGIN)) + "px";
-        panel.style.top = (up ? at.top - GAP - panel.offsetHeight : at.bottom + GAP) + "px";
+        // With the keyboard open Safari on the iPhone measures from what is seen, but places from the start of the window
+        panel.style.top = "0px";
+        const origin = panel.getBoundingClientRect().top;
+        panel.style.top = (up ? at.top - GAP - panel.offsetHeight : at.bottom + GAP) - origin + "px";
         panel.dataset.side = up ? "above" : "below";
         panel.scrollTop = scrolled;
     }
@@ -118,7 +123,7 @@ function notefoxSelect(select, icon) {
         panel.addEventListener("click", (event) => { const item = event.target.closest("[role='option']"); if (item) choose(Number(item.dataset.index)); });
         panel.addEventListener("pointermove", (event) => { const item = event.target.closest("[role='option']"); if (item) show(Number(item.dataset.index), false); });
         win.addEventListener("resize", place, {signal});
-        if (win.visualViewport) win.visualViewport.addEventListener("resize", place, {signal});
+        if (win.visualViewport) ["resize", "scroll"].forEach((type) => win.visualViewport.addEventListener(type, place, {signal}));
         // The items can be in fonts which arrive now: the panel changes its width
         if (doc.fonts) doc.fonts.addEventListener("loadingdone", place, {signal});
         doc.addEventListener("scroll", (event) => { if (event.target !== panel) place(); }, {signal, capture: true, passive: true});

@@ -1294,39 +1294,44 @@ async function finishEditing(focus = false) {
 }
 
 /**
- * The note goes to another page or site
+ * All the notes of an address go to another page or site, as in the 5.1
  */
 async function changeAddress(item) {
     const store = getStoreName();
     await saveEditing();
+    const countNotes = (url) => (stores[store][url] && stores[store][url]["all-notes"] || []).length;
+    const count = countNotes(item.url);
     const address = await uiPrompt({
-        title: getString("change-address-title"), body: getString("change-address-text"), label: getString("link-url-label"), value: item.url, confirm: getString("save-button"),
-        validate: (value) => {
+        title: getString(count > 1 ? "change-address-button" : "change-address-title"),
+        body: count > 1 ? getString("change-address-all-text").replace("{{notes}}", getPlural("notes", count)) : getString("change-address-text"),
+        label: getString("link-url-label"), value: item.url, confirm: getString("save-button"),
+        validate: (value) => normalizeNoteAddress(value, item.site) === null ? getString("address-not-valid-error") : null,
+        describe: (value) => {
             const target = normalizeNoteAddress(value, item.site);
-            if (target === null) return getString("address-not-valid-error");
-            if (target.url !== item.url && stores[store][target.url] !== undefined) return getString("address-exists-error");
-            return null;
+            if (target === null || target.url === item.url) return [];
+            const there = countNotes(target.url);
+            return [getString("change-address-to-text").replace("{{address}}", () => target.url)]
+                .concat(there > 0 ? [getString("change-address-there-text").replace("{{notes}}", getPlural("notes", there))] : []);
         }
     });
     if (address === null) return;
     const target = normalizeNoteAddress(address, item.site);
     if (target.url === item.url) return;
-    await queueSave(async () => {
-        const websites = await readNoteStore(store);
-        const note = findNote(websites, item.url, item.id);
-        if (note === undefined || websites[target.url] !== undefined) return;
-        const entry = websites[item.url];
-        await recordDeletedNotes([{url: item.url, notes: entry["all-notes"], indexes: [entry["all-notes"].indexOf(note)]}]);
-        websites[target.url] = Object.assign({}, entry, {"type": target.type, "domain": target.domain, "all-notes": [markNoteAsMoved(note)]});
-        entry["all-notes"] = entry["all-notes"].filter((other) => other !== note);
-        if (entry["all-notes"].length === 0) delete websites[item.url];
-        await forgetDeletedNotes([{url: target.url, id: note["note-id"]}]);
-        await writeNoteStores({[store]: websites});
-    });
+    const moved = await moveNotesToAddress(store, item.url, target);
     leaveFullscreen();
     editing = null;
-    itemToFind = {url: target.url, id: item.id};
-    refresh();
+    const current = moved.notes.find((note) => note.before["note-id"] === item.id);
+    if (current !== undefined) itemToFind = {url: target.url, id: current.after["note-id"]};
+    await refresh();
+    if (moved.notes.length === 0) return;
+    uiToast({
+        kind: "success", title: getPlural("notes-moved", moved.notes.length),
+        action: {label: getString("undo-button"), onclick: async () => {
+            await moveNotesBack(moved);
+            itemToFind = {url: item.url, id: item.id};
+            refresh();
+        }}
+    });
 }
 
 /* ---------- Selection ---------- */
