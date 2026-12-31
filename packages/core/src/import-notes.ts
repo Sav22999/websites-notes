@@ -1,6 +1,6 @@
 // Ported from the Notefox add-on (js/definitions.js): the notes of a backup are compared with the ones of this device
 // in the same way, so that importing the same file gives the same result in every client.
-import { parseSnapshotDate } from "./dates";
+import { formatSnapshotDate, parseSnapshotDate } from "./dates";
 import { createId } from "./ids";
 import { getNoteTags } from "./labels";
 import { migrateEntryToAllNotes } from "./model";
@@ -91,8 +91,11 @@ export function htmlToLines(html: string | undefined): string[] {
   if (typeof html !== "string" || html.trim() === "") return [];
   let text = html.replace(/\r\n/g, "\n").replace(/\r/g, "\n")
     .replace(/<(div|p|li|h[1-6]|blockquote)[^>]*>\s*<br\s*\/?>\s*<\/\1>/gi, "\n")
+    // A block starts on its own line, also after some text
+    .replace(/<(ul|ol|div|p|h[1-6]|blockquote|pre)[^>]*>/gi, "\u0001")
     .replace(/<li[^>]*>/gi, "• ").replace(/<br\s*\/?>/gi, "\n").replace(/<hr\s*\/?>/gi, "\n---\n")
-    .replace(/<\/(div|p|li|tr|h[1-6]|blockquote|pre)>/gi, "\n").replace(/<[^>]+>/g, "");
+    .replace(/<\/(div|p|li|tr|h[1-6]|blockquote|pre)>/gi, "\n").replace(/<[^>]+>/g, "")
+    .replace(/([^\n\u0001])\u0001+/g, "$1\n").replace(/\u0001/g, "");
   text = decodeEntities(text);
   if (text.endsWith("\n")) text = text.slice(0, -1);
   return text === "" ? [] : text.split("\n");
@@ -230,6 +233,15 @@ export function mergeTwoNotes(existingNote: Note, importedNote: Note): Note {
   return merged;
 }
 
+/**
+ * The synchronisation keeps the newest version of an address: what the user chooses to import must be newer
+ * than what was there, otherwise the other devices would put the old one back.
+ */
+function withImportDate(note: Note, existing: Note[]): Note {
+  const isNewer = existing.every((other) => parseSnapshotDate(note["last-update"]) > parseSnapshotDate(other["last-update"]));
+  return isNewer ? note : { ...note, "last-update": formatSnapshotDate(new Date()) };
+}
+
 export function applyImport(
   existingWebsites: any, importedWebsites: any, choices: Map<string, ImportChoice>, defaultChoice: ImportChoice,
 ): { websites: Websites; stats: ImportStats } {
@@ -248,7 +260,8 @@ export function applyImport(
     stats.imported += Math.max(1, websites[url]["all-notes"]!.length);
   }
   for (const { url, importedIndex } of newNotes) {
-    websites[url]["all-notes"]!.push(clean(withColour(renewIdentity(copy(imported[url]["all-notes"]![importedIndex])), url)));
+    const added = clean(withColour(renewIdentity(copy(imported[url]["all-notes"]![importedIndex])), url));
+    websites[url]["all-notes"]!.push(withImportDate(added, websites[url]["all-notes"]!));
     stats.imported++;
   }
   for (const { key, url, existingIndex, importedNote } of conflicts) {
@@ -261,11 +274,11 @@ export function applyImport(
         if (notes[existingIndex][field] !== undefined) replacement[field] = notes[existingIndex][field];
         else delete replacement[field];
       }
-      notes[existingIndex] = replacement;
+      notes[existingIndex] = withImportDate(replacement, [notes[existingIndex]]);
       if (notes.length === 1 && imported[url]["tag-colour"] !== undefined) websites[url]["tag-colour"] = imported[url]["tag-colour"];
       stats.overwritten++;
     } else if (choice === "merge") {
-      notes[existingIndex] = clean(mergeTwoNotes(notes[existingIndex], importedNote));
+      notes[existingIndex] = withImportDate(clean(mergeTwoNotes(notes[existingIndex], importedNote)), [notes[existingIndex]]);
       if (normalizeColour(websites[url]["tag-colour"]) === "none" && normalizeColour(imported[url]["tag-colour"]) !== "none") {
         websites[url]["tag-colour"] = imported[url]["tag-colour"];
       }
