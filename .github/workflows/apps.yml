@@ -92,6 +92,10 @@ jobs:
           $result = Start-Process -Wait -PassThru -FilePath $installer.FullName -ArgumentList "/S"
           if ($result.ExitCode -ne 0) { throw "The installer ended with $($result.ExitCode)" }
           Get-ChildItem "$env:LOCALAPPDATA/Notefox"
+          # Lets the trial drive the page of the app. It is a setting of this machine: the package isn't touched
+          $key = "HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+          New-Item -Path $key -Force | Out-Null
+          New-ItemProperty -Path $key -Name "notefox.exe" -Value "--remote-debugging-port=9333" -Force | Out-Null
       - name: Try it
         run: node tools/ci/desktop.mjs "$LOCALAPPDATA/Notefox/notefox.exe" pictures
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

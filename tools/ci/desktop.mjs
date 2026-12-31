@@ -27,7 +27,8 @@ const isRunning = () => (isWindows
 
 async function open() {
   if (!isWindows) return openWithWebDriver(program);
-  const app = spawn(program, [], { stdio: "inherit", env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` } });
+  // The port is in the registry, written by the job: with the variable of the environment the web view didn't open it
+  const app = spawn(program, [], { stdio: "inherit" });
   app.on("error", (error) => console.error(`${program}: ${error.message}`));
   app.on("exit", (code) => console.log(`   the app ended with ${code}`));
   return connectCdp(PORT);
@@ -86,6 +87,11 @@ try {
 } catch (error) {
   console.error(error);
   takeScreen(join(pictures, "failed (screen).png"));
+  if (isWindows) {
+    const command = "Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | ForEach-Object { $_.CommandLine } | Select-Object -First 2; "
+      + `Get-NetTCPConnection -State Listen -LocalPort ${PORT} -ErrorAction SilentlyContinue | Format-Table -AutoSize`;
+    console.error(spawnSync("powershell", ["-NoProfile", "-Command", command], { encoding: "utf8" }).stdout);
+  }
   await page?.picture(join(pictures, "failed.png")).catch(() => {});
   process.exitCode = 1;
 }
