@@ -356,6 +356,29 @@ describe("SyncEngine", () => {
         expect(server.revision).toBe(revision);
       });
 
+      const archivedHere = [false, true].flatMap((isArchivedFirst) => [false, true].flatMap((isOtherFirst) => [false, true].map((isOtherLast) => ({ isArchivedFirst, isOtherFirst, isOtherLast }))));
+      it.each(archivedHere)("wins from the archive when the other device has put the note back in its page: %o", async ({ isArchivedFirst, isOtherFirst, isOtherLast }) => {
+        const { server, clock, a, b, note, syncAll } = await prepare();
+        if (!isOtherLast) b.store.create(PAGE, "page", { notes: "note of B" });
+        clock.advance(60);
+        if (isArchivedFirst) a.store.setArchived([note], true);
+        clock.advance(5);
+        a.store.update(note, { notes: "NEW TEXT" });
+        clock.advance(5);
+        if (!isArchivedFirst) a.store.setArchived([note], true);
+        clock.advance(60);
+        if (isOtherLast) b.store.create(PAGE, "page", { notes: "note of B" });
+        if (!isOtherFirst) await a.engine.sync();
+        for (let i = 0; i < 3; i++) await syncAll();
+        // Who synchronises first decides where the note stays, never its text
+        const expected = isOtherFirst ? [["NEW TEXT", "note of B"], []] : [["note of B"], ["NEW TEXT"]];
+        expect([a, b].map(({ store }) => [textsOf(store), textsOf(store, true)])).toEqual([expected, expected]);
+        expect([a, b].map(({ store }) => store.versions())).toEqual([[], []]);
+        const { revision } = server;
+        await syncAll();
+        expect(server.revision).toBe(revision);
+      });
+
       it("does not win when both devices have written: the newest one stays, the other one is among the versions", async () => {
         const { clock, a, b, note, syncAll } = await prepare();
         await syncAll();
