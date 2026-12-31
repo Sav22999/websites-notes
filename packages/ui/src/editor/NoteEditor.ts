@@ -492,6 +492,8 @@ export class NoteEditor {
       return;
     }
     const mark = this.document.createElement("span");
+    // An empty one has no height, and the last line would stay out
+    mark.textContent = "\u200b";
     (node as ChildNode).after(mark);
     mark.scrollIntoView?.({ block: "nearest" });
     mark.remove();
