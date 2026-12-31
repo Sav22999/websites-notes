@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SyncEngine, createApi, ensureNoteIds, formatSnapshotDate, getDeletedNoteKey, mergeSnapshots, type NoteStore, type Session, type Snapshot, type SyncReport } from "../src";
+import { SyncEngine, createApi, ensureNoteIds, formatSnapshotDate, getDeletedNoteKey, mergeSnapshots, parseSnapshotDate, type NoteStore, type Session, type Snapshot, type SyncReport } from "../src";
 import { SESSION, createClock, createFakeServer, createStore, textsOf } from "./helpers";
 
 const PAGE = "https://example.com/a";
@@ -120,11 +120,11 @@ describe("SyncEngine", () => {
       expect([...textsOf(a.store), ...[a, b].flatMap(({ store }) => store.versions().map((version) => version.note.notes))]).toEqual(expect.arrayContaining(["from a", "from b"]));
     });
 
-    it("gives the add-on 5.1 a new note of an address whose date is ahead", async () => {
+    it.each([3600, 1, 0])("gives the add-on 5.1 a new note and a change of an address whose date is ahead of %i seconds", async (seconds) => {
       const server = createFakeServer();
       const clock = createClock();
       const app = await createDevice(server, clock);
-      const ahead = formatSnapshotDate(new Date(clock.now().getTime() + 3600_000));
+      const ahead = formatSnapshotDate(new Date(clock.now().getTime() + seconds * 1000));
       const addOn = createAddOn(server, { websites: { [PAGE]: { type: 1, domain: "https://example.com", "all-notes": [{ notes: "of the add-on", "last-update": ahead }] } }, "last-update": ahead });
       addOn.sync();
       await app.engine.sync();
@@ -134,6 +134,20 @@ describe("SyncEngine", () => {
       expect(texts(addOn.local)).toEqual(["of the add-on", "of the app"]);
       await app.engine.sync();
       expect(textsOf(app.store)).toEqual(["of the add-on", "of the app"]);
+      edit(app.store, "of the add-on", "changed in the app");
+      await app.engine.sync();
+      addOn.sync();
+      expect(texts(addOn.local)).toEqual(["changed in the app", "of the app"]);
+    });
+
+    it("does not run ahead of the clock while somebody is writing", async () => {
+      const server = createFakeServer();
+      const clock = createClock();
+      const { store, engine } = await createDevice(server, clock);
+      const note = store.create(PAGE, "page", { notes: "a" });
+      await engine.sync();
+      for (let i = 0; i < 20; i++) store.update(note, { notes: "a".repeat(i + 2) });
+      expect(parseSnapshotDate(store.get(note)!.note["last-update"]) - clock.now().getTime()).toBeLessThanOrEqual(1000);
     });
 
     it("keeps a label changed there, and deletes the note when it is deleted again", async () => {

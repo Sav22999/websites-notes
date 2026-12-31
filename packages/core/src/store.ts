@@ -223,7 +223,7 @@ export class NoteStore {
     if (!item) return undefined;
     const cleaned = this.cleanChanges(changes);
     if (Object.entries(cleaned).every(([field, value]) => JSON.stringify(item.note[field] ?? "") === JSON.stringify(value ?? ""))) return item;
-    const note = { ...item.note, ...cleaned, "last-update": this.dateAfter(getEntryLastUpdate(item.entry)) };
+    const note = { ...item.note, ...cleaned, "last-update": this.dateAfter(getEntryLastUpdate(item.entry), this.isShared(item)) };
     this.commit({ ...this.replace(item, note), "labels-registry": this.registerLabels(note) });
     return this.get(ref);
   }
@@ -403,10 +403,15 @@ export class NoteStore {
    * Date of a change, newer than what is already there: for a note, all the ones of its address, which the add-on 5.1 takes as a
    * whole from the newest side. With the clock behind the one of the other devices (the dates are local: another time zone is
    * enough) the change would look like something old, and it would be dropped or not seen
+   * @param isNewer the same second is not enough: with two equal dates 5.1 keeps its own copy
    */
-  private dateAfter(previous: number | null): string {
-    const now = this.now().getTime();
-    return formatSnapshotDate(new Date(previous === null || now >= previous ? now : previous + 1000));
+  private dateAfter(previous: number | null, isNewer = true): string {
+    return formatSnapshotDate(new Date(Math.max(this.now().getTime(), (previous ?? 0) + (isNewer ? 1000 : 0))));
+  }
+
+  /** The other devices know this version of the note. While somebody is writing only the first change needs a newer date */
+  private isShared(item: NoteItem): boolean {
+    return this.state["sync-base"][item.key] === getNoteState(item.note, item.archived);
   }
 
   private cleanChanges(changes: NoteChanges): NoteChanges {
