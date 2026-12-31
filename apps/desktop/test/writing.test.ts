@@ -125,13 +125,12 @@ describe.each([["the main window", false], ["another window", true]])("writing i
     type(" eggs");
     await pause(60);
     await here.syncNow();
-    await pause(700);
-    expect(textsOf(here)).toEqual(["shopping eggs"]);
+    // On a slow computer the save arrives later: the words have to come back, not within a given time
+    await vi.waitFor(() => expect(textsOf(here)).toEqual(["shopping eggs"]), 10_000);
     expect(session.missing.value).toBe(false);
     expect(text.textContent).toBe("shopping eggs");
     type(" milk");
-    await pause(700);
-    expect(textsOf(here)).toEqual(["shopping eggs milk"]);
+    await vi.waitFor(() => expect(textsOf(here)).toEqual(["shopping eggs milk"]), 10_000);
   });
 
   it("does not bring back a note deleted here", async () => {
