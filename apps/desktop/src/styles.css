@@ -319,10 +319,12 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: transparent;
 [data-window="sticky"] .app-sticky { width: 100%; height: 100%; box-sizing: border-box; --note-size: calc(14px * var(--note-scale, 1)); }
 /* The note is as large as its window: its shadow would only be seen as a grey ground in the corners. The system draws the one of the window */
 .nf .app-sticky.nf-sticky { box-shadow: none; }
-.nf .app-sticky .nf-note { --note-size: calc(14px * var(--note-scale, 1)); min-height: 100%; margin: 0; }
-.app-sticky .nf-note__text { min-height: 100%; }
+.nf .app-sticky .nf-note { --note-size: calc(14px * var(--note-scale, 1)); }
+/* The text fills its room by growing, not with a height in percent: WebKit keeps the old one when the bar comes and goes */
+.nf .app-sticky .nf-sticky__text, .nf .app-quick__text { display: flex; flex-direction: column; }
+.nf :is(.app-sticky, .app-quick__text) .nf-note { flex: 1 0 auto; margin: 0; }
 /* At the bottom of the text which is seen, also while it scrolls, and over the controls whatever their height: when the note is narrow they take two lines */
-.nf .app-sticky__color { position: sticky; bottom: 0; z-index: 1; width: 30px; height: 30px; margin: -30px -4px 0 auto; }
+.nf .app-sticky__color { position: sticky; bottom: 0; z-index: 1; width: 30px; height: 30px; margin: -30px -4px 0 0; flex: none; align-self: flex-end; }
 .app-sticky__color button { display: grid; justify-items: center; gap: 1px; width: 30px; height: 30px; padding: 2px; border: 0; border-radius: 8px; background: color-mix(in srgb, currentColor 6%, transparent); color: inherit; font: inherit; font-weight: 700; line-height: 1.2; }
 /* As wide as its window also under the pointer: a wider one would have an invisible part which takes the clicks */
 .app-tab { height: 100%; touch-action: none; }
@@ -343,7 +345,6 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: transparent;
 .app-quick__address input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; text-overflow: ellipsis; }
 .app-quick__address .nf-tag { flex: none; background: var(--tint); }
 .nf .app-quick__text { position: relative; flex: 1; min-height: 60px; padding: var(--space-10) 14px; border: 2px solid var(--primary); border-radius: var(--radius); background: var(--background); --note-size: calc(15px * var(--note-scale, 1)); overflow-y: auto; }
-.nf .app-quick__text .nf-note { min-height: 100%; }
 .app-quick .app-meta .nf-tag { background: var(--tint); }
 .app-quick__recent { display: grid; gap: 2px; padding-top: var(--space-6); border-top: 1px solid var(--border); }
 .app-quick__recent h2 { margin: 0 0 2px var(--space-8); color: var(--accent); font-size: var(--fs-small); }
