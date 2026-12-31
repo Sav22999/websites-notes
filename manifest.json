@@ -2,7 +2,8 @@
   "manifest_version": 3,
   "name": "Notefox: Websites notes",
   "author": "Saverio Morelli (Sav22999)",
-  "version": "5.1",
+  "version": "6.0",
+  "minimum_chrome_version": "111",
   "description": "Take notes on every website in a smart and simple way!",
   "icons": {
     "16": "img/icons/icon-16.png",
@@ -33,9 +34,32 @@
     "downloads"
   ],
   "background": {
-    "service_worker": "./js/import-service-workers.js"
+    "service_worker": "./js/service-worker.js"
   },
   "options_ui": {
     "page": "./settings/index.html"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+O",
+        "mac": "MacCtrl+Shift+O"
+      },
+      "description": "Open Notefox popup with the default tab"
+    },
+    "opened-by-domain": {
+      "suggested_key": {
+        "default": "Alt+Shift+D",
+        "mac": "MacCtrl+Shift+D"
+      },
+      "description": "Open Notefox popup with the current domain tab"
+    },
+    "opened-by-page": {
+      "suggested_key": {
+        "default": "Alt+Shift+P",
+        "mac": "MacCtrl+Shift+P"
+      },
+      "description": "Open Notefox popup with the current page tab"
+    }
   }
 }

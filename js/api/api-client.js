@@ -29,7 +29,7 @@ let api_status_cache = undefined;
  */
 async function getCorrectAPIUrl() {
     try {
-        const result = await chrome.storage.local.get("settings");
+        const result = await browser.storage.local.get("settings");
         let custom = undefined;
         if (result["settings"] !== undefined && result["settings"]["api-endpoint"] !== undefined && result["settings"]["api-endpoint"] !== "") {
             custom = result["settings"]["api-endpoint"];
@@ -47,7 +47,7 @@ async function getCorrectAPIUrl() {
             //the stored endpoint still pointed to v1: keep it aligned
             let settings = result["settings"];
             settings["api-endpoint"] = migrated;
-            chrome.storage.local.set({"settings": settings});
+            browser.storage.local.set({"settings": settings});
         }
 
         return api_url;
@@ -105,7 +105,8 @@ function apiResult(code, httpStatus, data, description = undefined) {
  * Make a call to the API v2
  * @param path {string} - the path of the endpoint (e.g. "/login")
  * @param body {object} - the request body (JSON object)
- * @param options {{method: (string|undefined)}} - the options of the request
+ * @param options {{method: (string|undefined), anonymous: (boolean|undefined)}} - the options of the request. anonymous: nothing
+ *        which can tell who asks is added, and an error stays silent
  * @returns {Promise<{ok: boolean, code: number, httpStatus: number, data: any, description: (string|undefined)}>}
  */
 async function apiCall(path, body = {}, options = {}) {
@@ -138,6 +139,12 @@ async function apiCall(path, body = {}, options = {}) {
             method: method, headers: {"Content-Type": "application/json"}
         };
         if (payload !== undefined) request.body = payload;
+        if (options["anonymous"] === true) {
+            //the browser would write its languages here
+            request.headers["Accept-Language"] = "*";
+            Object.assign(request, {credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store"});
+            if (await canHideOrigin(api_url)) request.mode = "same-origin";
+        }
 
         const response = await fetch(api_url + normalizedPath, request);
 
@@ -150,6 +157,7 @@ async function apiCall(path, body = {}, options = {}) {
         }
 
         if (json === undefined || json === null || json["code"] === undefined) {
+            if (options["anonymous"] === true) return apiResult(response.ok ? 500 : response.status, response.status, null);
             console.error(`[api-client.js::apiCall::${normalizedPath}] HTTP error! Status: ${response.status}`);
             if (response.ok) {
                 onError("api-client.js::apiCall", `Invalid answer from ${normalizedPath} (status ${response.status})`);
@@ -157,10 +165,11 @@ async function apiCall(path, body = {}, options = {}) {
             return apiResult(response.ok ? 500 : response.status, response.status, null, `HTTP error! Status: ${response.status}`);
         }
 
-        chrome.storage.local.remove("notefox-server-error-shown");
+        browser.storage.local.remove("notefox-server-error-shown");
 
         return apiResult(Number.parseInt(json["code"], 10), response.status, json["data"], json["description"]);
     } catch (error) {
+        if (options["anonymous"] === true) return apiResult(API_CODE_NETWORK_ERROR, 0, null, error.message);
         if (isNetworkError(error)) {
             console.error(`[api-client.js::apiCall::${normalizedPath}] Network error:`, error);
         } else {
@@ -168,6 +177,23 @@ async function apiCall(path, body = {}, options = {}) {
             onError("api-client.js::apiCall", "API request failed: " + error.message);
         }
         return apiResult(API_CODE_NETWORK_ERROR, 0, null, error.message);
+    }
+}
+
+/**
+ * In Firefox the address of the extension is different in every installation, and it's written in the "Origin" of a request
+ * to another site. Where the extension has the permission for that site, the request can be made as if it was its own: then
+ * there is only "null"
+ * @param url {string} - the address of the server
+ * @returns {Promise<boolean>}
+ */
+async function canHideOrigin(url) {
+    if (webBrowserUsed !== "firefox") return false;
+    try {
+        const address = new URL(url);
+        return await browser.permissions.contains({origins: [address.protocol + "//" + address.hostname + "/*"]});
+    } catch (e) {
+        return false;
     }
 }
 

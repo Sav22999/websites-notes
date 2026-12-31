@@ -1,7 +1,7 @@
 /**
  * Bridge between the UI (settings, popup) and the API v2 layer.
  *
- * The listener *returns* the answer, so the caller can simply await it
+ * The listener sends the answer, so the caller can simply await it
  * (see callApi() in js/settings.js). The transport lives in
  * js/api/api-client.js and the endpoints in js/api/api-endpoints.js.
  */
@@ -13,21 +13,24 @@ try {
     onError("api-service.js::loadAPI", "Error loading API service: " + error.message);
 }
 
-// onError is defined once in background.js and shared in the background context
-// (api-service.js is loaded into the same service worker / background scope).
+// onError is defined in error-logs.js
 
 /**
  * Load the API service
  */
 function loadAPI() {
-    getCorrectAPIUrl().then(() => {
-        // Listen for messages: the promise returned is the answer of the API
-        (typeof browser !== 'undefined' ? browser : chrome).runtime.onMessage.addListener((message) => {
-            if (message["api"] !== undefined && message["api"]) {
-                return api_request(message);
-            }
+    // The listener is there from the first moment, otherwise a message which wakes up the background
+    // would have no answer. Not every version of Chrome accepts a promise as answer.
+    browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
+        if (message["api"] === undefined || !message["api"]) return;
+        api_request(message).then(sendResponse, (error) => {
+            console.error("[api-service.js] ", error);
+            onError("api-service.js::" + message["type"], error.message);
+            sendResponse(undefined);
         });
+        return true;
     });
+    getCorrectAPIUrl();
 }
 
 /**
@@ -47,10 +50,14 @@ async function api_request(message) {
             return await apiLoginNewCode(data["login-id"], data["email"], data["password"]);
         case "login-verify":
             return await apiLoginVerify(data["login-id"], data["email"], data["password"], data["verification-code"]);
+        case "savaccount-status":
+            return await apiSavAccountStatus(data["login-id"], data["token"]);
         case "savaccount-start":
-            return await apiSavAccountStart(data["lang"]);
+            return await apiSavAccountStart(data["lang"], data["session"] || null);
         case "savaccount-finish":
-            return await apiSavAccountFinish(data["flow"], data["state"], data["code"], data["iss"]);
+            return await apiSavAccountFinish(data["flow"], data["state"], data["code"], data["iss"], data["session"] || null);
+        case "savaccount-unlink":
+            return await apiSavAccountUnlink(data["login-id"], data["token"], data["email"]);
         case "savaccount-link":
             return await apiSavAccountLink(data["ticket"], data["password"]);
         case "savaccount-signup":
@@ -107,6 +114,8 @@ async function api_request(message) {
             return await apiErrorLogs(data["error-logs"]);
         case "send-telemetry":
             return await apiTelemetry(data["telemetry"]);
+        case "server-messages":
+            return await refreshServerMessages();
         case "sync-pull":
             return await syncPull();
         case "sync-push":
@@ -118,6 +127,38 @@ async function api_request(message) {
             onError("api-service.js::api_request", "Unknown API request type (" + message["type"] + ")");
             return apiResult(400, 0, null, "Unknown API request type (" + message["type"] + ")");
     }
+}
+
+const SERVER_MESSAGES_INTERVAL = 6 * 60 * 60 * 1000;
+//the request didn't reach the server: it can be tried again before
+const SERVER_MESSAGES_OFFLINE_INTERVAL = 10 * 60 * 1000;
+let serverMessagesRequest = null;
+
+/**
+ * The list of the messages for who uses Notefox, the same for everybody: see js/server-messages.js.
+ * Only a page which somebody has opened asks for it, never the background by itself, and at most every six hours.
+ * It's done here because the popup can be closed before the answer. Without an answer the last list is still good
+ * @returns {Promise<boolean>}
+ */
+function refreshServerMessages() {
+    if (serverMessagesRequest === null) {
+        serverMessagesRequest = updateServerMessages().catch(() => false).finally(() => serverMessagesRequest = null);
+    }
+    return serverMessagesRequest;
+}
+
+async function updateServerMessages() {
+    const saved = (await browser.storage.local.get("server-messages"))["server-messages"] || {};
+    const now = Date.now();
+    //with the clock moved back the next time could be years away
+    if (saved["next"] > now && saved["next"] - now <= SERVER_MESSAGES_INTERVAL) return false;
+    const result = await apiEndpoint("messages");
+    const list = result.ok && result.data !== null && Array.isArray(result.data["messages"]) ? result.data["messages"].slice(0, 20) : null;
+    await browser.storage.local.set({"server-messages": {
+        "next": now + (result.code === API_CODE_NETWORK_ERROR ? SERVER_MESSAGES_OFFLINE_INTERVAL : SERVER_MESSAGES_INTERVAL),
+        "messages": list !== null ? list : Array.isArray(saved["messages"]) ? saved["messages"] : []
+    }});
+    return list !== null;
 }
 
 /**
@@ -152,12 +193,11 @@ async function check_user(login_id, token) {
         console.error("[api-service.js::check_user] Server unreachable", result);
     } else if (isAuthError(result.code) || result.code === 403) {
         console.error("[api-service.js::check_user] User is not valid: " + result.code);
-        onError("api-service.js::check_user", "User is not valid: " + result.code);
         await sendMessage({"check-user--expired": true});
-        chrome.storage.sync.remove("notefox-account");
+        browser.storage.sync.remove("notefox-account");
     } else {
         console.error("[api-service.js::check_user::exception] User is not valid", result);
-        onError("api-service.js::check_user::exception", "User is not valid" + JSON.stringify(result));
+        if (!isRateLimited(result.code)) onError("api-service.js::check_user::exception", "User is not valid: " + result.code);
         await sendMessage({"check-user--exception": true});
     }
 

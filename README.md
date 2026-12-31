@@ -75,14 +75,14 @@ Notefox asks only for the permissions it needs. Some of them are **optional** an
 |---|---|---|
 | `storage`, `unlimitedStorage` | Yes | Save your notes and settings locally |
 | `tabs`, `activeTab` | Yes | Show the notes of the website you are visiting |
-| `menus` | Yes | "Create a note" from the context menu |
-| Access to all websites (`<all_urls>`) | Optional | Requested only when you open a note as a **sticky note** |
-| Access to the Notefox servers (`https://*.notefox.eu/*`) | Optional | Requested only when you use the **Notefox Account** (login/sign up), the **telemetry** or the **automatic sending of error logs** |
+| `scripting` | Yes | Show the **sticky notes** on the page and choose what to capture for a **screenshot** |
+| `contextMenus` | Yes | "Create a note" from the context menu |
+| Access to all websites (`<all_urls>`) | Yes | **Sticky notes**, screenshots and, if you use them, the Notefox Account, the telemetry and the error logs |
 | `downloads` | Optional | Requested only when you export your notes (or the error logs) to a file |
 
 ## Chrome / Chromium version
 
-This branch (`new-chrome`) is the **Chromium** version of Notefox (**Manifest V3**, service worker background), for **Google Chrome, Microsoft Edge, Brave, Opera, Vivaldi**, etc. It is kept in sync with the Firefox 5.0 line (developed on the [`beta`](https://github.com/Sav22999/websites-notes/tree/beta)/[`main`](https://github.com/Sav22999/websites-notes/tree/main) branches).
+This branch (`new-chrome`) is the **Chromium** version of Notefox (**Manifest V3**, service worker background), for **Google Chrome, Microsoft Edge, Brave, Opera, Vivaldi**, etc. It is kept in sync with the Firefox version (developed on the [`beta`](https://github.com/Sav22999/websites-notes/tree/beta)/[`main`](https://github.com/Sav22999/websites-notes/tree/main) branches).
 
 ### How to use it
 
@@ -100,9 +100,9 @@ This branch (`new-chrome`) is the **Chromium** version of Notefox (**Manifest V3
 ### Differences from the Firefox version
 
 Chrome/Chromium does not expose some Firefox-only APIs, so a few features behave differently or are hidden in this build:
-- **Keyboard shortcuts** are managed by the browser at `chrome://extensions/shortcuts` (the in-extension shortcut settings are hidden here).
+- **Keyboard shortcuts** are managed by the browser at `chrome://extensions/shortcuts` (the settings of Notefox show them and open that page).
 - **Sidebar** ("open in sidebar") is available only on Firefox.
-- The **"auto" theme** (follow the browser theme) is Firefox-only; here it falls back to the light theme, and the option is hidden.
+- The theme **"like the system"** follows the light or dark theme of the system, not the colours of the browser.
 - The toolbar icon still turns **green** when there are notes and **orange** (default) otherwise, and follows the tag colour.
 
 The **Firefox** version (Manifest V2) lives on the [`beta`](https://github.com/Sav22999/websites-notes/tree/beta)/[`main`](https://github.com/Sav22999/websites-notes/tree/main) branches. If you want to contribute to the Chrome version, open your pull request against the `new-chrome` branch.
@@ -118,6 +118,12 @@ You can find the Terms of Service and the Privacy Policy at these links:
 
 https://www.notefox.eu/privacy/
 https://www.notefox.eu/terms/
+
+## Name and logo
+
+The code is under the Mozilla Public License 2.0, which gives no rights to the name and logo of Notefox. How you can use them, and the
+files to download, are at https://www.notefox.eu/logos/. A modified version you publish needs a name and a logo of its
+own.
 
 ## Screenshots
 

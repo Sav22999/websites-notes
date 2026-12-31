@@ -1,92 +1,52 @@
 <!DOCTYPE html>
+<!--
+Created by Saverio Morelli - saveriomorelli.com
+-->
 <html lang="en">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Consent Experience - Notefox</title>
-    <link rel="icon" href="/img/icon.png" type="image/png">
-    <link rel="stylesheet" href="style.css">
+    <meta charset="utf-8">
+    <title>Notefox</title>
+    <link rel="icon" href="../img/icon.svg"/>
+    <link rel="stylesheet" href="../css/notefox.css"/>
+    <link rel="stylesheet" href="style.css"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <script src="../js/platform.js"></script>
 </head>
-<body>
-<div class="email-content">
 
-    <!-- Header -->
-    <header class="header">
-        <img id="notefox-logo--image" alt="Notefox logo" src="/img/logo-orange.svg">
-    </header>
+<body class="nf">
+<main class="nf-panel" id="welcome"></main>
 
-    <main class="main">
-        <section class="section color-2 no-bottom-padding">
-            <h1>Consent Experience</h1>
-        </section>
-
-        <!-- Short description -->
-        <section class="section color-2">
-            <p>Notefox is a free, open-source add-on that lets you take and sync notes securely. You are in control of
-                what data is sent to our servers.</p>
-        </section>
-
-        <!-- Telemetry Data Section -->
-        <section class="section">
-            <div class="toggle-header" id="telemetry-header">
-                Telemetry Data <span class="arrow">▼</span>
-            </div>
-            <div id="telemetry-details" class="expandable">
-                <h4>What they are:</h4>
-                <p>Anonymous usage data sent to Notefox, including account status, anonymous user ID, browser language,
-                    actions (save/delete note), context, website URL (if applicable), browser and OS info, and Notefox
-                    version.</p>
-                <h4>How they are used:</h4>
-                <p>Used only for anonymous internal statistics, feature usage analysis, and product improvement. Data
-                    are never shared with third parties or used for marketing.</p>
-                <p>See our <a href="https://www.notefox.eu/privacy/">Privacy Policy</a> and <a
-                        href="https://www.notefox.eu/terms/">Terms of Service</a> for details.</p>
-            </div>
-            <label class="checkbox-container">
-                <input type="checkbox" id="telemetry-consent">
-                <span class="checkbox-custom"></span>
-                <span class="checkbox-label-text">I <b>accept</b> to transmit telemetry data to the Notefox server <span
-                        class="optional-text">optional</span></span>
-            </label>
-        </section>
-
-        <!-- Error Logs Section -->
-        <section class="section">
-            <div class="toggle-header" id="errorlogs-header">
-                Error Logs Data <span class="arrow">▼</span>
-            </div>
-            <div id="errorlogs-details" class="expandable">
-                <h4>What they are:</h4>
-                <p>Anonymous technical error data including error messages, context (page or popup), date/time, website
-                    URL (if applicable), Notefox version, and anonymous user ID.</p>
-                <h4>How they are used:</h4>
-                <p>Used exclusively to detect and fix bugs, improve add-on stability, and enhance user experience. Data
-                    are never shared for marketing or statistics.</p>
-                <p>See our <a href="https://www.notefox.eu/privacy/">Privacy Policy</a> and <a
-                        href="https://www.notefox.eu/terms/">Terms of Service</a> for details.</p>
-            </div>
-            <label class="checkbox-container">
-                <input type="checkbox" id="errorlogs-consent">
-                <span class="checkbox-custom"></span>
-                <span class="checkbox-label-text">I <b>accept</b> to transmit automatically error logs data to the Notefox server <span
-                        class="optional-text">optional</span></span>
-            </label>
-        </section>
-
-        <!-- Action Buttons -->
-        <div class="section color-2">
-            <button id="continue-button" class="full-width-button">Continue to use Notefox</button>
-            <button id="uninstall-button" class="link-button">I don’t want to use Notefox anymore</button>
-        </div>
-    </main>
-
-    <!-- Footer -->
-    <footer class="footer">
-        <p class="small-text center-text">You might also be interested in the <a href="https://www.notefox.eu/terms/">Terms
-            of Service</a> and the <a href="https://www.notefox.eu/privacy/">Privacy Policy</a> of Notefox.</p>
-    </footer>
-</div>
-
+<script src="../js/ui-icons.js"></script>
+<script src="../js/ui.js"></script>
+<script src="../js/languages.js"></script>
+<script src="../js/error-logs.js"></script>
+<script src="../js/definitions.js"></script>
+<script src="../js/languages/en-UK/strings.js"></script>
+<script src="../js/languages/it-IT/strings.js"></script>
+<script src="../js/languages/ar-SA/strings.js"></script>
+<script src="../js/languages/zh-CN/strings.js"></script>
+<script src="../js/languages/zh-TW/strings.js"></script>
+<script src="../js/languages/cs-CZ/strings.js"></script>
+<script src="../js/languages/da-DK/strings.js"></script>
+<script src="../js/languages/nl-NL/strings.js"></script>
+<script src="../js/languages/fi-FI/strings.js"></script>
+<script src="../js/languages/fr-FR/strings.js"></script>
+<script src="../js/languages/de-DE/strings.js"></script>
+<script src="../js/languages/el-GR/strings.js"></script>
+<script src="../js/languages/ja-JP/strings.js"></script>
+<script src="../js/languages/no-NO/strings.js"></script>
+<script src="../js/languages/pl-PL/strings.js"></script>
+<script src="../js/languages/pt-PT/strings.js"></script>
+<script src="../js/languages/pt-BR/strings.js"></script>
+<script src="../js/languages/ro-RO/strings.js"></script>
+<script src="../js/languages/ru-RU/strings.js"></script>
+<script src="../js/languages/es-ES/strings.js"></script>
+<script src="../js/languages/sv-SE/strings.js"></script>
+<script src="../js/languages/uk-UA/strings.js"></script>
+<script src="../js/languages/ia/strings.js"></script>
+<script src="../js/page.js"></script>
 <script src="privacy.js"></script>
 </body>
+
 </html>

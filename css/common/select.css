@@ -1,0 +1,23 @@
+/* Choice in a list, drawn by Notefox: the button looks like a field, the panel like every other popover */
+.nf .nf-select { display: inline-flex; align-items: center; gap: var(--space-8); max-width: 100%; min-width: 0; height: var(--control); padding: 0 12px 0 var(--space-16); border: 2px solid transparent; border-radius: var(--radius); background: var(--section); color: var(--text); font: 400 var(--fs-field)/1.3 var(--font-ui); text-align: start; cursor: pointer; }
+.nf .nf-select > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nf .nf-select > svg { flex: none; transition: transform 0.12s; }
+.nf .nf-select[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.nf .nf-select:hover { background: var(--tint); }
+.nf .nf-select:focus-visible, .nf .nf-select[aria-expanded="true"] { border-color: var(--primary); outline: none; }
+.nf .nf-select:disabled { opacity: 0.55; cursor: default; }
+.nf .nf-field .nf-select, .nf .nf-select--wide { display: flex; width: 100%; }
+.nf .nf-panel .nf-select, .nf .nf-row .nf-select { background: var(--background); }
+.nf .nf-select-panel { position: fixed; z-index: 60; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-6); border-radius: var(--radius); background: var(--popover); color: var(--text); box-shadow: var(--shadow-popover); font: 400 var(--fs-body)/1.3 var(--font-ui); }
+.nf .nf-select-panel [role="option"] { display: flex; align-items: center; gap: var(--space-8); min-height: 36px; box-sizing: border-box; padding: var(--space-6) var(--space-10); border-radius: var(--radius-inner); cursor: pointer; overflow-wrap: anywhere; }
+.nf .nf-select-panel [role="option"] > span { flex: 1; min-width: 0; }
+.nf .nf-select-panel [role="option"] > svg { flex: none; color: var(--accent); visibility: hidden; }
+.nf .nf-select-panel [aria-selected="true"] { font-weight: 700; }
+.nf .nf-select-panel [aria-selected="true"] > svg { visibility: visible; }
+.nf .nf-select-panel .nf-select--active { background: var(--tint); }
+.nf .nf-select-panel [aria-disabled="true"] { opacity: 0.55; cursor: default; }
+@media (pointer: coarse) { .nf .nf-select-panel [role="option"] { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .nf .nf-select > svg { transition: none; } }
+@media (forced-colors: active) { .nf .nf-select, .nf .nf-select-panel { border: 1px solid; } .nf .nf-select-panel .nf-select--active { outline: 2px solid; } }
+/* The real field stays in the page for the form, its label and its value */
+.nf .nf-select-source { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; appearance: none; }

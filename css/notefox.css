@@ -1,0 +1,479 @@
+/*
+ * The base of all the pages of the add-on.
+ * css/common contains the files shared with the other Notefox products: don't edit them here.
+ * The behaviour of the "ui-" classes is in js/ui.js
+ */
+@import "common/fonts.css";
+@import "common/tokens.css";
+@import "common/components.css";
+@import "common/select.css";
+
+html {
+    background: var(--background);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+html.ui-has-dialog, html.ui-has-dialog body {
+    overflow: hidden;
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+}
+
+[hidden], .nf [hidden], .hidden, .nf .hidden {
+    display: none !important;
+}
+
+.nf .ui-grow {
+    flex: 1;
+    min-width: 0;
+}
+
+.nf .ui-disabled, .nf .nf-row.ui-disabled {
+    opacity: 0.55;
+}
+
+.nf .nf-icon-button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.nf .nf-icon-button[aria-pressed="true"] {
+    background: var(--selected);
+    color: var(--accent);
+}
+
+.nf .ui-danger {
+    color: var(--danger);
+}
+
+.nf .ui-muted {
+    color: var(--text-muted);
+}
+
+.ui-hidden-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Dialogs */
+.nf.ui-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    overflow: auto;
+    background: var(--backdrop);
+}
+
+.nf .nf-dialog {
+    max-width: var(--ui-dialog-width, 520px);
+    max-height: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.nf .nf-dialog:not(:has(> footer)) {
+    grid-template-rows: auto minmax(0, 1fr);
+}
+
+/* a pressed button of the formats has the colours of the bar the other way round: "--pressed" is
+   the main colour of the theme, made readable on the colour of its text */
+.nf .nf-format button[aria-pressed="true"],
+.nf .nf-format button[aria-expanded="true"] {
+    color: var(--pressed, var(--accent));
+}
+
+.nf .nf-format button[aria-expanded="true"] .nf-ink-bar {
+    border-color: var(--pressed, var(--accent));
+}
+
+.nf input[type="radio"]:focus-visible {
+    border-radius: 50%;
+}
+
+/* the outline goes around the whole field */
+.nf .nf-search input:focus-visible {
+    outline: none;
+}
+
+.nf .nf-search label:has(input:focus-visible) {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.nf .nf-dialog:focus {
+    outline: none;
+}
+
+.nf .nf-dialog__head h2 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.nf .nf-dialog__head .ui-dialog-close {
+    margin: -6px -8px -6px 0;
+}
+
+.nf .ui-dialog-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 16px;
+    /* room for the outline of the focused fields */
+    margin: -6px;
+    padding: 6px;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+}
+
+.nf .ui-dialog-body:empty {
+    display: none;
+}
+
+.nf .ui-prompt-about {
+    display: grid;
+    gap: 6px;
+    font-size: var(--fs-small);
+}
+
+.nf .ui-prompt-about:empty {
+    display: none;
+}
+
+.nf .nf-dialog p strong, .nf .nf-dialog p b {
+    color: var(--text);
+}
+
+.nf .ui-dialog-first {
+    margin-right: auto;
+    display: flex;
+    align-items: center;
+}
+
+.nf .nf-choices .ui-choices-title {
+    padding: 2px 4px 0;
+}
+
+.nf .nf-choice {
+    cursor: pointer;
+}
+
+.nf .nf-choice input {
+    margin: 0;
+}
+
+.nf .nf-choice--plain, .nf .ui-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+}
+
+.nf .ui-check input {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    flex: none;
+    accent-color: var(--accent);
+}
+
+.nf textarea.ui-textarea {
+    width: 100%;
+    min-height: 160px;
+    padding: 12px 14px;
+    border: 2px solid transparent;
+    border-radius: var(--radius);
+    background: var(--section);
+    color: var(--text);
+    font: 13px/1.5 var(--font-mono);
+    resize: vertical;
+}
+
+/* Popovers and menus */
+.nf.ui-layer {
+    position: fixed;
+    inset: 0 auto auto 0;
+    z-index: 120;
+    width: 0;
+    height: 0;
+}
+
+.nf.ui-layer .nf-popover {
+    position: fixed;
+    max-width: calc(100vw - 16px);
+    overflow: auto;
+}
+
+.nf .ui-menu-popover {
+    padding: 6px;
+    min-width: 200px;
+}
+
+.nf .ui-menu-popover > strong {
+    padding: 6px 10px 0;
+}
+
+.nf .ui-menu {
+    display: grid;
+    gap: 2px;
+}
+
+.nf .ui-menu hr {
+    width: 100%;
+    margin: 4px 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+}
+
+.nf .ui-menu button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 34px;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: var(--radius-inner);
+    background: transparent;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: start;
+}
+
+.nf .ui-menu button:hover:not(:disabled), .nf .ui-menu button:focus-visible {
+    background: var(--tint);
+}
+
+.nf .ui-menu button:disabled {
+    color: var(--text-muted);
+    cursor: default;
+}
+
+.nf .ui-menu button.ui-danger {
+    color: var(--danger);
+}
+
+.nf .ui-menu button > i {
+    display: inline-flex;
+    justify-content: center;
+    width: 20px;
+    flex: none;
+    color: var(--icon-accent);
+}
+
+.nf .ui-menu button.ui-danger > i {
+    color: inherit;
+}
+
+.nf .ui-menu button > i:empty {
+    display: none;
+}
+
+.nf .ui-menu button > span {
+    flex: 1;
+    min-width: 0;
+}
+
+.nf .ui-menu button > svg {
+    color: var(--accent);
+}
+
+/* From right to left too */
+.nf .nf-row {
+    text-align: start;
+}
+
+/* No colour: the same icon at every size, as in the apps and on the site */
+.nf .ui-swatch-none {
+    background: linear-gradient(135deg, transparent 46%, var(--danger) 46%, var(--danger) 54%, transparent 54%);
+}
+
+.nf .nf-inks .nf-swatch {
+    width: 18px;
+    height: 18px;
+}
+
+.nf .nf-inks button:hover {
+    background: var(--tint);
+}
+
+/* Messages at the bottom of the page */
+.nf.ui-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    z-index: 110;
+    width: max-content;
+    max-width: min(520px, calc(100vw - 16px));
+    transform: translateX(-50%);
+}
+
+.nf.ui-toast .nf-notice {
+    box-shadow: var(--shadow-popover);
+}
+
+/* The text of the notes */
+.ui-note {
+    font-family: var(--note-font, var(--font-note));
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+.ui-note a {
+    color: var(--accent);
+}
+
+.ui-note mark {
+    padding: 0 3px;
+    border-radius: 4px;
+    background: var(--highlight);
+    color: var(--text);
+}
+
+.ui-note code, .ui-note pre {
+    padding: 0 4px;
+    border-radius: 5px;
+    background: var(--section);
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+}
+
+.ui-note img {
+    max-width: 100%;
+}
+
+.ui-note h1, .ui-note h2, .ui-note h3, .ui-note h4, .ui-note h5, .ui-note h6 {
+    margin: 0;
+    line-height: 1.35;
+    color: var(--title);
+}
+
+.ui-note h1 { font-size: 1.6em; }
+.ui-note h2 { font-size: 1.4em; }
+.ui-note h3 { font-size: 1.25em; }
+.ui-note h4 { font-size: 1.1em; }
+.ui-note h5 { font-size: 1em; }
+.ui-note h6 { font-size: 0.9em; }
+
+.ui-note ul, .ui-note ol {
+    margin: 2px 0;
+    padding-inline-start: 24px;
+}
+
+.ui-note blockquote {
+    margin: 4px 0;
+    padding-inline-start: 12px;
+    border-inline-start: 3px solid var(--highlight);
+}
+
+[data-text-color="red"] { color: var(--ink-red); }
+[data-text-color="orange"] { color: var(--ink-orange); }
+[data-text-color="green"] { color: var(--ink-green); }
+[data-text-color="blue"] { color: var(--ink-blue); }
+[data-text-color="purple"] { color: var(--ink-purple); }
+
+mark [data-text-color], [data-text-color] mark {
+    color: var(--text);
+}
+
+.ui-word-wrap-off {
+    white-space: pre;
+    overflow-x: auto;
+}
+
+@media (max-width: 420px) {
+    .nf.ui-backdrop {
+        padding: 12px;
+        place-items: start center;
+    }
+
+    .nf .nf-dialog {
+        padding: 16px;
+        gap: 12px;
+    }
+
+    .nf .nf-dialog__head h2 {
+        font-size: 18px;
+    }
+
+    .nf .nf-dialog__actions {
+        gap: 8px;
+    }
+}
+
+/* On the side of the page, also when the message is written in the other direction */
+.nf .server-message-title, .nf .server-message-text {
+    text-align: match-parent;
+}
+
+.nf .server-message-text {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.nf .nf-dialog__head > svg {
+    flex: none;
+    color: var(--warning);
+}
+
+/* A dialog which comes from the bottom of a small screen, with large things for the fingers */
+.nf.ui-sheet {
+    place-items: end stretch;
+    padding: 24px 0 0;
+}
+
+.nf.ui-sheet .nf-dialog {
+    max-width: none;
+    padding: 20px 16px calc(16px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+}
+
+.nf.ui-sheet .nf-rule__modes {
+    gap: var(--space-10);
+}
+
+.nf.ui-sheet .nf-rule__modes button {
+    min-height: 60px;
+}
+
+.nf.ui-sheet .nf-rule__modes button:not([aria-pressed="true"]) {
+    background: var(--section);
+}
+
+.nf.ui-sheet .nf-scope button {
+    min-height: 44px;
+    padding: 0 6px;
+}
+
+.nf.ui-sheet .nf-dialog__actions .nf-button {
+    flex: 1;
+    min-height: 48px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .nf .nf-toggle::before, .nf .nf-sticky-tab {
+        transition: width 0.15s ease;
+    }
+}
+
+/* In the dark themes the dialogs have the colour of the sections: what is inside must be told apart */
+[data-theme="dark"] .nf .nf-dialog .nf-field input, [data-theme="dark"] .nf .nf-dialog .nf-field select,
+[data-theme="dark"] .nf .nf-dialog textarea.ui-textarea, [data-theme="dark"] .nf .nf-dialog .nf-rows {
+    background: var(--background);
+}
+
+.nf .nf-dialog__actions .nf-first:not(.nf-button--plain) {
+    padding: 0 var(--space-16);
+}

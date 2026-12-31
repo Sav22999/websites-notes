@@ -94,6 +94,31 @@ function pruneDeletedNotes(deleted) {
 let deletedNotesQueue = Promise.resolve();
 
 /**
+ * Now, or just after what is already there. When the clock is behind the one of the other devices
+ * (the dates are local: another time zone is enough) a change would be taken for something old, and
+ * dropped by the synchronisation.
+ * @param newest {number} - time of the newest thing which is changed
+ * @returns {string}
+ */
+function getDateAfter(newest) {
+    const now = getDate();
+    if (noteDateToTime(now) >= newest) return now;
+    const date = new Date(newest + 1000);
+    const two = (value) => String(value).padStart(2, "0");
+    return date.getFullYear() + "-" + two(date.getMonth() + 1) + "-" + two(date.getDate()) + " " + two(date.getHours()) + ":" + two(date.getMinutes()) + ":" + two(date.getSeconds());
+}
+
+/**
+ * Date of a change to a note: never before the newest one of its address, moves included
+ * @param entry {Object|undefined} - the notes of the address
+ * @returns {string}
+ */
+function getChangeDate(entry) {
+    const notes = entry && Array.isArray(entry["all-notes"]) ? entry["all-notes"] : [];
+    return getDateAfter(Math.max(0, ...notes.flatMap((note) => note ? [noteDateToTime(note["last-update"]), noteDateToTime(note["moved-at"])] : [])));
+}
+
+/**
  * Record the notes the user is deleting: call it before removing them
  * @param items {Array<{url: string, notes: Array, indexes: (Array<number>|undefined)}>} -
  * all the notes of the url and the indexes of the deleted ones (all when it is omitted)
@@ -118,8 +143,11 @@ function recordDeletedNotes(items) {
 
     //one at a time, otherwise two close deletions would overwrite each other
     deletedNotesQueue = deletedNotesQueue.then(async () => {
-        const result = await chrome.storage.local.get(DELETED_NOTES_KEY);
-        await chrome.storage.local.set({[DELETED_NOTES_KEY]: pruneDeletedNotes(Object.assign({}, result[DELETED_NOTES_KEY], toRecord))});
+        const result = await browser.storage.local.get(DELETED_NOTES_KEY);
+        const deleted = Object.assign({}, result[DELETED_NOTES_KEY]);
+        //deleted again: the last record must win over the one the other devices have
+        for (let key in toRecord) deleted[key] = Object.assign(toRecord[key], {"at": getDateAfter(noteDateToTime(deleted[key] && deleted[key]["at"]))});
+        await browser.storage.local.set({[DELETED_NOTES_KEY]: pruneDeletedNotes(deleted)});
     }).catch((e) => {
         console.error("[note-identity.js::recordDeletedNotes] ", e);
         onError("note-identity.js::recordDeletedNotes", e.message);

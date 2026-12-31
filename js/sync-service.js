@@ -8,6 +8,8 @@
  */
 
 const SYNC_STATE_KEYS = ["sync-revision", "sync-status", "sync-last-error"];
+//how every note was at the last synchronisation: only on this device, never in the snapshot
+const SYNC_BASE_KEY = "sync-base";
 
 const SYNC_STATUS_IDLE = "idle";
 const SYNC_STATUS_SYNCING = "syncing";
@@ -23,7 +25,7 @@ let sync_running = false;
  * @returns {Promise<{revision: (number|null), status: string, error: (number|null)}>}
  */
 async function getSyncState() {
-    const result = await chrome.storage.local.get(SYNC_STATE_KEYS);
+    const result = await browser.storage.local.get(SYNC_STATE_KEYS);
     return {
         revision: result["sync-revision"] !== undefined && result["sync-revision"] !== null ? Number.parseInt(result["sync-revision"], 10) : null,
         status: result["sync-status"] !== undefined ? result["sync-status"] : SYNC_STATUS_IDLE,
@@ -35,11 +37,52 @@ async function setSyncRevision(revision) {
     if (revision === undefined || revision === null) return;
     const value = Number.parseInt(revision, 10);
     if (Number.isNaN(value)) return;
-    await chrome.storage.local.set({"sync-revision": value});
+    await browser.storage.local.set({"sync-revision": value});
 }
 
 async function setSyncStatus(status, error = null) {
-    await chrome.storage.local.set({"sync-status": status, "sync-last-error": error});
+    const state = {"sync-status": status, "sync-last-error": error};
+    if (status !== SYNC_STATUS_SYNCING) state["sync-last-attempt"] = getDate();
+    await browser.storage.local.set(state);
+}
+
+/**
+ * The server has this snapshot: its "last-update" tells whether something has been changed since
+ * then, without comparing the clocks of two devices
+ * @param snapshot {object}
+ */
+async function setSynced(snapshot) {
+    await setSyncBase(snapshot);
+    await browser.storage.local.set({
+        "sync-status": SYNC_STATUS_SYNCED, "sync-last-error": null, "sync-last-attempt": getDate(), "sync-last-success": getDate(),
+        "sync-last-update": snapshot["last-update"] !== undefined ? snapshot["last-update"] : null
+    });
+}
+
+/**
+ * The notes of the last synchronisation, or null when this device has none: it has never been
+ * synchronised, or not with a version which records them
+ * @returns {Promise<object|null>}
+ */
+async function getSyncBase() {
+    const result = await browser.storage.local.get(SYNC_BASE_KEY);
+    return result[SYNC_BASE_KEY] !== undefined ? result[SYNC_BASE_KEY] : null;
+}
+
+/**
+ * Remember the notes the server has
+ * @param snapshot {object}
+ */
+async function setSyncBase(snapshot) {
+    const base = {};
+    ["websites", "websites-archive"].forEach((key) => {
+        const websites = snapshot[key];
+        for (let url in websites) {
+            const notes = getSyncNotes(websites, url);
+            getNoteIds(url, notes).forEach((id, index) => base[getDeletedNoteKey(url, id)] = getNoteState(notes[index]));
+        }
+    });
+    if (JSON.stringify(base) !== JSON.stringify(await getSyncBase())) await browser.storage.local.set({[SYNC_BASE_KEY]: base});
 }
 
 /**
@@ -47,7 +90,7 @@ async function setSyncStatus(status, error = null) {
  * @returns {Promise<{"login-id": string, token: string}|null>}
  */
 async function getSyncAccount() {
-    const result = await chrome.storage.sync.get(["notefox-account"]);
+    const result = await browser.storage.sync.get(["notefox-account"]);
     const account = result["notefox-account"];
     if (account === undefined || account === null || account["login-id"] === undefined || account["token"] === undefined) return null;
     return account;
@@ -58,7 +101,7 @@ async function getSyncAccount() {
  * @returns {Promise<object>}
  */
 async function buildLocalSnapshot() {
-    const getStorageTemp = await chrome.storage.local.get(["storage"]);
+    const getStorageTemp = await browser.storage.local.get(["storage"]);
     const result = await sync_local.get(["sticky-notes-coords", "sticky-notes-opacity", "sticky-notes-sizes", "websites", "websites-archive", "labels-registry", DELETED_NOTES_KEY, "last-update"]);
 
     //every note needs an id, so that its deletion can be recognized on the other devices
@@ -385,20 +428,209 @@ function mergeSnapshots(local, server) {
 }
 
 /**
- * Parse the "data" field of an answer of the API
+ * What a version of a note is: its content and how many times it has been moved
+ */
+function getNoteState(note) {
+    //what somebody has written apart from the rest: the merge can date again a note which nobody has changed
+    const text = hashNoteText(JSON.stringify([note["title"] || "", note["notes"] || ""]));
+    return text + "@" + hashNoteText(getNoteFingerprint(note)) + ":" + (Number(note["move-count"]) || 0);
+}
+
+/**
+ * The versions up to 5.0.0.5 don't give an id to the notes: they get it from their content, on
+ * every device which receives them. One which is edited there comes back as if it were another one,
+ * so here it is recognised from its text and it keeps one id, the one of the server if it has any:
+ * otherwise it would exist twice.
+ * @returns {{local: object, server: object, base: (object|null)}} - copies, where every note has an id
+ */
+function matchNotesWithoutId(local, server, base) {
+    const deleted = mergeDeletedNotes(local[DELETED_NOTES_KEY], server[DELETED_NOTES_KEY]);
+    const known = base !== null ? Object.assign({}, base) : null;
+    const [mine, theirs] = [local, server].map((side) => {
+        const copy = Object.assign({}, side);
+        ["websites", "websites-archive"].forEach((store) => {
+            if (copy[store]) copy[store] = migrateWebsites(JSON.parse(JSON.stringify(copy[store])));
+        });
+        return copy;
+    });
+    const getNotes = (side, url) => getSyncNotes(side["websites"], url).concat(getSyncNotes(side["websites-archive"], url));
+    const getWords = (note) => new Set((note["notes"] || "").replace(/<[^>]*>|&[a-z]+;/gi, " ").toLowerCase().match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|[\p{L}\p{N}]+/gu) || []);
+
+    const withoutId = new Set();
+    for (let url in theirs["websites"]) getSyncNotes(theirs["websites"], url).forEach((note) => !note["note-id"] && withoutId.add(note));
+    [mine, theirs].forEach((side) => ["websites", "websites-archive"].forEach((store) => ensureNoteIds(side[store])));
+
+    for (let url in theirs["websites"]) {
+        const isFromContent = (note) => note["note-id"] === hashNoteText(url + "\n" + getNoteFingerprint(note));
+        const isUnknown = (note, others) => !others.some((item) => item["note-id"] === note["note-id"]) && deleted[getDeletedNoteKey(url, note["note-id"])] === undefined;
+        const here = getNotes(mine, url);
+        const there = getNotes(theirs, url);
+        //a note which was on the server and isn't there any more, without having been deleted
+        let missing = here.filter((note) => isUnknown(note, there) && (known === null || known[getDeletedNoteKey(url, note["note-id"])] !== undefined));
+        getSyncNotes(theirs["websites"], url).forEach((note) => {
+            const key = getDeletedNoteKey(url, note["note-id"]);
+            if (missing.length === 0 || !isUnknown(note, here) || (known !== null ? known[key] !== undefined : !withoutId.has(note))) return;
+            const words = getWords(note);
+            let best = null;
+            let best_score = 0.75;
+            missing.forEach((item) => {
+                if (!withoutId.has(note) && !isFromContent(note) && !isFromContent(item)) return;
+                const others = getWords(item);
+                const score = Array.from(words).filter((word) => others.has(word)).length / Math.min(words.size, others.size);
+                if (score >= best_score) [best, best_score] = [item, score];
+            });
+            if (best === null) return;
+            missing = missing.filter((item) => item !== best);
+            if (withoutId.has(note)) {
+                note["note-id"] = best["note-id"];
+            } else {
+                known[key] = known[getDeletedNoteKey(url, best["note-id"])];
+                best["note-id"] = note["note-id"];
+            }
+        });
+    }
+    return {local: mine, server: theirs, base: known};
+}
+
+/**
+ * mergeSnapshots() takes a whole address from the device which changed it last: when two devices
+ * have changed different notes of the same address, the ones of the other would be lost. Here they
+ * are put back as a new edit, which also the previous versions accept.
+ * A note which is missing on one side only has not been deleted (see js/note-identity.js).
+ * @param local {object} - the snapshot of this device
+ * @param server {object} - the snapshot answered by the server
+ * @param base {object|null} - the notes of the last synchronisation, see getSyncBase()
+ * @returns {object} - the merged snapshot
+ */
+function mergeWithBase(local, server, base = null) {
+    if (local === undefined || local === null || server === undefined || server === null) return mergeSnapshots(local, server);
+
+    ({local, server, base} = matchNotesWithoutId(local, server, base));
+    const merged = mergeSnapshots(local, server);
+    const websites = merged["websites"];
+    const archive = merged["websites-archive"] || {};
+    const isEmpty = (note) => ((note["title"] || "") + (note["notes"] || "")).replace(/<(?!img\b)[^>]*>|&nbsp;|\s/gi, "") === "" && !(Array.isArray(note["attachments"]) && note["attachments"].length > 0);
+    const [here, there, archived_here, archived_there] = [local["websites"], server["websites"], local["websites-archive"], server["websites-archive"]].map((side) => {
+        const copy = migrateWebsites(JSON.parse(JSON.stringify(side || {})));
+        ensureNoteIds(copy);
+        applyDeletedNotes(copy, merged[DELETED_NOTES_KEY] || {});
+        const notes = new Map();
+        for (let url in copy) getSyncNotes(copy, url).forEach((note) => notes.set(getDeletedNoteKey(url, note["note-id"]), {url: url, note: note, entry: copy[url]}));
+        return notes;
+    });
+
+    new Set([...there.keys(), ...here.keys(), ...archived_there.keys(), ...archived_here.keys()]).forEach((key) => {
+        const mine = here.get(key);
+        const other = there.get(key);
+        const in_archives = [archived_there.get(key), archived_here.get(key)];
+        const {url, entry, note: {"note-id": id}} = other || mine || in_archives[0] || in_archives[1];
+        const known = base !== null ? base[key] : undefined;
+        const getText = (note) => getNoteState(note).split("@")[0];
+        const isNew = (side) => side !== undefined && known !== undefined && getText(side.note) !== known.split("@")[0];
+
+        const archived = getSyncNotes(archive, url).find((note) => note["note-id"] === id);
+        if (archived !== undefined) {
+            //archived on a device after its text had been changed on another one, which didn't know it
+            const getContent = (note) => getNoteState(note).split(":")[0];
+            let edited = undefined;
+            //the text first: who has archived it can have changed the rest of the note, for example its colour
+            if (!isNew({note: archived})) edited = [other, mine].concat(in_archives).find(isNew);
+            if (edited === undefined && known !== undefined && getContent(archived) === known.split(":")[0]) edited = [other, mine].find((side) => side !== undefined && getContent(side.note) !== known.split(":")[0]);
+            if (edited === undefined) return;
+            const moves = {"moved-at": archived["moved-at"], "move-count": archived["move-count"]};
+            archive[url]["all-notes"] = archive[url]["all-notes"].map((note) => note === archived ? Object.assign({}, edited.note, moves) : note);
+            return;
+        }
+
+        if (other === undefined && mine === undefined) return;
+
+        let best = (other || mine).note;
+        if (mine !== undefined && other !== undefined) {
+            //changed on one side only: that change is the good one, whatever the clocks of the devices say
+            const [mine_changed, other_changed] = [mine, other].map((side) => known !== getNoteState(side.note));
+            if (mine_changed && (!other_changed || compareSyncNotes(mine.note, other.note) > 0)) best = mine.note;
+            //only one has another text than the last synchronisation: it is the new one, whatever the dates say
+            if (isNew(mine) !== isNew(other)) best = (isNew(mine) ? mine : other).note;
+        }
+        //the new text is in the archive of a device, and the other one has only put the old one back in its address
+        const written = isNew({note: best}) ? undefined : in_archives.find(isNew);
+        if (written !== undefined) best = Object.assign({}, written.note, {"moved-at": best["moved-at"], "move-count": best["move-count"]});
+        const notes = getSyncNotes(websites, url);
+        const current = notes.find((note) => note["note-id"] === id);
+        if (isEmpty(best) || (current !== undefined && getNoteState(current) === getNoteState(best))) return;
+        if (current === undefined) {
+            //the same text with another id, which its device doesn't have: it is already there
+            const side = mine !== undefined && best === mine.note ? local : server;
+            const own = getSyncNotes(side["websites"], url).concat(getSyncNotes(side["websites-archive"], url)).map((note) => note["note-id"]);
+            if (notes.concat(getSyncNotes(archive, url)).some((note) => note["notes"] === best["notes"] && note["title"] === best["title"] && !own.includes(note["note-id"]))) return;
+        }
+
+        //newer than the whole address, otherwise the other devices would choose their own copy of it
+        const time = Math.max(syncDateToTime(getDate()), syncDateToTime(best["last-update"]), (getEntryLastUpdate(websites[url]) || 0) + 1000);
+        best = Object.assign({}, best, {"last-update": formatSyncDate(time)});
+        websites[url] = Object.assign({}, websites[url] || entry, {"all-notes": current !== undefined ? notes.map((note) => note === current ? best : note) : notes.concat([best])});
+        if (syncDateToTime(merged["last-update"]) < time) merged["last-update"] = best["last-update"];
+    });
+    return merged;
+}
+
+/**
+ * Whether two snapshots say the same: neither the order of the fields (Chrome sorts them, Firefox
+ * doesn't) nor the "notefox" section (the version of the device) count. Otherwise two devices would
+ * go on sending the same notes to each other.
+ */
+function isSameSnapshot(a, b) {
+    const normalize = (value) => {
+        if (Array.isArray(value)) return value.map(normalize);
+        if (value === null || typeof value !== "object") return value;
+        const result = {};
+        Object.keys(value).sort().forEach((key) => result[key] = normalize(value[key]));
+        return result;
+    };
+    const [text_a, text_b] = [a, b].map((snapshot) => JSON.stringify(normalize(Object.assign({}, snapshot, {"notefox": undefined}))));
+    return text_a === text_b;
+}
+
+/**
+ * @param time {number} - milliseconds
+ * @returns {string} - "YYYY-MM-DD HH:MM:SS", like getDate()
+ */
+function formatSyncDate(time) {
+    const date = new Date(time);
+    const two = (value) => String(value).padStart(2, "0");
+    return date.getFullYear() + "-" + two(date.getMonth() + 1) + "-" + two(date.getDate()) + " " + two(date.getHours()) + ":" + two(date.getMinutes()) + ":" + two(date.getSeconds());
+}
+
+/**
+ * The date sent with a snapshot is only informative, but the server refuses it when it is
+ * missing (nothing has been written yet) or in the future
+ */
+function getSentDate(snapshot) {
+    const now = syncDateToTime(getDate());
+    return formatSyncDate(Math.min(syncDateToTime(snapshot["last-update"]) || now, now));
+}
+
+/**
+ * Parse the "data" field of an answer of the API. It throws when the data can't be read: they must
+ * never be taken for an empty account, which would be overwritten.
  * @param value {string|object|undefined|null}
  * @returns {object|null}
  */
 function parseSnapshot(value) {
-    if (value === undefined || value === null) return null;
-    if (typeof value === "object") return value;
-    try {
-        return JSON.parse(value);
-    } catch (e) {
-        console.error("[sync-service.js::parseSnapshot] Invalid snapshot", e);
-        onError("sync-service.js::parseSnapshot", "Invalid snapshot: " + e.message);
-        return null;
-    }
+    if (value === undefined || value === null || value === "") return null;
+    return typeof value === "object" ? value : JSON.parse(value);
+}
+
+/**
+ * True when the server has data (its revision is over 0) and answers without them, for example because it
+ * can't decrypt them. They must never be taken for an empty account: nothing is merged, learnt or sent, and
+ * it is retried at the next synchronisation.
+ * @param snapshot {object|null} - what the server gave
+ * @param revision {number|null} - the revision of the server
+ * @returns {boolean}
+ */
+function isUnreadableSnapshot(snapshot, revision) {
+    return snapshot === null && revision !== null && revision > 0;
 }
 
 /**
@@ -424,7 +656,8 @@ async function handleSyncError(context, result) {
 
     if (!isNetworkFailure(result.code)) {
         console.error(`[sync-service.js::${context}] Error: `, result);
-        onError("sync-service.js::" + context, JSON.stringify({code: result.code, description: result.description}));
+        //the session has expired: it's normal, and the person is told by check_user()
+        if (!isAuthError(result.code)) onError("sync-service.js::" + context, JSON.stringify({code: result.code, description: result.description}));
     }
 }
 
@@ -445,7 +678,9 @@ async function syncPull() {
         const result = await apiDataGet(account["login-id"], account["token"]);
 
         if (result.code === 201) {
-            //no data on the server yet: send the local snapshot
+            //no data on the server yet, or not any more: send the local snapshot. The revision
+            //this device knows would be refused forever
+            await browser.storage.local.remove(["sync-revision", SYNC_BASE_KEY]);
             await syncPush(true);
             return result;
         }
@@ -457,6 +692,11 @@ async function syncPull() {
 
         const server_revision = result.data["revision"] !== undefined ? Number.parseInt(result.data["revision"], 10) : null;
         const server_snapshot = parseSnapshot(result.data["data"]);
+        if (isUnreadableSnapshot(server_snapshot, server_revision)) {
+            await setSyncStatus(SYNC_STATUS_FAILED);
+            return result;
+        }
+
         const state = await getSyncState();
         const local_snapshot = await buildLocalSnapshot();
 
@@ -469,24 +709,25 @@ async function syncPull() {
         if (state.revision !== null && server_revision !== null && state.revision === server_revision) {
             //nothing new on the server: send the local changes, if any
             await setSyncRevision(server_revision);
-            if (JSON.stringify(local_snapshot) !== JSON.stringify(server_snapshot)) {
+            if (!isSameSnapshot(local_snapshot, server_snapshot)) {
                 await syncPush(true);
             } else {
-                await setSyncStatus(SYNC_STATUS_SYNCED);
+                await setSynced(local_snapshot);
             }
             return result;
         }
 
         //the server has something this device has never seen: merge, never choose
-        const merged = mergeSnapshots(local_snapshot, server_snapshot);
+        const merged = mergeWithBase(local_snapshot, server_snapshot, await getSyncBase());
         await applySnapshot(merged);
         await setSyncRevision(server_revision);
+        await setSyncBase(server_snapshot);
 
-        if (JSON.stringify(merged) !== JSON.stringify(server_snapshot)) {
+        if (!isSameSnapshot(merged, server_snapshot)) {
             //the merge added something: it must be sent back
             await syncPush(true);
         } else {
-            await setSyncStatus(SYNC_STATUS_SYNCED);
+            await setSynced(merged);
         }
 
         syncUpdateFromServer();
@@ -522,11 +763,13 @@ async function syncPush(already_running = false) {
         const snapshot = await buildLocalSnapshot();
         const state = await getSyncState();
 
-        const result = await apiDataInsert(account["login-id"], account["token"], correctDatetime(snapshot["last-update"]), JSON.stringify(snapshot), state.revision);
+        //0: this device has never seen what the server has. Without it the server accepts the write over any data
+        const revision = state.revision !== null ? state.revision : 0;
+        const result = await apiDataInsert(account["login-id"], account["token"], getSentDate(snapshot), JSON.stringify(snapshot), revision);
 
         if (result.code === 200) {
             if (result.data !== null && result.data !== undefined) await setSyncRevision(result.data["revision"]);
-            await setSyncStatus(SYNC_STATUS_SYNCED);
+            await setSynced(snapshot);
             return result;
         }
 
@@ -562,11 +805,17 @@ async function resolveSyncConflict(account, conflict, attempt = 0) {
 
     const server_snapshot = parseSnapshot(conflict["data"]);
     const revision = conflict["revision"] !== undefined ? Number.parseInt(conflict["revision"], 10) : null;
+    if (isUnreadableSnapshot(server_snapshot, revision)) {
+        await setSyncStatus(SYNC_STATUS_FAILED);
+        return null;
+    }
+
     const local_snapshot = await buildLocalSnapshot();
-    const merged = mergeSnapshots(local_snapshot, server_snapshot);
+    const merged = mergeWithBase(local_snapshot, server_snapshot, await getSyncBase());
 
     await applySnapshot(merged);
     await setSyncRevision(revision);
+    if (server_snapshot !== null) await setSyncBase(server_snapshot);
     syncUpdateFromServer();
 
     if (attempt > 0) {
@@ -575,11 +824,11 @@ async function resolveSyncConflict(account, conflict, attempt = 0) {
         return null;
     }
 
-    const result = await apiDataInsert(account["login-id"], account["token"], correctDatetime(merged["last-update"]), JSON.stringify(merged), revision);
+    const result = await apiDataInsert(account["login-id"], account["token"], getSentDate(merged), JSON.stringify(merged), revision);
 
     if (result.code === 200) {
         if (result.data !== null && result.data !== undefined) await setSyncRevision(result.data["revision"]);
-        await setSyncStatus(SYNC_STATUS_SYNCED);
+        await setSynced(merged);
         return result;
     }
 
@@ -592,6 +841,67 @@ async function resolveSyncConflict(account, conflict, attempt = 0) {
 }
 
 /**
+ * The notes of an old snapshot as if they had been written now. The devices merge their notes with
+ * the ones of the server, so replacing them is not enough: the notes the old version doesn't have
+ * must be recorded as deleted, and the ones it brings back must be newer than what replaced them.
+ * The settings and the sticky notes stay as they are.
+ * @param current {object} - the snapshot of this device
+ * @param old {object} - the snapshot to go back to
+ * @returns {object} - what has to be written
+ */
+function prepareRestoredSnapshot(current, old) {
+    const now = getDate();
+    const stores = ["websites", "websites-archive"];
+    const deleted = Object.assign({}, current[DELETED_NOTES_KEY]);
+    const content = (note) => JSON.stringify(Object.assign({}, note, {"note-id": undefined, "moved-at": undefined, "move-count": undefined}));
+    const existing = new Map();
+    const addresses = new Set();
+    stores.forEach((store) => {
+        for (let url in current[store] || {}) {
+            addresses.add(url);
+            getSyncNotes(current[store], url).forEach((note) => existing.set(getDeletedNoteKey(url, note["note-id"]), {store: store, note: note}));
+        }
+    });
+
+    const restored = {"last-update": now};
+    stores.forEach((store) => {
+        const websites = migrateWebsites(JSON.parse(JSON.stringify(old[store] || {})));
+        ensureNoteIds(websites);
+        for (let url in websites) {
+            getSyncNotes(websites, url).forEach((note) => {
+                const key = getDeletedNoteKey(url, note["note-id"]);
+                const found = existing.get(key);
+                const record = deleted[key];
+                existing.delete(key);
+                delete deleted[key];
+                if (found && found.store === store && content(found.note) === content(note)) {
+                    Object.assign(note, found.note); //it is the same: nothing to say to the other devices
+                    return;
+                }
+                const moves = Math.max(Number(note["move-count"]) || 0, found ? Number(found.note["move-count"]) || 0 : 0, record ? Number(record["moves"]) || 0 : 0);
+                if (record || (found && found.store !== store)) {
+                    note["moved-at"] = now;
+                    note["move-count"] = moves + 1;
+                } else if (moves > 0) {
+                    note["move-count"] = moves;
+                }
+                //the other devices keep the newest version of an address, with all its notes
+                if (record || addresses.has(url)) note["last-update"] = now;
+            });
+        }
+        restored[store] = websites;
+    });
+    existing.forEach(({note}, key) => {
+        deleted[key] = {"version": note["last-update"] || "", "moves": Number(note["move-count"]) || 0, "at": now};
+    });
+    restored[DELETED_NOTES_KEY] = pruneDeletedNotes(deleted);
+    if (current["labels-registry"] !== undefined || old["labels-registry"] !== undefined) {
+        restored["labels-registry"] = mergeLabelsRegistriesForSync(current["labels-registry"], old["labels-registry"]);
+    }
+    return restored;
+}
+
+/**
  * Apply a snapshot coming from the synchronisation history and send it as a
  * normal insert
  * @param snapshot {object} - the snapshot to be restored
@@ -599,7 +909,7 @@ async function resolveSyncConflict(account, conflict, attempt = 0) {
  */
 async function syncRestoreSnapshot(snapshot) {
     if (snapshot === undefined || snapshot === null) return null;
-    await applySnapshot(snapshot);
+    await applySnapshot(prepareRestoredSnapshot(await buildLocalSnapshot(), snapshot));
     syncUpdateFromServer();
     return await syncPush();
 }
