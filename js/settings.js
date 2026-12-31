@@ -359,7 +359,7 @@ function getStickyGroups() {
 
     const opacity = 100 - (Number.parseInt(settings_json["default-sticky-transparency"], 10) || 0);
     const output = uiEl("output", {text: opacity + "%"});
-    const range = uiEl("input", {type: "range", min: "10", max: "100", step: "5", "aria-label": getString("sticky-opacity-title")});
+    const range = uiEl("input", {type: "range", min: "20", max: "100", step: "5", "aria-label": getString("sticky-opacity-title")});
     range.value = String(opacity);
     range.addEventListener("input", () => output.textContent = range.value + "%");
     range.addEventListener("change", () => saveSetting({"default-sticky-transparency": 100 - Number(range.value)}));

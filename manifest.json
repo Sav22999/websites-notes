@@ -99,12 +99,15 @@
   ],
   "background": {
     "scripts": [
+      "./js/platform.js",
+      "./js/languages.js",
       "./js/api/api-client.js",
       "./js/api/api-endpoints.js",
       "./js/note-identity.js",
       "./js/attachments.js",
       "./js/sync-service.js",
       "./js/background.js",
+      "./js/sticky-notes-background.js",
       "./js/attachments-background.js",
       "./js/api-service.js"
     ],

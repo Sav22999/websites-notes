@@ -7,52 +7,6 @@
  */
 
 /**
- * Create an element. Properties starting with "on" are listeners, "text" is the
- * text content, the others are attributes (null, undefined and false are skipped).
- */
-function uiEl(tag, properties = {}, ...children) {
-    const element = document.createElement(tag);
-    for (const name in properties) {
-        const value = properties[name];
-        if (value === null || value === undefined || value === false) continue;
-        if (name === "text") element.textContent = value;
-        else if (name === "class") element.className = value;
-        else if (name.startsWith("on") && typeof value === "function") element.addEventListener(name.substring(2), value);
-        else if (name.startsWith("--")) element.style.setProperty(name, value);
-        else element.setAttribute(name, value === true ? "" : value);
-    }
-    children.flat().forEach((child) => {
-        if (child !== null && child !== undefined && child !== false) element.append(child);
-    });
-    return element;
-}
-
-function uiIcon(name, size = 18) {
-    const icon = UI_ICONS[name];
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    if (!icon) return svg;
-    svg.setAttribute("viewBox", icon[0]);
-    svg.setAttribute("width", size);
-    svg.setAttribute("height", size);
-    svg.setAttribute("aria-hidden", "true");
-    if (icon[2] === 1) {
-        svg.setAttribute("fill", "none");
-        svg.setAttribute("stroke", "currentColor");
-        svg.setAttribute("stroke-width", "2.2");
-        svg.setAttribute("stroke-linecap", "round");
-        svg.setAttribute("stroke-linejoin", "round");
-    } else {
-        svg.setAttribute("fill", "currentColor");
-        svg.setAttribute("fill-rule", "evenodd");
-        svg.setAttribute("clip-rule", "evenodd");
-    }
-    //constant drawings of js/ui-icons.js
-    const drawing = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${icon[1]}</svg>`, "image/svg+xml").documentElement;
-    Array.from(drawing.childNodes).forEach((node) => svg.append(document.importNode(node, true)));
-    return svg;
-}
-
-/**
  * @param kind {string} - "" (main), "secondary", "plain", "danger", "danger-soft"
  */
 function uiButton(label, {kind = "secondary", icon = null, onclick = null, ...attributes} = {}) {

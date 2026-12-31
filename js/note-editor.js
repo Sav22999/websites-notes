@@ -1,12 +1,7 @@
 /**
  * The editor of a note, the same one in the popup and in "All notes": the bar with the
- * formats, undo and redo, paste, links and keyboard shortcuts.
- * What the formats do to the text is in js/note-html.js
+ * formats and the dialog of the links. How the text is written is in js/note-typing.js
  */
-
-const NOTE_EDITOR_HISTORY_MAX = 200;
-//while typing, the changes made in this time are undone together
-const NOTE_EDITOR_TYPING_TIME = 800;
 
 function isSettingOn(settings, name, fallback) {
     const value = settings[name];
@@ -24,122 +19,16 @@ function isSettingOn(settings, name, fallback) {
  * @param options.wide {boolean} - true to show links and lists in the bar and not in the menu
  */
 function createNoteEditor(element, options) {
-    let history = [];
-    let position = 0;
-    let lastTyping = 0;
-    let composing = false;
     let buttons = {};
     const telemetry = options.telemetry || (() => {});
     const settings = () => options.settings() || {};
 
-    /* ---------- History ---------- */
-
-    const getCaret = () => {
-        const range = getNoteSelectionRange(element);
-        if (range === null) return null;
-        const offset = (node, index) => {
-            const before = document.createRange();
-            before.selectNodeContents(element);
-            before.setEnd(node, index);
-            return before.toString().length;
-        };
-        return [offset(range.startContainer, range.startOffset), offset(range.endContainer, range.endOffset)];
-    };
-
-    const setCaret = (caret) => {
-        element.focus();
-        if (caret === null) return;
-        const range = document.createRange();
-        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-        let count = 0;
-        let started = false;
-        //when the text is shorter than the position, its end
-        range.selectNodeContents(element);
-        const end = [range.endContainer, range.endOffset];
-        range.collapse(false);
-        while (walker.nextNode()) {
-            const text = walker.currentNode;
-            if (!started && count + text.length >= caret[0]) {
-                range.setStart(text, caret[0] - count);
-                range.setEnd(...end);
-                started = true;
-            }
-            if (started && count + text.length >= caret[1]) {
-                range.setEnd(text, caret[1] - count);
-                break;
-            }
-            count += text.length;
-        }
-        const selection = window.getSelection();
-        selection.removeAllRanges();
-        selection.addRange(range);
-    };
-
-    const resetHistory = () => {
-        history = [{html: element.innerHTML, caret: null}];
-        position = 0;
-        lastTyping = 0;
-    };
-
-    const record = (typing = false) => {
-        const html = element.innerHTML;
-        if (history[position] !== undefined && history[position].html === html) return;
-        const now = Date.now();
-        const join = typing && position > 0 && position === history.length - 1 && now - lastTyping < NOTE_EDITOR_TYPING_TIME;
-        history.length = position + 1;
-        if (join) history[position] = {html: html, caret: getCaret()};
-        else {
-            history.push({html: html, caret: getCaret()});
-            if (history.length > NOTE_EDITOR_HISTORY_MAX) history.shift();
-            position = history.length - 1;
-        }
-        lastTyping = typing ? now : 0;
-    };
-
-    const changed = (typing = false) => {
-        tidyNoteElement(element);
-        record(typing);
-        refresh();
-        options.onchange();
-    };
-
-    const goTo = (index) => {
-        if (history[index] === undefined) return;
-        position = index;
-        lastTyping = 0;
-        element.innerHTML = cleanNoteHtml(history[position].html);
-        //the same text written in another way isn't a new change
-        history[position].html = element.innerHTML;
-        setCaret(history[position].caret);
-        refresh();
-        options.onchange();
-    };
-    const undo = () => goTo(position - 1);
-    const redo = () => goTo(position + 1);
+    const typing = createNoteTyping(element, {
+        onchange: () => options.onchange(), onrefresh: () => refresh(), openLink: () => openLinkDialog()
+    });
+    const {command, tag, colour, heading, undo, redo, changed, getCaret, setCaret} = typing;
 
     /* ---------- Formats ---------- */
-
-    const command = (name) => {
-        element.focus();
-        document.execCommand("styleWithCSS", false, false);
-        document.execCommand(name, false);
-        changed();
-    };
-    const tag = (name) => {
-        element.focus();
-        if (toggleNoteTag(element, name)) changed();
-        else refresh();
-    };
-    const colour = (name) => {
-        element.focus();
-        if (setNoteTextColour(element, name)) changed();
-        else refresh();
-    };
-    const heading = (name) => {
-        element.focus();
-        toggleNoteHeading(element, name);
-        changed();
-    };
 
     const clearFormatting = () => {
         element.focus();
@@ -336,8 +225,8 @@ function createNoteEditor(element, options) {
         };
         ["bold", "italic", "underline", "strikethrough"].forEach((name) => press(name, document.activeElement === element ? document.queryCommandState(name) : format[name] === true));
         ["highlighter", "link", "ul-list"].forEach((name) => press(name, format[actions[name].format] === true));
-        if (buttons["undo"]) buttons["undo"].disabled = position === 0;
-        if (buttons["redo"]) buttons["redo"].disabled = position >= history.length - 1;
+        if (buttons["undo"]) buttons["undo"].disabled = !typing.canUndo();
+        if (buttons["redo"]) buttons["redo"].disabled = !typing.canRedo();
         const ink = buttons["text-colour"].querySelector(".nf-ink-bar");
         ink.style.setProperty("--ink", format.colour === "" ? "var(--text)" : `var(--ink-${format.colour})`);
     };
@@ -347,58 +236,6 @@ function createNoteEditor(element, options) {
     //the buttons must not take the focus: the selection of the text would be lost
     options.bar.addEventListener("mousedown", (event) => event.preventDefault());
 
-    element.addEventListener("compositionstart", () => composing = true);
-    element.addEventListener("compositionend", () => {
-        composing = false;
-        changed(true);
-    });
-    element.addEventListener("input", () => {
-        if (!composing) changed(true);
-        else options.onchange();
-    });
-    element.addEventListener("beforeinput", (event) => {
-        if (event.inputType === "historyUndo" || event.inputType === "historyRedo") {
-            event.preventDefault();
-            if (event.inputType === "historyUndo") undo();
-            else redo();
-        }
-    });
-    element.addEventListener("note-format", refresh);
-    document.addEventListener("selectionchange", () => {
-        if (document.activeElement === element) refresh();
-    });
-
-    element.addEventListener("paste", (event) => {
-        //with Shift the browser gives only the plain text
-        const data = event.clipboardData;
-        const html = data.getData("text/html");
-        const text = data.getData("text/plain");
-        if (html === "" && text === "") return;
-        event.preventDefault();
-        if (html !== "") document.execCommand("insertHTML", false, cleanNoteHtml(html));
-        else document.execCommand("insertText", false, text);
-        changed();
-    });
-    element.addEventListener("drop", (event) => {
-        const html = event.dataTransfer.getData("text/html");
-        if (html === "") return;
-        event.preventDefault();
-        const place = document.caretPositionFromPoint ? document.caretPositionFromPoint(event.clientX, event.clientY) : null;
-        if (place && element.contains(place.offsetNode)) window.getSelection().collapse(place.offsetNode, place.offset);
-        document.execCommand("insertHTML", false, cleanNoteHtml(html));
-        changed();
-    });
-
-    element.addEventListener("keydown", (event) => {
-        if (!(event.ctrlKey || event.metaKey) || event.altKey || event.isComposing) return;
-        const key = event.key.toLowerCase();
-        const shortcuts = {b: "bold", i: "italic", u: "underline", s: "strikethrough", l: "link", j: "highlighter", y: "redo", z: event.shiftKey ? "redo" : "undo"};
-        if (shortcuts[key] === undefined || (event.shiftKey && key !== "z")) return;
-        event.preventDefault();
-        actions[shortcuts[key]].run();
-    });
-
-    listenNoteFormat(element);
     listenNoteLinks(element, settings, telemetry);
 
     return {
@@ -407,11 +244,8 @@ function createNoteEditor(element, options) {
         undo: undo,
         redo: redo,
         setContent: (html) => {
-            clearNotePendingFormat();
-            element.innerHTML = safeNoteHtml(html);
             element.spellcheck = isSettingOn(settings(), "spellcheck-detection", false);
-            resetHistory();
-            refresh();
+            typing.setContent(html);
         },
         focusEnd: () => setCaret([Infinity, Infinity]),
         getCaret: getCaret,

@@ -1,7 +1,3 @@
-var lang = "";
-
-var strings = []; //strings[language_code] = {};
-
 // Per-note fields: everything that lives inside an all-notes[] entry.
 // Only "type" and "domain" stay at the entry level.
 const NOTE_FIELDS = ["notes", "title", "last-update", "content", "tag-colour", "tags-text", "tag-folder", "sticky", "minimized", "pinned", "coords", "sizes", "opacity", "minimized-pos"];
@@ -78,33 +74,6 @@ function entryLastUpdateStr(entry) {
     return newest;
 }
 
-//TODO!manually: add new languages here
-const supportedLanguages = [
-    "en",
-    "it",
-    "ar",
-    "zh-CN",
-    "zh-TW",
-    "cs",
-    "da",
-    "nl",
-    "fi",
-    "fr",
-    "de",
-    "el",
-    "ja",
-    "no",
-    "pl",
-    "pt",
-    "pt-br",
-    "ro",
-    "ru",
-    "es",
-    "sv-SE",
-    "uk",
-    "ia",
-];
-
 //TODO!manually: add new fonts here
 const supportedFontFamily = [
     "Open Sans",
@@ -140,37 +109,6 @@ const textSizeValues = {
 }
 
 const webBrowserUsed = "firefox"; //TODO:change manually
-let languageToUse = pickLanguage(browser.i18n.getUILanguage().toString());
-
-/**
- * The language of the interface for a language of the browser ("it-IT", "zh-Hans", "nb-NO"...)
- * @returns {string} - one of supportedLanguages
- */
-function pickLanguage(tag) {
-    const full = tag.toLowerCase().replaceAll("_", "-");
-    const same = supportedLanguages.find((language) => language.toLowerCase() === full);
-    if (same !== undefined) return same;
-    const base = full.split("-")[0];
-    if (base === "zh") return /hant|tw|hk|mo/.test(full) ? "zh-TW" : "zh-CN";
-    if (base === "pt") return full === "pt-pt" ? "pt" : "pt-br";
-    if (base === "nb" || base === "nn") return "no";
-    return supportedLanguages.find((language) => language.toLowerCase().split("-")[0] === base) || "en";
-}
-
-/**
- * Resolve a string of the catalogue, falling back to English when the selected
- * language does not have that key yet (so it never renders "undefined")
- * @param key {string} - the key of the string
- * @param fallback {string} - the text to be used when no catalogue has the key
- * @returns {string}
- */
-function getString(key, fallback = "") {
-    if (typeof strings !== "undefined" && strings !== null) {
-        if (strings[languageToUse] !== undefined && strings[languageToUse][key] !== undefined) return strings[languageToUse][key];
-        if (strings["en"] !== undefined && strings["en"][key] !== undefined) return strings["en"][key];
-    }
-    return fallback;
-}
 
 /**
  * Message of an error code of the API: an unknown code falls back to the
@@ -178,18 +116,6 @@ function getString(key, fallback = "") {
  * @param code {number|string} - the code answered by the API
  * @returns {string}
  */
-let pluralRules = null;
-
-/**
- * A text with a number: "key-one", "key-other" and, for the languages which need them,
- * "key-zero", "key-two", "key-few" and "key-many"
- */
-function getPlural(key, count) {
-    if (pluralRules === null) pluralRules = new Intl.PluralRules(languageToUse);
-    const text = getString(key + "-" + pluralRules.select(count)) || getString(key + "-other");
-    return text.replace("{{count}}", new Intl.NumberFormat(languageToUse).format(count));
-}
-
 function getAccountErrorString(code) {
     return getString("notefox-account-message-error-" + code, getString("notefox-account-message-error-499", "Unknown error."));
 }

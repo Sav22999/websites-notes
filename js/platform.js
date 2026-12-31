@@ -4,6 +4,9 @@
  * Safari has its own version of this file, with the same names.
  */
 
+//Chrome and Edge only know "chrome"
+if (typeof browser === "undefined") globalThis.browser = chrome;
+
 const IS_SAFARI = false;
 const IS_SAFARI_TOUCH = false;
 
@@ -55,16 +58,38 @@ function requestServerPermission() {
 }
 
 /**
+ * Run a function in a page. It can't use anything which is outside of it: only its arguments.
+ * @returns {Promise<any>} what the function returns
+ */
+async function runInPage(tabId, func, ...args) {
+    const results = browser.scripting !== undefined && browser.scripting.executeScript !== undefined
+        ? await browser.scripting.executeScript({target: {tabId: tabId}, func: func, args: args})
+        : await browser.tabs.executeScript(tabId, {code: "(" + func + ")(..." + JSON.stringify(args) + ")"});
+    const result = Array.isArray(results) ? results[0] : undefined;
+    return browser.scripting !== undefined && result ? result.result : result;
+}
+
+/**
+ * Add styles and scripts of the add-on to a page, in this order. The styles win over the ones of
+ * the page and don't depend on what the page allows.
+ */
+async function addFilesToPage(tabId, styles, scripts) {
+    if (browser.scripting !== undefined && browser.scripting.executeScript !== undefined) {
+        if (styles.length > 0) await browser.scripting.insertCSS({target: {tabId: tabId}, files: styles, origin: "USER"});
+        await browser.scripting.executeScript({target: {tabId: tabId}, files: scripts});
+        return;
+    }
+    for (const file of styles) await browser.tabs.insertCSS(tabId, {file: "/" + file, cssOrigin: "user"});
+    for (const file of scripts) await browser.tabs.executeScript(tabId, {file: "/" + file});
+}
+
+/**
  * The visible text of a page
  * @returns {Promise<string>}
  */
 async function getPageText(tabId) {
-    if (browser.scripting !== undefined && browser.scripting.executeScript !== undefined) {
-        const results = await browser.scripting.executeScript({target: {tabId: tabId}, func: () => document.body.innerText});
-        return results && results[0] && typeof results[0].result === "string" ? results[0].result : "";
-    }
-    const results = await browser.tabs.executeScript(tabId, {code: "document.body.innerText"});
-    return results && typeof results[0] === "string" ? results[0] : "";
+    const text = await runInPage(tabId, () => document.body.innerText);
+    return typeof text === "string" ? text : "";
 }
 
 /**
@@ -97,4 +122,15 @@ function isOpenInSidebar() {
     if (browser.extension === undefined || typeof browser.extension.getViews !== "function") return false;
     if (browser.sidebarAction === undefined) return false;
     return browser.extension.getViews({type: "sidebar"}).includes(window);
+}
+
+/**
+ * Only the Safari extension needs a subscription: here everything starts at once
+ */
+function isUnlocked() {
+    return Promise.resolve(true);
+}
+
+function whenUnlocked(start) {
+    start();
 }

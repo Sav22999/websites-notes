@@ -3,9 +3,6 @@ var settings_json = {};
 var websites_json = {};
 var notefox_json = {};
 
-var icons_json = {};
-var theme_colours_json = {};
-
 const webBrowserUsed = "firefox";//TODO:change manually
 
 var tab_id = 0;
@@ -16,43 +13,6 @@ var current_urls = []; //0: global, 1: domain, 2: page
 const POPUP_REFRESH_URL_CHANGED_DEBOUNCE_MS = 350;
 let previous_checked_tab_url = null;
 let popup_refresh_timeout = null;
-
-let all_urls = {} //"url":"value" //value as {0:global, 1:domain, 2:page, 3:subdomain}
-
-var type_to_use = -1;
-
-var coords = {x: "20px", y: "20px"};
-var sizes = {w: "300px", h: "300px"};
-var opacity = {value: 0.8};
-var minimized_pos = {top: "15%", side: "left"};
-
-function getDefaultStickySizeFromSettings(settings) {
-    let preset = settings && settings["default-sticky-size"] ? settings["default-sticky-size"] : "medium";
-    switch (preset) {
-        case "small":
-            return {w: "240px", h: "240px"};
-        case "large":
-            return {w: "360px", h: "360px"};
-        case "very-large":
-            return {w: "420px", h: "420px"};
-        case "medium":
-        default:
-            return {w: "300px", h: "300px"};
-    }
-}
-
-function getDefaultStickyOpacityFromSettings(settings) {
-    let transparency = Number.parseInt(settings && settings["default-sticky-transparency"] !== undefined ? settings["default-sticky-transparency"] : 20, 10);
-    if (Number.isNaN(transparency)) transparency = 20;
-    transparency = Math.max(0, Math.min(90, transparency));
-    return {value: Number((1 - (transparency / 100)).toFixed(2))};
-}
-
-let opening_sticky = false;
-
-function getDefaultStickyPinned() {
-    return settings_json["default-sticky-pinned"] === true;
-}
 
 // Per-note fields: everything that lives inside an all-notes[] entry.
 // Only "type" and "domain" stay at the entry level.
@@ -114,154 +74,7 @@ function getEntryLastUpdate(entry) {
     return newest;
 }
 
-function getNoteAt(url, noteIndex) {
-    let entry = websites_json[url];
-    if (!entry || !Array.isArray(entry["all-notes"])) return undefined;
-    return entry["all-notes"][noteIndex];
-}
 
-function getStickyParamsForNote(url, noteIndex) {
-    let defaultPinned = getDefaultStickyPinned();
-    let note = getNoteAt(url, noteIndex);
-    if (!note) return {sticky: false, minimized: false, pinned: defaultPinned, coords: null, sizes: getDefaultStickySizeFromSettings(settings_json), opacity: getDefaultStickyOpacityFromSettings(settings_json), "minimized-pos": {top: (15 + noteIndex * 5) + "%", side: "left"}};
-    return {
-        sticky: note["sticky"] === true,
-        minimized: note["minimized"] === true,
-        pinned: note["pinned"] !== undefined ? note["pinned"] === true : defaultPinned,
-        coords: note["coords"] || null,
-        sizes: note["sizes"] || getDefaultStickySizeFromSettings(settings_json),
-        opacity: note["opacity"] || getDefaultStickyOpacityFromSettings(settings_json),
-        "minimized-pos": note["minimized-pos"] || {top: (15 + noteIndex * 5) + "%", side: "left"}
-    };
-}
-
-function setStickyParamForNote(url, noteIndex, paramName, paramValue) {
-    let note = getNoteAt(url, noteIndex);
-    if (note) note[paramName] = paramValue;
-}
-
-function clearStickyParamsForNote(url, noteIndex) {
-    let note = getNoteAt(url, noteIndex);
-    if (!note) return;
-    let paramsToDelete = ["coords", "sizes", "opacity", "pinned", "minimized-pos"];
-    for (let p of paramsToDelete) delete note[p];
-}
-
-function getNoteText(url, noteIndex) {
-    let note = getNoteAt(url, noteIndex);
-    return note ? (note["notes"] || "") : "";
-}
-
-function setNoteText(url, noteIndex, text) {
-    let note = getNoteAt(url, noteIndex);
-    if (note) {
-        note["notes"] = text;
-        note["last-update"] = getDate();
-    }
-}
-
-function hasAnyStickyOpen(url) {
-    let entry = websites_json[url];
-    if (!entry || !Array.isArray(entry["all-notes"])) return false;
-    return entry["all-notes"].some(n => n["sticky"] === true);
-}
-
-// --- Cross-type sticky support ------------------------------------------------
-// Sticky notes of ALL url types (global, domain, page, subdomains) can be open on
-// the same page at once. Each open sticky is identified by a composite, CSS-safe
-// token "t{typeKey}-{idx}" so DOM ids never collide between types. The content
-// script treats this token opaquely (it only concatenates and echoes it back).
-let stickyRefByToken = {};
-
-function makeStickyToken(typeKey, idx) {
-    return "t" + typeKey + "-" + idx;
-}
-
-// Returns [{typeKey, url}] for every url type that has a stored entry for this tab.
-function getStickyUrlRefs() {
-    let refs = [];
-    let g = getGlobalUrl();
-    if (websites_json[g] !== undefined) refs.push({typeKey: "0", url: g});
-    let dRaw = getDomainUrl(tab_url);
-    let d = getUrlWithSupportedProtocol(dRaw, websites_json);
-    if (d !== undefined && websites_json[d] !== undefined) refs.push({typeKey: "1", url: d});
-    let pRaw = getPageUrl(tab_url);
-    let p = getUrlWithSupportedProtocol(pRaw, websites_json);
-    if (p !== undefined && websites_json[p] !== undefined) refs.push({typeKey: "2", url: p});
-    let subs = getAllOtherPossibleUrls(tab_url);
-    subs.forEach((s, k) => {
-        let su = getUrlWithSupportedProtocol(dRaw + s, websites_json);
-        if (su !== undefined && websites_json[su] !== undefined) refs.push({typeKey: "s" + k, url: su});
-    });
-    return refs;
-}
-
-// Aggregate the open sticky notes across ALL url types and (re)build the token map.
-function getAllStickyNotesAllTypes() {
-    stickyRefByToken = {};
-    let result = [];
-    for (let ref of getStickyUrlRefs()) {
-        let entry = websites_json[ref.url];
-        if (!entry || !Array.isArray(entry["all-notes"])) continue;
-        entry["all-notes"].forEach((note, i) => {
-            let pi = getStickyParamsForNote(ref.url, i);
-            if (pi.sticky) {
-                let token = makeStickyToken(ref.typeKey, i);
-                stickyRefByToken[token] = {url: ref.url, idx: i, typeKey: ref.typeKey};
-                result.push({
-                    noteIndex: token,
-                    description: note["notes"] || "",
-                    tag_colour: note["tag-colour"] || "none",
-                    sticky: true,
-                    minimized: pi.minimized,
-                    pinned: pi.pinned,
-                    coords: pi.coords,
-                    sizes: pi.sizes,
-                    opacity: pi.opacity,
-                    "minimized-pos": pi["minimized-pos"]
-                });
-            }
-        });
-    }
-    return result;
-}
-
-// Is any sticky note open for this tab, across all url types?
-function anyStickyOpenAllTypes() {
-    return getStickyUrlRefs().some(ref => hasAnyStickyOpen(ref.url));
-}
-
-// Map a composite token back to {url, idx}. Falls back to parsing the token and,
-// as a last resort, to the legacy single-type behaviour (numeric index).
-function resolveStickyRef(token) {
-    if (token !== undefined && stickyRefByToken[token] !== undefined) return stickyRefByToken[token];
-    if (typeof token === "string" && token.charAt(0) === "t" && token.indexOf("-") > 0) {
-        let body = token.substring(1);
-        let dash = body.lastIndexOf("-");
-        let typeKey = body.substring(0, dash);
-        let idx = parseInt(body.substring(dash + 1), 10);
-        let url;
-        if (typeKey === "0") url = getGlobalUrl();
-        else if (typeKey === "1") url = getUrlWithSupportedProtocol(getDomainUrl(tab_url), websites_json);
-        else if (typeKey === "2") url = getUrlWithSupportedProtocol(getPageUrl(tab_url), websites_json);
-        else if (typeKey.charAt(0) === "s") {
-            let k = parseInt(typeKey.substring(1), 10);
-            let subs = getAllOtherPossibleUrls(tab_url);
-            if (!isNaN(k) && subs[k] !== undefined) url = getUrlWithSupportedProtocol(getDomainUrl(tab_url) + subs[k], websites_json);
-        }
-        if (url !== undefined) return {url: url, idx: isNaN(idx) ? 0 : idx, typeKey: typeKey};
-    }
-    let n = typeof token === "number" ? token : parseInt(token, 10);
-    return {url: getTheCorrectUrl(), idx: isNaN(n) ? 0 : n, typeKey: "?"};
-}
-
-// Token for a note of a given popup tab (0 global, 1 domain, 2 page, 3 subdomain).
-function stickyTokenForTab(tabType, idx) {
-    let typeKey = (tabType === 3) ? "s0" : ("" + tabType);
-    return makeStickyToken(typeKey, idx);
-}
-
-const page_domain_global = {"page": "Page", "domain": "Domain", "global": "Global", "subdomain": "•••"};
 const linkFirstLaunch = "https://notefox.eu/help/first-run"
 const linkAcceptPrivacy = "/privacy/index.html";
 
@@ -276,8 +89,9 @@ try {
 
 let _domainUrl = undefined
 let _pageUrl = undefined
-let _globalUrl = undefined
 let _allPossibleUrls = undefined
+//the address, with its settings, which the ones above are for
+let _addressesOf = undefined
 const MAX_COMBINATIONS = 20;
 const MAX_PARAMETERS = 5;
 
@@ -707,7 +521,6 @@ function registerTabListeners() {
     //catch changing of tab
     browser.tabs.onActivated.addListener(function () {
         tabUpdated();
-        type_to_use = -1;
     });
 
     // only react to meaningful tab changes (status reaching "complete", or a url
@@ -724,7 +537,6 @@ function registerTabListeners() {
     browser.runtime.onMessage.addListener((message) => {
         if (message["updated"] !== undefined && message["updated"]) {
             checkStatus();
-            checkStickyNotes();
         }
     });
 }
@@ -761,8 +573,6 @@ function loaded() {
 
 function loadDataFromSync() {
     listenerShortcuts();
-    listenerStickyNotes();
-    listenerAllNotes();
 
     browser.runtime.onMessage.addListener((message) => {
         if (message["sync-now"] !== undefined && message["sync-now"]) {
@@ -815,11 +625,6 @@ function tabUpdated(update = false) {
         // only act once the active tab has finished loading (onUpdated fires repeatedly while loading)
         if (currentTab.status !== undefined && currentTab.status !== "complete") return;
 
-        this._pageUrl = undefined;
-        this._domainUrl = undefined;
-        this._globalUrl = undefined;
-        this._allPossibleUrls = undefined;
-
         sync_local = browser.storage.local;
         browser.storage.local.get("storage").then(result => {
             if (result.storage === "sync") sync_local = browser.storage.sync; else if (result.storage === "local") sync_local = browser.storage.local; else {
@@ -857,16 +662,10 @@ function checkStatus(update = false) {
     if (hasUrlChanged) schedulePopupInfoRefresh();
 
     current_urls = [getGlobalUrl(), getDomainUrl(tab_url), getPageUrl(tab_url)];
-    let useLegacyStickySizeFallback = true;
-    let useLegacyStickyTransparencyFallback = true;
     sync_local.get("settings")
         .then(value => {
             settings_json = {};
             if (value["settings"] !== undefined) settings_json = value["settings"];
-            const hasExplicitValidDefaultStickySize = ["small", "medium", "large", "very-large"].includes(settings_json["default-sticky-size"]);
-            const hasExplicitDefaultStickyTransparency = settings_json["default-sticky-transparency"] !== undefined;
-            useLegacyStickySizeFallback = !hasExplicitValidDefaultStickySize;
-            useLegacyStickyTransparencyFallback = !hasExplicitDefaultStickyTransparency;
             if (settings_json["open-default"] === undefined) settings_json["open-default"] = "page";
             if (settings_json["consider-parameters"] === undefined) settings_json["consider-parameters"] = false;
             if (settings_json["consider-sections"] === undefined) settings_json["consider-sections"] = false;
@@ -882,92 +681,15 @@ function checkStatus(update = false) {
             //console.log(JSON.stringify(settings_json));
             //console.log("checkStatus");
             //console.log(value);
-
-            if (settings_json["sticky-secondary-color"] === undefined) settings_json["sticky-secondary-color"] = "#ff6200";
-            if (settings_json["sticky-on-secondary-color"] === undefined) settings_json["sticky-on-secondary-color"] = "#ffffff";
-
-            let close_sticky_icon_svg = window.btoa(getIconSvgEncoded("close", settings_json["sticky-on-secondary-color"]));
-            let minimize_sticky_icon_svg = window.btoa(getIconSvgEncoded("minimize", settings_json["sticky-on-secondary-color"]));
-            let restore_sticky_icon_svg = window.btoa(getIconSvgEncoded("restore", settings_json["sticky-on-secondary-color"]));
-            icons_json = {
-                "close": close_sticky_icon_svg,
-                "minimize": minimize_sticky_icon_svg,
-                "restore": restore_sticky_icon_svg
-            };
-
-            theme_colours_json = {
-                "primary": getStickyNotesColoursByElement("yellow")[0],
-                "on-primary": getStickyNotesColoursByElement("yellow")[1],
-                "secondary": getStickyNotesColoursByElement("yellow")[2],
-                "on-secondary": getStickyNotesColoursByElement("yellow")[3]
-            };
-            sync_local.get("settings").then(result => {
-                let primary;
-                let secondary;
-                let on_primary;
-                let on_secondary;
-                let default_theme = false;
-
-                if (result !== undefined && result["settings"] !== undefined && result["settings"]["sticky-theme"] !== undefined) {
-                    let theme = result["settings"]["sticky-theme"];
-                    if (theme === "auto") {
-                        browser.theme.getCurrent().then(theme => {
-                            if (theme !== undefined && theme["colors"] !== undefined && theme["colors"] !== null) {
-                                //console.log(JSON.stringify(theme.colors));
-                                primary = theme.colors.toolbar_text;
-                                secondary = theme.colors.toolbar_field;
-                                on_primary = theme.colors.toolbar;
-                                on_secondary = theme.colors.toolbar_field_text;
-
-                                theme_colours_json = {
-                                    "primary": primary,
-                                    "on-primary": on_primary,
-                                    "secondary": secondary,
-                                    "on-secondary": on_secondary
-                                };
-
-                                if (primary === undefined || secondary === undefined || on_primary === undefined || on_secondary === undefined) {
-                                    default_theme = true;
-                                }
-                            } else {
-                                default_theme = true;
-                            }
-                        });
-                    } else {
-                        let colours = getStickyNotesColoursByElement(theme);
-                        theme_colours_json = {
-                            "primary": colours[0],
-                            "on-primary": colours[1],
-                            "secondary": colours[2],
-                            "on-secondary": colours[3]
-                        };
-                    }
-                } else {
-                    default_theme = true;
-                }
-
-                if (default_theme) {
-                    //use the default one
-                    let colours = getStickyNotesColoursByElement("yellow");
-                    theme_colours_json = {
-                        "primary": colours[0],
-                        "on-primary": colours[1],
-                        "secondary": colours[2],
-                        "on-secondary": colours[3]
-                    };
-                }
-            });
         })
         .then(() => {
-            sync_local.get(["websites", "sticky-notes-coords", "sticky-notes-sizes", "sticky-notes-opacity", "sticky-notes-minimized-pos"])
+            sync_local.get("websites")
                 .then(value => {
                     if (value["websites"] !== undefined) {
                         websites_json = value["websites"];
                         migrateWebsites(websites_json);
 
-                        //console.log(JSON.stringify(websites_json[getTheCorrectUrl()]));
-                        //console.log(tab_title);
-                        let tabNote0 = getNoteAt(tab_url, 0);
+                        let tabNote0 = websites_json[tab_url] !== undefined && Array.isArray(websites_json[tab_url]["all-notes"]) ? websites_json[tab_url]["all-notes"][0] : undefined;
                         if (tabNote0 !== undefined && tabNote0["title"] === undefined) {
                             //if the title it's not specified yet, so it's set with the title of the tab
                             tabNote0["title"] = tab_title;
@@ -978,174 +700,29 @@ function checkStatus(update = false) {
                             });
                         }
 
-                        let url = getTheCorrectUrl();
-                        //console.log(">>>" + url);
-                        //console.log(websites_json[url]);
-
                         checkIcon();
-
-                        let note0 = getNoteAt(url, 0);
-                        if (note0 !== undefined && note0["coords"] !== undefined && note0["coords"]["x"] !== undefined && note0["coords"]["y"] !== undefined) {
-                            coords = {x: note0["coords"]["x"], y: note0["coords"]["y"]};
-                        } else {
-                            if (value["sticky-notes-coords"] !== undefined && value["sticky-notes-coords"]["x"] !== undefined && value["sticky-notes-coords"]["y"] !== undefined) {
-                                coords = {
-                                    x: value["sticky-notes-coords"]["x"], y: value["sticky-notes-coords"]["y"]
-                                };
-                            } else {
-                                coords = {x: "20px", y: "20px"};
-                            }
-                        }
-                        if (note0 !== undefined && note0["sizes"] !== undefined && note0["sizes"]["w"] !== undefined && note0["sizes"]["h"] !== undefined) {
-                            sizes = {w: note0["sizes"]["w"], h: note0["sizes"]["h"]};
-                        } else {
-                            if (useLegacyStickySizeFallback && value["sticky-notes-sizes"] !== undefined && value["sticky-notes-sizes"]["w"] !== undefined && value["sticky-notes-sizes"]["h"] !== undefined) {
-                                sizes = {w: value["sticky-notes-sizes"]["w"], h: value["sticky-notes-sizes"]["h"]};
-                            } else {
-                                sizes = getDefaultStickySizeFromSettings(settings_json);
-                            }
-                        }
-                        if (note0 !== undefined && note0["opacity"] !== undefined && note0["opacity"]["value"] !== undefined) {
-                            opacity = {value: note0["opacity"]["value"]};
-                        } else {
-                            if (useLegacyStickyTransparencyFallback && value["sticky-notes-opacity"] !== undefined && value["sticky-notes-opacity"]["value"] !== undefined) {
-                                opacity = {value: value["sticky-notes-opacity"]["value"]};
-                            } else {
-                                opacity = getDefaultStickyOpacityFromSettings(settings_json);
-                            }
-                        }
-
-                        if (note0 !== undefined && note0["minimized-pos"] !== undefined && note0["minimized-pos"]["top"] !== undefined) {
-                            minimized_pos = {
-                                top: note0["minimized-pos"]["top"],
-                                side: note0["minimized-pos"]["side"] || "left"
-                            };
-                        } else if (value["sticky-notes-minimized-pos"] !== undefined && value["sticky-notes-minimized-pos"]["top"] !== undefined) {
-                            minimized_pos = {
-                                top: value["sticky-notes-minimized-pos"]["top"],
-                                side: value["sticky-notes-minimized-pos"]["side"] || "left"
-                            };
-                        } else {
-                            minimized_pos = {top: "15%", side: "left"};
-                        }
-
-                        // console.log("coords: " + JSON.stringify(coords));
-                        // console.log("sizes: " + JSON.stringify(sizes));
-                        // console.log("opacity: " + JSON.stringify(opacity));
-
-                        //console.log(url);
-                        if (anyStickyOpenAllTypes()) {
-                            openAsStickyNotes();
-                        } else {
-                            closeStickyNotes(update);
-                        }
+                        refreshStickyNotes(websites_json);
                     } else {
+                        websites_json = {};
                         changeIcon(0);
+                        refreshStickyNotes(websites_json);
                     }
-                    //console.log(JSON.stringify(websites_json));
                 });
-            //console.log("checkStatus (continued)");
         });
 }
 
-/**
- * Get the sticky notes theme colour
- * @param colour it's the name of the theme ("yellow", "lime", "cyan", "pink", "white", "black") -- not "auto"!
- * @returns {(string)[]} it returns an array with the [primary, on-primary, secondary, on-secondary] colours
- */
-function getStickyNotesColoursByElement(colour) {
-    let primary = "#fffd7d";
-    let on_primary = "#111111";
-    let secondary = "#ff6200";
-    let on_secondary = "#ffffff";
-
-    switch (colour) {
-        case "yellow":
-            primary = "#fffd7d";
-            on_primary = "#111111";
-            secondary = "#ff6200";
-            on_secondary = "#ffffff";
-            break;
-
-        case "lime":
-            primary = "#d4f7a6";
-            on_primary = "#111111";
-            secondary = "#a6e22e";
-            on_secondary = "#111111";
-            break;
-
-        case "cyan":
-            primary = "#b3f0ff";
-            on_primary = "#111111";
-            secondary = "#00b5e2";
-            on_secondary = "#ffffff";
-            break;
-
-        case "pink":
-            primary = "#ffccff";
-            on_primary = "#111111";
-            secondary = "#ff00ff";
-            on_secondary = "#ffffff";
-            break;
-
-        case "white":
-            primary = "#f5f5f5";
-            on_primary = "#111111";
-            secondary = "#cccccc";
-            on_secondary = "#111111";
-            break;
-
-        case "black":
-            primary = "#333333";
-            on_primary = "#ffffff";
-            secondary = "#000000";
-            on_secondary = "#ffffff";
-            break;
-    }
-
-    return [primary, on_primary, secondary, on_secondary];
-}
-
-function getIconSvgEncoded(icon, color) {
-    let svgToReturn = "";
-    switch (icon) {
-        case "close":
-            svgToReturn = '<svg clip-rule="evenodd" fill-rule="evenodd" stroke-linejoin="round" stroke-miterlimit="2" viewBox="0 0 800 800"\n' + '     xmlns="http://www.w3.org/2000/svg">\n' + '    <g fill="' + color + '">\n' + '        <path d="m66.667 600c0-62.853 0-94.28 19.526-113.807 19.526-19.526 50.953-19.526 113.807-19.526s94.281 0 113.807 19.526c19.526 19.527 19.526 50.954 19.526 113.807s0 94.28-19.526 113.807c-19.526 19.526-50.953 19.526-113.807 19.526s-94.281 0-113.807-19.526c-19.526-19.527-19.526-50.954-19.526-113.807z"\n' + '              fill-rule="nonzero"/>\n' + '        <path d="m115.482 115.482c-48.815 48.816-48.815 127.383-48.815 284.518 0 13.187 0 25.82.029 37.927 16.936-11.104 35.598-15.967 53.491-18.374 21.52-2.893 47.976-2.89 76.83-2.886h5.967c28.854-.004 55.31-.007 76.83 2.886 23.699 3.187 48.747 10.684 69.349 31.284 20.6 20.603 28.097 45.65 31.284 69.35 2.893 21.52 2.89 47.976 2.886 76.83v5.966c.004 28.857.007 55.31-2.886 76.83-2.407 17.894-7.267 36.554-18.374 53.49 12.11.03 24.74.03 37.927.03 157.133 0 235.703 0 284.517-48.816 48.816-48.814 48.816-127.384 48.816-284.517 0-157.135 0-235.702-48.816-284.518-48.814-48.815-127.384-48.815-284.517-48.815-157.135 0-235.702 0-284.518 48.815zm326.185 92.851c-13.807 0-25 11.193-25 25s11.193 25 25 25h64.643l-123.987 123.99c-9.763 9.764-9.763 25.59 0 35.354 9.764 9.763 25.59 9.763 35.354 0l123.99-123.988v64.644c0 13.807 11.193 25 25 25 13.806 0 25-11.193 25-25v-125c0-13.807-11.194-25-25-25z"/>\n' + '    </g>\n' + '</svg>'
-            break;
-
-        case "restore":
-            svgToReturn = '<svg clip-rule="evenodd" fill-rule="evenodd" stroke-linejoin="round" stroke-miterlimit="2" viewBox="0 0 334 334"\n' + '     xmlns="http://www.w3.org/2000/svg">\n' + '    <g fill="' + color + '" transform="scale(.416667)">\n' + '        <path d="m54.167 400c0 13.807 11.193 25 25 25h365.753l-65.357 56.02c-10.483 8.983-11.696 24.767-2.71 35.25 8.984 10.483 24.767 11.697 35.25 2.71l116.667-100c5.54-4.747 8.73-11.683 8.73-18.98s-3.19-14.233-8.73-18.98l-116.667-100.001c-10.483-8.986-26.266-7.772-35.25 2.711-8.986 10.483-7.773 26.266 2.71 35.251l65.357 56.019h-365.753c-13.807 0-25 11.193-25 25z"/>\n' + '        <path d="m312.5 325.001h12.609c-8.618-24.453-4.306-52.709 13.781-73.809 26.957-31.449 74.303-35.092 105.753-8.135l116.667 100c16.623 14.25 26.19 35.05 26.19 56.943 0 21.897-9.567 42.697-26.19 56.947l-116.667 100c-31.45 26.956-78.796 23.313-105.753-8.137-18.087-21.1-22.399-49.357-13.781-73.81h-12.609v58.333c0 94.28 0 141.42 29.29 170.71s76.43 29.29 170.71 29.29h33.333c94.28 0 141.42 0 170.71-29.29s29.29-76.43 29.29-170.71v-266.666c0-94.281 0-141.422-29.29-170.711s-76.43-29.289-170.71-29.289h-33.333c-94.28 0-141.42 0-170.71 29.289s-29.29 76.43-29.29 170.711z"\n' + '              fill-rule="nonzero"/>\n' + '    </g>\n' + '</svg>';
-            break;
-
-        case "minimize":
-            svgToReturn = '<svg clip-rule="evenodd" fill-rule="evenodd" stroke-linejoin="round" stroke-miterlimit="2" viewBox="0 0 334 334"\n' + '     xmlns="http://www.w3.org/2000/svg">\n' + '    <g fill="' + color + '" transform="scale(.416667)">\n' + '        <path d="m537.5 400c0-13.807-11.193-25-25-25h-365.752l65.355-56.019c10.483-8.985 11.697-24.768 2.712-35.251-8.986-10.483-24.768-11.697-35.251-2.711l-116.667 100.001c-5.541 4.747-8.73 11.683-8.73 18.98s3.189 14.233 8.73 18.98l116.667 100c10.483 8.987 26.265 7.773 35.251-2.71 8.985-10.483 7.771-26.267-2.712-35.25l-65.355-56.02h365.752c13.807 0 25-11.193 25-25z"/>\n' + '        <path d="m312.5 266.667c0 23.406 0 35.109 5.617 43.516 2.432 3.641 5.558 6.766 9.198 9.199 8.408 5.617 20.112 5.617 43.518 5.617h141.667c41.42 0 75 33.578 75 75.001 0 41.42-33.58 75-75 75h-141.667c-23.406 0-35.113 0-43.52 5.617-3.639 2.433-6.763 5.556-9.195 9.196-5.618 8.407-5.618 20.11-5.618 43.52 0 94.28 0 141.42 29.29 170.71s76.423 29.29 170.703 29.29h33.334c94.28 0 141.42 0 170.71-29.29s29.29-76.43 29.29-170.71v-266.666c0-94.281 0-141.422-29.29-170.711s-76.43-29.289-170.71-29.289h-33.334c-94.28 0-141.413 0-170.703 29.289s-29.29 76.43-29.29 170.711z"\n' + '              fill-rule="nonzero"/>\n' + '    </g>\n' + '</svg>';
-            break;
-    }
-    return svgToReturn;
+function isSettingOn(settings, name, fallback) {
+    const value = settings[name];
+    return value === undefined ? fallback : value === true || value === "yes";
 }
 
 function checkAllSupportedProtocols(url, json) {
     //Supported: http, https, moz-extension
-    let checkInAllSupportedProtocols = settings_json["check-with-all-supported-protocols"] === "yes";
+    let checkInAllSupportedProtocols = isSettingOn(settings_json, "check-with-all-supported-protocols", false);
     if (checkInAllSupportedProtocols) {
         if (json["http://" + getUrlWithoutProtocol(url)] !== undefined || json["https://" + getUrlWithoutProtocol(url)] !== undefined || json["moz-extension://" + getUrlWithoutProtocol(url)] !== undefined) return true; else return false;
     } else {
         return json[getTheProtocol(url) + "://" + getUrlWithoutProtocol(url)] !== undefined;
-    }
-}
-
-function entryHasAnySticky(entry) {
-    if (!entry || !Array.isArray(entry["all-notes"])) return false;
-    return entry["all-notes"].some(n => n["sticky"] === true);
-}
-
-function checkAllSupportedProtocolsSticky(url, json) {
-    //Supported: http, https, moz-extension
-    let checkInAllSupportedProtocols = settings_json["check-with-all-supported-protocols"] === "yes";
-    if (checkInAllSupportedProtocols) {
-        return entryHasAnySticky(json["http://" + getUrlWithoutProtocol(url)]) || entryHasAnySticky(json["https://" + getUrlWithoutProtocol(url)]) || entryHasAnySticky(json["moz-extension://" + getUrlWithoutProtocol(url)]);
-    } else {
-        return entryHasAnySticky(json[getTheProtocol(url) + "://" + getUrlWithoutProtocol(url)]);
     }
 }
 
@@ -1161,7 +738,7 @@ function entryHasAnyNotes(entry) {
 
 function checkAllSupportedProtocolsLastUpdate(url, json) {
     //Supported: http, https, moz-extension
-    let checkInAllSupportedProtocols = settings_json["check-with-all-supported-protocols"] === "yes";
+    let checkInAllSupportedProtocols = isSettingOn(settings_json, "check-with-all-supported-protocols", false);
     if (checkInAllSupportedProtocols) {
         return entryHasAnyLastUpdate(json["http://" + getUrlWithoutProtocol(url)]) || entryHasAnyLastUpdate(json["https://" + getUrlWithoutProtocol(url)]) || entryHasAnyLastUpdate(json["moz-extension://" + getUrlWithoutProtocol(url)]);
     } else {
@@ -1171,7 +748,7 @@ function checkAllSupportedProtocolsLastUpdate(url, json) {
 
 function checkAllSupportedProtocolsNotes(url, json) {
     //Supported: http, https, moz-extension
-    let checkInAllSupportedProtocols = settings_json["check-with-all-supported-protocols"] === "yes";
+    let checkInAllSupportedProtocols = isSettingOn(settings_json, "check-with-all-supported-protocols", false);
     if (checkInAllSupportedProtocols) {
         return entryHasAnyNotes(json["http://" + getUrlWithoutProtocol(url)]) || entryHasAnyNotes(json["https://" + getUrlWithoutProtocol(url)]) || entryHasAnyNotes(json["moz-extension://" + getUrlWithoutProtocol(url)]);
     } else {
@@ -1236,19 +813,9 @@ function getTagColor(url, json) {
 
 function getUrlWithSupportedProtocol(url, json) {
     //Supported: http, https, moz-extension
-    let checkInAllSupportedProtocols = settings_json["check-with-all-supported-protocols"] === "yes";
+    let checkInAllSupportedProtocols = isSettingOn(settings_json, "check-with-all-supported-protocols", false);
     if (checkInAllSupportedProtocols) {
         if (json["http://" + getUrlWithoutProtocol(url)] !== undefined) return "http://" + getUrlWithoutProtocol(url); else if (json["https://" + getUrlWithoutProtocol(url)] !== undefined) return "https://" + getUrlWithoutProtocol(url); else if (json["moz-extension://" + getUrlWithoutProtocol(url)] !== undefined) return "moz-extension://" + getUrlWithoutProtocol(url); else return "";
-    } else {
-        return getTheProtocol(url) + "://" + getUrlWithoutProtocol(url);
-    }
-}
-
-function getUrlWithSupportedProtocolSticky(url, json) {
-    //Supported: http, https, moz-extension
-    let checkInAllSupportedProtocols = settings_json["check-with-all-supported-protocols"] === "yes";
-    if (checkInAllSupportedProtocols) {
-        if (json["http://" + getUrlWithoutProtocol(url)] !== undefined && json["http://" + getUrlWithoutProtocol(url)] !== undefined) return "http://" + getUrlWithoutProtocol(url); else if (json["https://" + getUrlWithoutProtocol(url)] !== undefined && json["https://" + getUrlWithoutProtocol(url)] !== undefined) return "https://" + getUrlWithoutProtocol(url); else if (json["moz-extension://" + getUrlWithoutProtocol(url)] !== undefined && json["moz-extension://" + getUrlWithoutProtocol(url)] !== undefined) return "moz-extension://" + getUrlWithoutProtocol(url); else return "";
     } else {
         return getTheProtocol(url) + "://" + getUrlWithoutProtocol(url);
     }
@@ -1263,36 +830,48 @@ function getGlobalUrl() {
 }
 
 /**Returns the domain url without the protocol (https, http, ftp, ...)!*/
+/**
+ * The addresses are remembered only for one tab: the ones of the tab before must not be used
+ */
+function forgetOtherAddresses(url) {
+    const addressesOf = [url, settings_json["consider-parameters"], settings_json["consider-sections"]].join("\n");
+    if (_addressesOf === addressesOf) return;
+    _addressesOf = addressesOf;
+    _domainUrl = _pageUrl = _allPossibleUrls = undefined;
+}
+
 function getDomainUrl(url, with_protocol = true) {
+    forgetOtherAddresses(url);
     let urlToReturn = "";
     let protocol = getTheProtocol(url);
     if (url.includes(":")) {
         let urlParts = url.split(":");
         urlToReturn = urlParts[1];
     }
-    if (this._domainUrl === undefined) {
+    if (_domainUrl === undefined) {
         if (urlToReturn.includes("/")) {
             let urlPartsTemp = urlToReturn.split("/");
             if (urlPartsTemp[0] === "" && urlPartsTemp[1] === "") {
                 urlToReturn = urlPartsTemp[2];
             }
         }
-        this._domainUrl = urlToReturn;
+        _domainUrl = urlToReturn;
     } else {
-        urlToReturn = this._domainUrl;
+        urlToReturn = _domainUrl;
     }
     if (with_protocol) return protocol + "://" + urlToReturn; else return urlToReturn;
 }
 
 /**Returns the page url without the protocol (https, http, ftp, ...)!*/
 function getPageUrl(url, with_protocol = true) {
+    forgetOtherAddresses(url);
     let urlToReturn = "";
     let protocol = getTheProtocol(url);
     if (url.includes(":")) {
         let urlParts = url.split(":");
         urlToReturn = urlParts[1];
     }
-    if (this._pageUrl === undefined) {
+    if (_pageUrl === undefined) {
         if (urlToReturn.includes("/")) {
             let urlPartsTemp = urlToReturn.split("/");
             if (urlPartsTemp[0] === "" && urlPartsTemp[1] === "") {
@@ -1322,9 +901,9 @@ function getPageUrl(url, with_protocol = true) {
             }
         }
 
-        this._pageUrl = urlToReturn;
+        _pageUrl = urlToReturn;
     } else {
-        urlToReturn = this._pageUrl;
+        urlToReturn = _pageUrl;
     }
 
     if (with_protocol) return protocol + "://" + urlToReturn; else return urlToReturn;
@@ -1350,390 +929,6 @@ function listenerShortcuts() {
             sync_local.set({"opened-by-shortcut": "global"});
         }
     });
-}
-
-function listenerStickyNotes() {
-    browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
-        if (message["open-sticky"] !== undefined && message["open-sticky"]["open"] !== undefined && message["open-sticky"]["open"]) {
-            //from main script (script.js)
-            //the type indicated 0: global, 1: domain, 2: page, 3: subdomain
-            if (message["open-sticky"]["type"] !== undefined) {
-                type_to_use = message["open-sticky"]["type"];
-                all_urls[tab_url] = type_to_use;
-                //console.log("--->" + all_urls[tab_url] + " : " + type_to_use);
-            }
-            //console.log(">9>" + JSON.stringify(all_urls));
-            //setOpenedSticky(true, false);
-            //openAsStickyNotes();
-            tabUpdated();
-        }
-
-        if (message["close-single-sticky"] !== undefined) {
-            // sent by the popup when a note is deleted: the note is already removed from
-            // storage, so only the DOM element must go (no sticky-flag clearing here).
-            let ni = message["close-single-sticky"].noteIndex !== undefined ? message["close-single-sticky"].noteIndex : 0;
-            let t = message["close-single-sticky"].type !== undefined ? message["close-single-sticky"].type : 2;
-            closeSingleSticky(stickyTokenForTab(t, ni));
-        }
-
-        if (message.from !== undefined && message.from === "sticky") {
-            //from sticky-notes — noteIndex is a composite token "t{typeKey}-{idx}"
-            let noteIndex = message.noteIndex !== undefined ? message.noteIndex : 0;
-
-            if (message.data !== undefined) {
-                //communicate something
-                if (message.data.sticky !== undefined) {
-                    setOpenedSticky(message.data.sticky, message.data.minimized, noteIndex, message.data.initial_params);
-                }
-
-                if (message.data.new_text !== undefined) {
-                    setNewTextFromSticky(message.data.new_text, noteIndex);
-                }
-
-                if (message.data.coords !== undefined) {
-                    sync_local.get("websites").then(result => {
-                        if (result !== undefined && result["websites"] !== undefined) {
-                            websites_json = result["websites"];
-                            migrateWebsites(websites_json);
-                            let ref = resolveStickyRef(noteIndex);
-                            if (websites_json[ref.url]) {
-                                setStickyParamForNote(ref.url, ref.idx, "coords", {x: message.data.coords.x, y: message.data.coords.y});
-                                sync_local.set({"websites": websites_json, "last-update": getDate()});
-                            }
-                        }
-                    });
-                }
-
-                if (message.data.sizes !== undefined) {
-                    sync_local.get("websites").then(result => {
-                        if (result !== undefined && result["websites"] !== undefined) {
-                            websites_json = result["websites"];
-                            migrateWebsites(websites_json);
-                            let ref = resolveStickyRef(noteIndex);
-                            if (websites_json[ref.url]) {
-                                setStickyParamForNote(ref.url, ref.idx, "sizes", {w: message.data.sizes.w, h: message.data.sizes.h});
-                                sync_local.set({"websites": websites_json, "last-update": getDate()});
-                            }
-                        }
-                    });
-                }
-
-                if (message.data.opacity !== undefined) {
-                    sync_local.get("websites").then(result => {
-                        if (result !== undefined && result["websites"] !== undefined) {
-                            websites_json = result["websites"];
-                            migrateWebsites(websites_json);
-                            let ref = resolveStickyRef(noteIndex);
-                            if (websites_json[ref.url]) {
-                                setStickyParamForNote(ref.url, ref.idx, "opacity", {value: message.data.opacity.value});
-                                sync_local.set({"websites": websites_json, "last-update": getDate()});
-                            }
-                        }
-                    });
-                }
-
-                if (message.data.pinned !== undefined) {
-                    sync_local.get("websites").then(result => {
-                        if (result !== undefined && result["websites"] !== undefined) {
-                            websites_json = result["websites"];
-                            migrateWebsites(websites_json);
-                            let ref = resolveStickyRef(noteIndex);
-                            if (websites_json[ref.url]) {
-                                setStickyParamForNote(ref.url, ref.idx, "pinned", message.data.pinned);
-                                if (message.data.coords !== undefined) {
-                                    setStickyParamForNote(ref.url, ref.idx, "coords", {x: message.data.coords.x, y: message.data.coords.y});
-                                }
-                                sync_local.set({"websites": websites_json, "last-update": getDate()});
-                            }
-                        }
-                    });
-                }
-
-                if (message.data.minimized_pos !== undefined) {
-                    let newPos = {
-                        top: message.data.minimized_pos.top,
-                        side: message.data.minimized_pos.side
-                    };
-
-                    sync_local.get("websites").then(result => {
-                        if (result !== undefined && result["websites"] !== undefined) {
-                            websites_json = result["websites"];
-                            migrateWebsites(websites_json);
-                            let ref = resolveStickyRef(noteIndex);
-                            if (websites_json[ref.url] !== undefined) {
-                                setStickyParamForNote(ref.url, ref.idx, "minimized-pos", newPos);
-                            }
-                            sync_local.set({"websites": websites_json, "last-update": getDate()});
-                        }
-                    });
-                }
-            } else if (message.ask !== undefined) {
-                //TODO!manually: update this list (using the same list of definitions.js)
-                const supportedFontFamily = ["Open Sans", "Shantell Sans", "Inter", "Lora", "Noto Sans", "Noto Serif", "Roboto", "Merienda", "Playfair Display", "Victor Mono", "Source Code Pro"];
-
-                if (message.ask === "all-sticky-notes") {
-                    let page_domain_global_to_use = getTypeToShow(type_to_use);
-                    let allSticky = getAllStickyNotesAllTypes();
-                    sendResponse({
-                        notes: allSticky,
-                        url: getTheCorrectUrl(),
-                        page_domain_global: page_domain_global_to_use,
-                        tag_colour: (allSticky[0] || {}).tag_colour || "none",
-                        settings: settings_json,
-                        icons: icons_json,
-                        theme_colours: theme_colours_json,
-                        supported_font_family: supportedFontFamily
-                    });
-                }
-
-                if (message.ask === "coords-sizes-opacity") {
-                    let ref = resolveStickyRef(noteIndex);
-                    let params = getStickyParamsForNote(ref.url, ref.idx);
-                    sendResponse({
-                        coords: params.coords,
-                        sizes: params.sizes,
-                        opacity: params.opacity
-                    });
-                }
-
-                if (message.ask === "notes") {
-                    let ref = resolveStickyRef(noteIndex);
-                    let url_to_use = ref.url;
-                    let refTypeNum = ref.typeKey === "0" ? 0 : (ref.typeKey === "1" ? 1 : (ref.typeKey === "2" ? 2 : 3));
-                    let page_domain_global_to_use = getTypeToShow(refTypeNum);
-                    if (websites_json !== undefined && websites_json[url_to_use] !== undefined) {
-                        let noteDescription = getNoteText(url_to_use, ref.idx);
-                        let params = getStickyParamsForNote(url_to_use, ref.idx);
-                        let noteAtIndex = getNoteAt(url_to_use, ref.idx);
-                        let noteTagColour = (noteAtIndex && noteAtIndex["tag-colour"]) ? noteAtIndex["tag-colour"] : "none";
-                        sendResponse({
-                            notes: {
-                                description: noteDescription,
-                                url: url_to_use,
-                                tag_colour: noteTagColour,
-                                website: websites_json[url_to_use],
-                                page_domain_global: page_domain_global_to_use,
-                                sticky_params: {
-                                    coords: params.coords,
-                                    sizes: params.sizes,
-                                    opacity: params.opacity
-                                }
-                            },
-                            websites: websites_json,
-                            settings: settings_json,
-                            icons: icons_json,
-                            theme_colours: theme_colours_json,
-                            supported_font_family: supportedFontFamily
-                        });
-                    }
-                }
-                if (message.ask === "sticky-minimized") {
-                    let ref = resolveStickyRef(noteIndex);
-                    let url_to_use = ref.url;
-                    if (websites_json !== undefined && websites_json[url_to_use] !== undefined) {
-                        let params = getStickyParamsForNote(url_to_use, ref.idx);
-                        let noteAtIndex = getNoteAt(url_to_use, ref.idx);
-                        let tag_colour = (noteAtIndex && noteAtIndex["tag-colour"]) ? noteAtIndex["tag-colour"] : "none";
-                        sendResponse({
-                            sticky: params.sticky,
-                            minimized: params.minimized,
-                            tag_colour: tag_colour,
-                            settings_json: settings_json,
-                            icons: icons_json,
-                            theme_colours: theme_colours_json,
-                            supported_font_family: supportedFontFamily,
-                            minimized_pos: params["minimized-pos"]
-                        })
-                    } else {
-                        sendResponse({
-                            sticky: true, minimized: false
-                        })
-                    }
-                }
-            }
-        }
-    });
-}
-
-function listenerAllNotes() {
-    browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
-        if (message.from !== undefined && message.from === "all-notes") {
-            if (message.type !== undefined && message.type === "inline-edit") {
-                if (message.url !== undefined && message.url !== "") {
-                    sync_local.get("websites").then(result => {
-                        websites_json = result["websites"];
-                        migrateWebsites(websites_json);
-                        let entry = websites_json !== undefined ? websites_json[message.url] : undefined;
-                        if (entry !== undefined && Array.isArray(entry["all-notes"])) {
-                            let ni = message.noteIndex !== undefined ? message.noteIndex : 0;
-                            let note = entry["all-notes"][ni];
-                            ensureNoteIds({[message.url]: entry});
-                            const previousNotes = entry["all-notes"].map((item) => Object.assign({}, item));
-                            if (note) {
-                                if (message.data.title !== undefined) note["title"] = message.data.title;
-                                if (message.data.notes !== undefined) note["notes"] = message.data.notes;
-                                if (message.data.lastUpdate !== undefined) note["last-update"] = message.data.lastUpdate;
-                            }
-
-                            let deleted = false;
-                            if (note && (note["notes"] === "" || note["notes"] === undefined || note["notes"] === "<br>")) {
-                                recordDeletedNotes([{url: message.url, notes: previousNotes, indexes: [ni]}]);
-                                entry["all-notes"].splice(ni, 1);
-                                if (entry["all-notes"].length === 0) {
-                                    delete websites_json[message.url];
-                                }
-                                deleted = true;
-                            }
-
-                            sync_local.set({
-                                "websites": websites_json, "last-update": getDate()
-                            });
-
-                            if (deleted) browser.runtime.sendMessage({"updated": true});
-                        }
-                    });
-                }
-            }
-        }
-    });
-}
-
-/**
- * Get "Page" or "Domain" or "Global" (translated!)
- */
-function getTypeToShow(type) {
-    let valueToReturn = "";
-    switch (type) {
-        case 0:
-            //global
-            valueToReturn = page_domain_global.global
-            break;
-        case 1:
-            //domain
-            valueToReturn = page_domain_global.domain
-            break;
-        case 2:
-            //page
-            valueToReturn = page_domain_global.page
-            break;
-        case 3:
-            //subdomains
-            valueToReturn = page_domain_global.subdomain
-            break;
-    }
-    return valueToReturn;
-}
-
-/**
- * @param url the url which you want to check if it's a page or not
- * @returns {boolean} returns true if it's a page OR global, otherwise returns false
- */
-function isAPage(url) {
-    return (url.replace("http://", "").replace("https://", "").split("/").length > 1);
-}
-
-/**
- * Returns the correct url (if exists "page" returns that, else if exists "domain" returns that one)
- */
-function getTheCorrectUrl(do_not_check_opened = false) {
-    //same of normalizeOpenNotesPriority() (js/definitions.js is not loaded in the background scripts)
-    const validPriorityTypes = ["page", "subdomain", "domain", "global"];
-    let priorityOrder = ["page", "subdomain", "domain", "global"];
-    if (settings_json !== undefined && Array.isArray(settings_json["open-notes-priority"])) {
-        const normalized = [];
-        settings_json["open-notes-priority"].forEach(item => {
-            if (validPriorityTypes.includes(item) && !normalized.includes(item)) normalized.push(item);
-        });
-        if (!normalized.includes("subdomain")) {
-            const pageIdx = normalized.indexOf("page");
-            const domainIdx = normalized.indexOf("domain");
-            if (pageIdx !== -1) normalized.splice(pageIdx + 1, 0, "subdomain");
-            else if (domainIdx !== -1) normalized.splice(domainIdx + 1, 0, "subdomain");
-            else normalized.push("subdomain");
-        }
-        validPriorityTypes.forEach(item => { if (!normalized.includes(item)) normalized.push(item); });
-        priorityOrder = normalized;
-    } else if (settings_json !== undefined && settings_json["open-default"] !== undefined) {
-        if (settings_json["open-default"] === "domain") priorityOrder = ["domain", "page", "subdomain", "global"];
-        else if (settings_json["open-default"] === "global") priorityOrder = ["global", "page", "subdomain", "domain"];
-        else if (settings_json["open-default"] === "subdomain") priorityOrder = ["subdomain", "page", "domain", "global"];
-    }
-
-    const typeNameToIndex = (name) => name === "global" ? 0 : (name === "domain" ? 1 : (name === "page" ? 2 : 3));
-    let default_url_index = typeNameToIndex(priorityOrder[0]);
-
-    //console.log(JSON.stringify(all_urls));
-
-    let type = type_to_use;
-    if (type === undefined || type === -1) {
-        //set by default if it's "-1" (or undefined)
-        type = default_url_index;
-    }
-
-    if (all_urls[tab_url] !== undefined) {
-        //set using the index saved in the current session
-        type = all_urls[tab_url];
-    }
-
-    let url_to_use = "";
-
-    // console.log(`type ${type_to_use}`);
-
-    const _getDomain = getDomainUrl(tab_url);
-    const _getPage = getPageUrl(tab_url);
-
-    let global_condition = websites_json[getGlobalUrl()] !== undefined && (entryHasAnySticky(websites_json[getGlobalUrl()]) || do_not_check_opened);
-    let domain_condition = checkAllSupportedProtocols(_getDomain, websites_json) && checkAllSupportedProtocolsSticky(_getDomain, websites_json) && getUrlWithSupportedProtocolSticky(_getDomain, websites_json) || do_not_check_opened;
-    let page_condition = checkAllSupportedProtocols(_getPage, websites_json) && checkAllSupportedProtocolsSticky(_getPage, websites_json) && getUrlWithSupportedProtocolSticky(_getPage, websites_json) || do_not_check_opened;
-    let subdomains_condition = false;
-    let subdomain_url_to_use = "";
-    let subdomains = getAllOtherPossibleUrls(tab_url);
-    subdomains.forEach(subdomain => {
-        let subdomain_url = _getDomain + subdomain;
-        let tmp_check = entryHasAnyLastUpdate(websites_json[subdomain_url]) && entryHasAnyNotes(websites_json[subdomain_url]);
-        if (tmp_check) {
-            subdomains_condition = true;
-            subdomain_url_to_use = subdomain_url;
-        }
-        //console.log(url + " : " + tmp_check);
-    });
-
-    // console.log(`page ${page_condition} - domain ${domain_condition} - global ${global_condition} - subdomain ${subdomains_condition}`)
-
-    let exists = (page_condition || domain_condition || global_condition || subdomains_condition);
-
-    let default_condition = false;
-    if (type === 0) default_condition = global_condition; else if (type === 1) default_condition = domain_condition; else if (type === 2) default_condition = page_condition; else if (type === 3) default_condition = subdomains_condition;
-
-    if (exists) {
-        if (default_condition) {
-            //console.log(`Default condition true! (${type})`);
-            if (type === 3) url_to_use = subdomain_url_to_use; else if (type === 0 || type === 1 || type === 2) url_to_use = current_urls[type];
-        } else {
-            const condMap = {
-                global: global_condition,
-                domain: domain_condition,
-                page: page_condition,
-                subdomain: subdomains_condition,
-            };
-            for (let i = 0; i < priorityOrder.length; i++) {
-                const candidate = priorityOrder[i];
-                if (condMap[candidate]) {
-                    const idx = typeNameToIndex(candidate);
-                    url_to_use = idx === 3 ? subdomain_url_to_use : current_urls[idx];
-                    type = idx;
-                    break;
-                }
-            }
-        }
-    } else {
-        //No otes available
-        //console.log("No notes available or sticky-notes disabled!");
-    }
-
-    type_to_use = type;
-
-    return url_to_use;
 }
 
 /**
@@ -1784,9 +979,6 @@ function getNumberOfNotes() {
     return numberToReturn;
 }
 
-/**
- * open sticky notes
- */
 // Pages the extension cannot script into (browser/extension pages). Injection there
 // fails with a host-permission error that is expected and harmless.
 function canInjectIntoUrl(url) {
@@ -1800,83 +992,6 @@ function canInjectIntoUrl(url) {
 function isExpectedInjectionError(error) {
     let msg = (error && error.message) ? error.message : String(error);
     return msg.indexOf("Missing host permission") !== -1 || msg.indexOf("host permission") !== -1 || msg.indexOf("Cannot access") !== -1 || msg.indexOf("No tab with id") !== -1 || msg.indexOf("No window with id") !== -1 || msg.indexOf("cannot be scripted") !== -1 || msg.indexOf("is not a valid URL") !== -1;
-}
-
-function openAsStickyNotes() {
-    //before to open, check if the permissions are granted
-    const permissionsToRequest = {
-        origins: ["<all_urls>"]
-    }
-    try {
-        browser.permissions.contains(permissionsToRequest).then((response) => {
-            if (response) {
-                if (!opening_sticky) {
-                    opening_sticky = true;
-
-                    browser.tabs.query({active: true, currentWindow: true}, function (tabs) {
-                        if (tabs !== undefined && tabs.length > 0) {
-                            const activeTab = tabs[0];
-                            if (activeTab && canInjectIntoUrl(activeTab.url)) {
-                                browser.tabs.executeScript(activeTab.id, {file: "./js/inject/sticky-notes.js"}).then(function () {
-                                    //console.log("Sticky notes ('open')");
-                                    opening_sticky = false;
-                                }).catch(function (error) {
-                                    if (!isExpectedInjectionError(error)) console.error("E2: " + error);
-                                    opening_sticky = false;
-                                });
-                            } else {
-                                opening_sticky = false;
-                            }
-                        }
-                    });
-                }
-            }
-        });
-    } catch (error) {
-        console.error("E-CP2: " + error + "\nin " + _pageUrl);
-        onError("background.js::openAsStickyNotes::E-CP2", error.message, _pageUrl);
-    }
-}
-
-/**
- * close sticky notes if exists and the status changed to "closed"
- */
-function closeStickyNotes(update = true) {
-    //before to close, check if the permissions are granted
-    try {
-        browser.permissions.getAll().then(
-            (permissions) => {
-                //console.log("Permissions: ", permissions);
-                if (permissions.origins.includes("<all_urls>")) {
-                    checkIcon();
-                    browser.tabs.query({active: true, currentWindow: true}, function (tabs) {
-                        if (tabs !== undefined && tabs.length > 0) {
-                            const activeTab = tabs[0];
-                            if (activeTab && canInjectIntoUrl(activeTab.url)) {
-                                browser.tabs.executeScript({
-                                    code: "document.querySelectorAll('[id^=\"sticky-notes-notefox-addon-\"]').forEach(function(el){el.remove();}); document.querySelectorAll('[id^=\"restore--sticky-notes-notefox-addon-\"]').forEach(function(el){el.remove();}); document.querySelectorAll('style[data-notefox-sticky]').forEach(function(el){el.remove();});"
-                                }).then(function () {
-                                    //console.log("Sticky notes ('close')");
-                                    if (update) tabUpdated(false);
-                                }).catch(function (error) {
-                                    if (!isExpectedInjectionError(error)) console.error("E1: " + error + "\nin " + activeTab.url);
-                                    if (update) tabUpdated(false);
-                                });
-                            } else if (update) {
-                                tabUpdated(false);
-                            }
-                        }
-                    });
-                    opening_sticky = false;
-                } else {
-                    //console.error("All URLs permission not granted");
-                }
-            }
-        )
-    } catch (error) {
-        console.error("E-CP1: " + error + "\nin " + _pageUrl);
-        onError("background.js::closeStickyNotes::E-CP1", error.message, _pageUrl);
-    }
 }
 
 function checkIcon() {
@@ -1922,6 +1037,7 @@ function checkIcon() {
 }
 
 function getAllOtherPossibleUrls(url) {
+    forgetOtherAddresses(url);
     let urlToReturn = "";
     if (url.includes(":")) {
         let urlParts = url.split(":");
@@ -1929,7 +1045,7 @@ function getAllOtherPossibleUrls(url) {
     }
 
     let urlsToReturn = [];
-    if (this._allPossibleUrls === undefined) {
+    if (_allPossibleUrls === undefined) {
         if (urlToReturn.includes("/")) {
             //remove before the "?" and "#" if it exists
 
@@ -2025,9 +1141,9 @@ function getAllOtherPossibleUrls(url) {
                 }
             }
         }
-        this._allPossibleUrls = urlsToReturn;
+        _allPossibleUrls = urlsToReturn;
     } else {
-        urlsToReturn = this._allPossibleUrls;
+        urlsToReturn = _allPossibleUrls;
     }
 
     return urlsToReturn;
@@ -2054,120 +1170,6 @@ function getCombinations(array, n) {
     };
     f([], array);
     return result;
-}
-
-function setOpenedSticky(sticky, minimized, noteIndex = 0, initialParams) {
-    sync_local.get("websites", function (value) {
-        if (value["websites"] !== undefined) {
-            websites_json = value["websites"];
-            migrateWebsites(websites_json);
-
-            let ref = resolveStickyRef(noteIndex);
-            let url = ref.url;
-            let idx = ref.idx;
-            if (websites_json[url] !== undefined) {
-                setStickyParamForNote(url, idx, "sticky", sticky);
-                setStickyParamForNote(url, idx, "minimized", minimized);
-                if (sticky && initialParams) {
-                    if (initialParams.coords) setStickyParamForNote(url, idx, "coords", initialParams.coords);
-                    if (initialParams.sizes) setStickyParamForNote(url, idx, "sizes", initialParams.sizes);
-                    if (initialParams.opacity) setStickyParamForNote(url, idx, "opacity", initialParams.opacity);
-                    if (initialParams.pinned !== undefined) setStickyParamForNote(url, idx, "pinned", initialParams.pinned);
-                }
-                if (!sticky) {
-                    clearStickyParamsForNote(url, idx);
-                }
-
-                sync_local.set({"websites": websites_json}).then(result => {
-                    if (!sticky) {
-                        if (!anyStickyOpenAllTypes()) {
-                            closeStickyNotes();
-                            if (all_urls[url] !== undefined) {
-                                delete all_urls[url];
-                            }
-                        } else {
-                            closeSingleSticky(noteIndex);
-                        }
-                    }
-                });
-            } else {
-                closeStickyNotes();
-            }
-        }
-    });
-}
-
-function closeSingleSticky(noteIndex) {
-    try {
-        browser.permissions.getAll().then((permissions) => {
-            if (permissions.origins.includes("<all_urls>")) {
-                browser.tabs.query({active: true, currentWindow: true}, function (tabs) {
-                    if (tabs !== undefined && tabs.length > 0) {
-                        const activeTab = tabs[0];
-                        if (activeTab && canInjectIntoUrl(activeTab.url)) {
-                            let id = "sticky-notes-notefox-addon-" + noteIndex;
-                            let restoreId = "restore--sticky-notes-notefox-addon-" + noteIndex;
-                            browser.tabs.executeScript({
-                                code: `if(document.getElementById("${id}"))document.getElementById("${id}").remove();if(document.getElementById("${restoreId}"))document.getElementById("${restoreId}").remove();document.querySelectorAll('style[data-notefox-sticky="${noteIndex}"]').forEach(function(el){el.remove();});`
-                            }).catch(function (error) {
-                                if (!isExpectedInjectionError(error)) console.error("E-closeSingle: " + error);
-                            });
-                        }
-                    }
-                });
-            }
-        });
-    } catch (error) {
-        console.error("E-closeSingle2: " + error);
-    }
-}
-
-function setNewTextFromSticky(text, noteIndex = 0) {
-    sync_local.get("websites", function (value) {
-        if (value["websites"] !== undefined) {
-            websites_json = value["websites"];
-            migrateWebsites(websites_json);
-
-            let ref = resolveStickyRef(noteIndex);
-            let url = ref.url;
-
-            if (text === "" || text === "<br>") {
-                // a note whose text becomes empty must not exist: remove it
-                let entry = websites_json[url];
-                let allNotes = entry && Array.isArray(entry["all-notes"]) ? entry["all-notes"] : null;
-                if (allNotes && allNotes[ref.idx]) {
-                    recordDeletedNotes([{url: url, notes: allNotes, indexes: [ref.idx]}]);
-                    allNotes.splice(ref.idx, 1);
-                }
-                if (!allNotes || allNotes.length === 0) {
-                    delete websites_json[url];
-                }
-                closeSingleSticky(noteIndex);
-            } else {
-                setNoteText(url, ref.idx, text);
-            }
-
-            sync_local.set({
-                "websites": websites_json, "last-update": getDate()
-            }).then(function () {
-            }).catch(function (error) {
-                console.error("E3: " + error);
-                onError("background.js::setNewTextFromSticky", error.message, tab_url);
-            });
-        }
-    });
-}
-
-function checkStickyNotes() {
-    sync_local.get("websites", function (value) {
-        if (value["websites"] !== undefined) {
-            websites_json = value["websites"];
-
-            if (anyStickyOpenAllTypes()) {
-                openAsStickyNotes();
-            }
-        }
-    });
 }
 
 function getDate() {

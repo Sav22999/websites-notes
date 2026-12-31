@@ -1153,5 +1153,9 @@ strings[lang] = {
     'import-settings-done': 'imported',
     'import-settings-not': 'not imported',
     'see-notes-button': 'View the notes',
-    'sync-never-text': 'The first time compares the notes of this browser with the ones of the account.'
+    'sync-never-text': 'The first time compares the notes of this browser with the ones of the account.',
+    'sticky-note-label': 'Sticky note: {{name}}',
+    'open-in-notefox-button': 'Open in Notefox',
+    'reduce-button': 'Reduce',
+    'sticky-restore-label': 'Reopen the note “{{name}}”'
 };
