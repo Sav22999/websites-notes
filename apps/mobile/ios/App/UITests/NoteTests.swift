@@ -29,11 +29,28 @@ final class NoteTests: XCTestCase {
         let note = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
         XCTAssertTrue(note.waitForExistence(timeout: 60), "The note is not there anymore")
         take("7 opened again")
+        theme(in: app)
         note.tap()
         let saved = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)).firstMatch
         XCTAssertTrue(saved.waitForExistence(timeout: 20), "The text of the note is not there anymore")
         take("8 note opened again")
         search(in: app, for: note)
+    }
+
+    /// The cards of the themes: each one says its name and if it is the chosen one, and the app changes at once
+    private func theme(in app: XCUIApplication) {
+        let anything = app.descendants(matching: .any)
+        let chosen = { (name: String) in anything.matching(NSPredicate(format: "label == %@ AND (selected == 1 OR value == '1')", name)).firstMatch }
+        press(anything["Settings"].firstMatch)
+        press(button("Theme", in: app))
+        XCTAssertTrue(chosen("Same as the system").waitForExistence(timeout: 20), "The theme in use is not told")
+        take("7a themes")
+        press(anything["Dark"].firstMatch)
+        XCTAssertTrue(chosen("Dark").waitForExistence(timeout: 20), "The new theme is not told")
+        take("7b dark theme")
+        press(anything["Same as the system"].firstMatch)
+        if app.buttons["Back"].firstMatch.exists { app.buttons["Back"].firstMatch.tap() }
+        press(anything["All notes"].firstMatch)
     }
 
     /// More than one term with the keyboard of the system: its Return adds a term, its Delete takes the last one away.
