@@ -109,6 +109,7 @@ const en: Record<UiText, string> = {
   "nav.folders": "Folders",
   "nav.settings": "Settings",
   "nav.new": "New note",
+  "textSize.sample": "Buy some milk and call Anna",
   "date.today": "today, {time}",
   "date.yesterday": "yesterday, {time}",
 };

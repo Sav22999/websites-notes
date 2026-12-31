@@ -107,6 +107,7 @@ const it = {
   "nav.folders": "Cartelle",
   "nav.settings": "Impostazioni",
   "nav.new": "Nuova nota",
+  "textSize.sample": "Comprare il latte e chiamare Anna",
   "date.today": "oggi, {time}",
   "date.yesterday": "ieri, {time}",
 };

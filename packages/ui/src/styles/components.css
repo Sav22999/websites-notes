@@ -366,3 +366,13 @@
 .nf .nf-later { display: flex; align-items: center; gap: var(--space-16); padding: var(--space-16); border-radius: var(--radius); background: var(--section); font-size: var(--fs-small); color: var(--text-muted); }
 .nf .nf-later .nf-button, .nf .nf-row .nf-button, .nf .nf-notice .nf-button { flex: none; white-space: nowrap; }
 .nf .nf-later strong { display: block; font-size: var(--fs-body); color: var(--text); }
+
+/* Size of the text of the notes. Five columns, or three when five would be narrower than 88px: clamp() chooses by the room there is, which is not the one of the window */
+.nf .nf-sizes { padding: 0 14px var(--space-12) 46px; }
+.nf .nf-sizes__choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(clamp((100% - 4 * var(--space-8)) / 5.01, (472px - 100%) * 999, (100% - 2 * var(--space-8)) / 3.01), 1fr)); gap: var(--space-8); }
+.nf .nf-sizes button { display: grid; grid-template-rows: 46px auto; justify-items: center; align-items: center; gap: 2px; min-width: 0; padding: var(--space-6) 4px var(--space-8); border: 2px solid transparent; border-radius: var(--radius-inner); background: var(--background); color: var(--text); font: 600 var(--fs-caption)/1.25 var(--font-ui); text-align: center; }
+.nf .nf-sizes b { font-family: var(--font-note); font-size: calc(17.5px * var(--size)); font-weight: 400; line-height: 1; }
+.nf .nf-sizes button:hover { background: var(--tint); }
+.nf .nf-sizes button[aria-checked="true"] { border-color: var(--primary); font-weight: 700; }
+.nf .nf-sizes__sample { display: flex; align-items: center; height: 58px; margin: var(--space-10) 0 0; padding: 0 14px; border-radius: var(--radius-inner); background: var(--background); font-family: var(--font-note); font-size: calc(17.5px * var(--size)); line-height: 1.35; }
+.nf .nf-sizes__sample span { min-width: 0; padding-block: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
