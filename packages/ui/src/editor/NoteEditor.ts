@@ -484,6 +484,19 @@ export class NoteEditor {
     this.select(range);
   }
 
+  /** The page follows what is typed, not what is put here by the code: without this, in a long note nothing seems to happen */
+  private show(node: Node): void {
+    if (node instanceof HTMLImageElement) {
+      // Until it is read it takes no place
+      void Promise.resolve(node.decode?.()).catch(() => undefined).then(() => node.scrollIntoView?.({ block: "nearest" }));
+      return;
+    }
+    const mark = this.document.createElement("span");
+    (node as ChildNode).after(mark);
+    mark.scrollIntoView?.({ block: "nearest" });
+    mark.remove();
+  }
+
   private readSelection(): void {
     const selection = this.document.getSelection();
     if (!selection || selection.rangeCount === 0) return;
@@ -647,6 +660,7 @@ export class NoteEditor {
     range.deleteContents();
     range.insertNode(this.fragment(nodes));
     this.caretAfter(nodes[nodes.length - 1]);
+    this.show(nodes[nodes.length - 1]);
   }
 
   /** Some HTML from another app, without what a note cannot contain */
@@ -709,7 +723,10 @@ export class NoteEditor {
       } else target.deleteContents();
       target.insertNode(this.fragment(nodes));
       if (hasMoved) this.select(range);
-      else this.caretAfter(nodes[nodes.length - 1]);
+      else {
+        this.caretAfter(nodes[nodes.length - 1]);
+        this.show(nodes[nodes.length - 1]);
+      }
     });
     if (!isComplete) report("not-valid");
     return true;

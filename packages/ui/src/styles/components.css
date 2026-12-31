@@ -314,7 +314,7 @@
 .nf .nf-note__text :is(ul, ol) { padding-left: 1.5em; }
 .nf .nf-note__text blockquote { padding-left: var(--space-12); border-left: 3px solid var(--border); }
 .nf .nf-note__text a { text-underline-offset: 3px; }
-.nf .nf-note__text img { max-width: 100%; height: auto; border-radius: var(--radius-inner); }
+.nf .nf-note__text img { max-width: 100%; height: auto; border-radius: var(--radius-inner); scroll-margin-bottom: 2em; } /* room for the line of the caret */
 /* Something is being dragged over the text: the line is where it will go */
 .nf .nf-note__text[data-drop] { outline: 2px dashed var(--accent); outline-offset: 6px; border-radius: var(--radius-inner); }
 .nf .nf-note__text[data-drop]::after { content: ""; position: absolute; top: var(--drop-y, 0); left: var(--drop-x, -9px); width: 2px; height: var(--drop-height, 0); border-radius: 1px; background: var(--accent); pointer-events: none; }
