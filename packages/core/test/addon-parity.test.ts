@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { applyImport, detectImportConflicts, ensureNoteIds, formatSnapshotDate, getDomainKey, getPageKey, buildSyncBase, mergeSnapshots, mergeTwoNotes, mergeWithBase, normalizeLabelsRegistry, removeNotesFoundIn } from "../src";
+import { applyImport, detectImportConflicts, ensureNoteIds, formatSnapshotDate, getDeletedNoteKey, getDomainKey, getPageKey, buildSyncBase, mergeSnapshots, mergeTwoNotes, mergeWithBase, normalizeLabelsRegistry, removeNotesFoundIn } from "../src";
 
 const DIR = process.env.NOTEFOX_ADDON_DIR ?? "";
 const isAvailable = DIR !== "" && existsSync(join(DIR, "js/definitions.js"));
@@ -27,7 +27,7 @@ function loadAddOn(): any {
   const withBase = ["getNoteState", "matchNotesWithoutId", "mergeWithBase", "formatSyncDate"].filter((name) => sync.includes(`function ${name}(`));
   const exported = [
     "mergeSnapshots", "detectImportConflicts", "applyImportWithResolutions", "removeNotesFoundIn", "mergeTwoNotes", "normalizeLabelsRegistry",
-    "getDomainUrl", "getPageUrl", ...(withBase.includes("mergeWithBase") ? ["mergeWithBase"] : []),
+    "getDomainUrl", "getPageUrl", ...(withBase.includes("mergeWithBase") ? ["mergeWithBase", "getNoteState"] : []),
   ];
   return new Function("browser", "settings_json", [
     /^const NOTE_FIELDS.*$/m.exec(definitions)?.[0] ?? "", "const IMPORT_SIMILARITY_THRESHOLD = 0.3;",
@@ -99,8 +99,9 @@ describe.skipIf(!isAvailable)("same results as the add-on", { timeout: 60_000 },
       ensureNoteIds(local.websites);
       ensureNoteIds(local["websites-archive"]);
       const base = random(4) ? buildSyncBase(copy(start)) : null;
-      // This client also records in the base that a note was in the archive
-      const addOnBase = base && Object.fromEntries(Object.entries(base).map(([key, state]) => [key, state.replace(/:a$/, "")]));
+      // Every client writes the base in its own way
+      const addOnBase = base && Object.fromEntries((["websites", "websites-archive"] as const).flatMap((store) => Object.entries<any>(start[store])
+        .flatMap(([url, entry]) => entry["all-notes"].map((item: any) => [getDeletedNoteKey(url, item["note-id"]), addOn.getNoteState(item)]))));
       const mine = mergeWithBase(copy(local), copy(server), base, now);
       expect(mine.snapshot).toEqual(addOn.mergeWithBase(copy(local), copy(server), addOnBase));
       puts += mine.recovered;
