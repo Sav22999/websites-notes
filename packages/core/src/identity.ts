@@ -1,6 +1,7 @@
 // Ported from the Notefox add-on (js/note-identity.js): keep the behaviour identical,
 // every client must merge the same snapshots in the same way.
 
+import { parseSnapshotDate } from "./dates";
 import type { DeletedNotes, Note, Websites } from "./types";
 
 export const DELETED_NOTES_KEY = "deleted-notes";
@@ -65,10 +66,7 @@ export function ensureNoteIds(websites: Websites | null | undefined): boolean {
     return changed;
 }
 
-export function noteDateToTime(value: string | null | undefined): number {
-    const time = value ? new Date(value).getTime() : NaN;
-    return Number.isNaN(time) ? 0 : time;
-}
+export const noteDateToTime = parseSnapshotDate;
 
 export function getDeletedNoteKey(url: string, id: string): string {
     return url + "\n" + id;

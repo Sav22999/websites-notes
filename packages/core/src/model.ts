@@ -1,6 +1,8 @@
 // Ported from the Notefox add-on (js/definitions.js, js/background.js): keep the behaviour identical,
 // every client must merge the same snapshots in the same way.
 
+import { parseSnapshotDate } from "./dates";
+
 export const NOTE_FIELDS = ["notes", "title", "last-update", "content", "tag-colour", "tags-text", "tag-folder", "sticky", "minimized", "pinned", "coords", "sizes", "opacity", "minimized-pos"];
 
 /**
@@ -62,8 +64,4 @@ export function getEntryLastUpdate(entry: any): number | null {
 /**
  * Time of a date of the API ("YYYY-MM-DD HH:MM:SS"), 0 when it is missing
  */
-export function syncDateToTime(value: string | null | undefined): number {
-    if (value === undefined || value === null || value === "") return 0;
-    const time = new Date(value).getTime();
-    return Number.isNaN(time) ? 0 : time;
-}
+export const syncDateToTime = parseSnapshotDate;
