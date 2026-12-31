@@ -5,6 +5,7 @@ import NfMenu from "../src/components/NfMenu.vue";
 import NfNavigation from "../src/components/NfNavigation.vue";
 import NfPopover from "../src/components/NfPopover.vue";
 import NfSelect from "../src/components/NfSelect.vue";
+import NfThemeChoice from "../src/components/NfThemeChoice.vue";
 import { setLocale } from "../src/locale";
 
 let app: App | undefined;
@@ -160,5 +161,30 @@ describe("Esc with a panel open in a window", () => {
     expect(dialog.contains(document.activeElement)).toBe(true);
     await press(document.activeElement as HTMLElement, "Escape");
     expect(closed).toBe(1);
+  });
+});
+
+describe("NfThemeChoice", () => {
+  const options = [{ value: "auto", title: "Come il sistema" }, { value: "light", title: "Chiaro" }, { value: "blue-dark", title: "Blu scuro" }];
+  const samples = () => [...document.querySelectorAll(".nf-theme__sample")].map((sample) => (
+    [...sample.querySelectorAll<HTMLElement>("i")].map(({ dataset }) => [dataset.theme, dataset.palette].filter(Boolean).join(" "))
+  ));
+
+  it("shows each theme in its colours, and the one of the system half light and half dark", () => {
+    mount(NfThemeChoice, { modelValue: "light", label: "Tema", options });
+    expect(samples()).toEqual([["light", "dark"], ["light"], ["dark blue"]]);
+  });
+
+  it("is a group of radio buttons with a name and a state", async () => {
+    let chosen = "";
+    const state = mount(NfThemeChoice, { modelValue: "light", label: "Tema", options, "onUpdate:modelValue": (value: string) => { chosen = value; } });
+    const inputs = [...document.querySelectorAll<HTMLInputElement>("[role='radiogroup'][aria-label='Tema'] input[type='radio']")];
+    expect(inputs.map(({ labels, checked }) => [labels?.[0]?.textContent?.trim(), checked])).toEqual([["Come il sistema", false], ["Chiaro", true], ["Blu scuro", false]]);
+    expect($(".nf-theme__sample")?.getAttribute("aria-hidden")).toBe("true");
+    inputs[2]!.click();
+    expect(chosen).toBe("blue-dark");
+    state.modelValue = "blue-dark";
+    await nextTick();
+    expect(inputs.map(({ checked }) => checked)).toEqual([false, false, true]);
   });
 });

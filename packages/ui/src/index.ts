@@ -40,4 +40,5 @@ export { default as NfStickyTab } from "./components/NfStickyTab.vue";
 export { default as NfTag } from "./components/NfTag.vue";
 export { default as NfTextColor } from "./components/NfTextColor.vue";
 export { default as NfTextSize } from "./components/NfTextSize.vue";
+export { default as NfThemeChoice } from "./components/NfThemeChoice.vue";
 export { default as NfToggle } from "./components/NfToggle.vue";
