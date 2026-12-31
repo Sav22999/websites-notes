@@ -39,6 +39,22 @@ function requestPagePermission(url) {
 }
 
 /**
+ * The server of Notefox: account, telemetry and error logs
+ */
+const SERVER_PERMISSION = {origins: ["https://*.notefox.eu/*"]};
+
+function hasServerPermission() {
+    return browser.permissions.contains(SERVER_PERMISSION).catch(() => false);
+}
+
+/**
+ * NB: it must be called directly by a user action (e.g. onclick)
+ */
+function requestServerPermission() {
+    return browser.permissions.request(SERVER_PERMISSION).catch(() => false);
+}
+
+/**
  * The visible text of a page
  * @returns {Promise<string>}
  */

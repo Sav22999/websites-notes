@@ -14,10 +14,12 @@ const API_V2 = {
     loginVerify: {path: "/login/verify/"},
     loginNewCode: {path: "/login/verify/get-new-code/"},
     loginCheckId: {path: "/login/check-id/"},
+    savAccountStatus: {path: "/savaccount/status/"},
     savAccountStart: {path: "/savaccount/start/"},
     savAccountFinish: {path: "/savaccount/finish/"},
     savAccountLink: {path: "/savaccount/link/"},
     savAccountSignup: {path: "/savaccount/signup/"},
+    savAccountUnlink: {path: "/savaccount/unlink/"},
     logout: {path: "/logout/"},
     otpStatus: {path: "/otp/status/"},
     otpEnable: {path: "/otp/enable/"},
@@ -79,14 +81,39 @@ async function apiSignupNewCode(email, password) {
 
 /* SavAccount */
 
-async function apiSavAccountStart(lang) {
-    return await apiEndpoint("savAccountStart", {"mode": "login", "lang": lang});
+async function apiSavAccountStatus(login_id, token) {
+    return await apiEndpoint("savAccountStatus", {"login-id": login_id, "token": token});
 }
 
-async function apiSavAccountFinish(flow, state, code, iss) {
+/**
+ * @param session {{"login-id": string, token: string, email: (string|undefined), password: (string|undefined)}|null} - to
+ * link a SavAccount to the account of this session, instead of signing in. The email and the password
+ * are needed only when the two accounts have a different email.
+ */
+async function apiSavAccountStart(lang, session = null) {
+    if (session === null) return await apiEndpoint("savAccountStart", {"mode": "login", "lang": lang});
+    let body = {"mode": "connect", "lang": lang, "login-id": session["login-id"], "token": session["token"]};
+    if (session["email"] && session["password"]) {
+        body["email"] = session["email"];
+        body["password"] = session["password"];
+    }
+    return await apiEndpoint("savAccountStart", body);
+}
+
+async function apiSavAccountFinish(flow, state, code, iss, session = null) {
     let body = {"flow": flow, "state": state, "code": code, "source": "addon"};
     if (iss !== undefined && iss !== null) body["iss"] = iss;
+    if (session !== null) {
+        body["login-id"] = session["login-id"];
+        body["token"] = session["token"];
+    }
     return await apiEndpoint("savAccountFinish", body);
+}
+
+async function apiSavAccountUnlink(login_id, token, email) {
+    let body = {"login-id": login_id, "token": token};
+    if (email) body["email"] = email;
+    return await apiEndpoint("savAccountUnlink", body);
 }
 
 async function apiSavAccountLink(ticket, password) {

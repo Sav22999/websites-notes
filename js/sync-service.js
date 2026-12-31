@@ -39,7 +39,21 @@ async function setSyncRevision(revision) {
 }
 
 async function setSyncStatus(status, error = null) {
-    await browser.storage.local.set({"sync-status": status, "sync-last-error": error});
+    const state = {"sync-status": status, "sync-last-error": error};
+    if (status !== SYNC_STATUS_SYNCING) state["sync-last-attempt"] = getDate();
+    await browser.storage.local.set(state);
+}
+
+/**
+ * The server has this snapshot: its "last-update" tells whether something has been changed since
+ * then, without comparing the clocks of two devices
+ * @param snapshot {object}
+ */
+async function setSynced(snapshot) {
+    await browser.storage.local.set({
+        "sync-status": SYNC_STATUS_SYNCED, "sync-last-error": null, "sync-last-attempt": getDate(), "sync-last-success": getDate(),
+        "sync-last-update": snapshot["last-update"] !== undefined ? snapshot["last-update"] : null
+    });
 }
 
 /**
@@ -472,7 +486,7 @@ async function syncPull() {
             if (JSON.stringify(local_snapshot) !== JSON.stringify(server_snapshot)) {
                 await syncPush(true);
             } else {
-                await setSyncStatus(SYNC_STATUS_SYNCED);
+                await setSynced(local_snapshot);
             }
             return result;
         }
@@ -486,7 +500,7 @@ async function syncPull() {
             //the merge added something: it must be sent back
             await syncPush(true);
         } else {
-            await setSyncStatus(SYNC_STATUS_SYNCED);
+            await setSynced(merged);
         }
 
         syncUpdateFromServer();
@@ -526,7 +540,7 @@ async function syncPush(already_running = false) {
 
         if (result.code === 200) {
             if (result.data !== null && result.data !== undefined) await setSyncRevision(result.data["revision"]);
-            await setSyncStatus(SYNC_STATUS_SYNCED);
+            await setSynced(snapshot);
             return result;
         }
 
@@ -579,7 +593,7 @@ async function resolveSyncConflict(account, conflict, attempt = 0) {
 
     if (result.code === 200) {
         if (result.data !== null && result.data !== undefined) await setSyncRevision(result.data["revision"]);
-        await setSyncStatus(SYNC_STATUS_SYNCED);
+        await setSynced(merged);
         return result;
     }
 
@@ -592,6 +606,67 @@ async function resolveSyncConflict(account, conflict, attempt = 0) {
 }
 
 /**
+ * The notes of an old snapshot as if they had been written now. The devices merge their notes with
+ * the ones of the server, so replacing them is not enough: the notes the old version doesn't have
+ * must be recorded as deleted, and the ones it brings back must be newer than what replaced them.
+ * The settings and the sticky notes stay as they are.
+ * @param current {object} - the snapshot of this device
+ * @param old {object} - the snapshot to go back to
+ * @returns {object} - what has to be written
+ */
+function prepareRestoredSnapshot(current, old) {
+    const now = getDate();
+    const stores = ["websites", "websites-archive"];
+    const deleted = Object.assign({}, current[DELETED_NOTES_KEY]);
+    const content = (note) => JSON.stringify(Object.assign({}, note, {"note-id": undefined, "moved-at": undefined, "move-count": undefined}));
+    const existing = new Map();
+    const addresses = new Set();
+    stores.forEach((store) => {
+        for (let url in current[store] || {}) {
+            addresses.add(url);
+            getSyncNotes(current[store], url).forEach((note) => existing.set(getDeletedNoteKey(url, note["note-id"]), {store: store, note: note}));
+        }
+    });
+
+    const restored = {"last-update": now};
+    stores.forEach((store) => {
+        const websites = migrateWebsites(JSON.parse(JSON.stringify(old[store] || {})));
+        ensureNoteIds(websites);
+        for (let url in websites) {
+            getSyncNotes(websites, url).forEach((note) => {
+                const key = getDeletedNoteKey(url, note["note-id"]);
+                const found = existing.get(key);
+                const record = deleted[key];
+                existing.delete(key);
+                delete deleted[key];
+                if (found && found.store === store && content(found.note) === content(note)) {
+                    Object.assign(note, found.note); //it is the same: nothing to say to the other devices
+                    return;
+                }
+                const moves = Math.max(Number(note["move-count"]) || 0, found ? Number(found.note["move-count"]) || 0 : 0, record ? Number(record["moves"]) || 0 : 0);
+                if (record || (found && found.store !== store)) {
+                    note["moved-at"] = now;
+                    note["move-count"] = moves + 1;
+                } else if (moves > 0) {
+                    note["move-count"] = moves;
+                }
+                //the other devices keep the newest version of an address, with all its notes
+                if (record || addresses.has(url)) note["last-update"] = now;
+            });
+        }
+        restored[store] = websites;
+    });
+    existing.forEach(({note}, key) => {
+        deleted[key] = {"version": note["last-update"] || "", "moves": Number(note["move-count"]) || 0, "at": now};
+    });
+    restored[DELETED_NOTES_KEY] = pruneDeletedNotes(deleted);
+    if (current["labels-registry"] !== undefined || old["labels-registry"] !== undefined) {
+        restored["labels-registry"] = mergeLabelsRegistriesForSync(current["labels-registry"], old["labels-registry"]);
+    }
+    return restored;
+}
+
+/**
  * Apply a snapshot coming from the synchronisation history and send it as a
  * normal insert
  * @param snapshot {object} - the snapshot to be restored
@@ -599,7 +674,7 @@ async function resolveSyncConflict(account, conflict, attempt = 0) {
  */
 async function syncRestoreSnapshot(snapshot) {
     if (snapshot === undefined || snapshot === null) return null;
-    await applySnapshot(snapshot);
+    await applySnapshot(prepareRestoredSnapshot(await buildLocalSnapshot(), snapshot));
     syncUpdateFromServer();
     return await syncPush();
 }

@@ -20,14 +20,14 @@ try {
  * Load the API service
  */
 function loadAPI() {
-    getCorrectAPIUrl().then(() => {
-        // Listen for messages: the promise returned is the answer of the API
-        (typeof browser !== 'undefined' ? browser : chrome).runtime.onMessage.addListener((message) => {
-            if (message["api"] !== undefined && message["api"]) {
-                return api_request(message);
-            }
-        });
+    // Listen for messages: the promise returned is the answer of the API. The listener is there from
+    // the first moment, otherwise a message which wakes up the background would have no answer
+    (typeof browser !== 'undefined' ? browser : chrome).runtime.onMessage.addListener((message) => {
+        if (message["api"] !== undefined && message["api"]) {
+            return api_request(message);
+        }
     });
+    getCorrectAPIUrl();
 }
 
 /**
@@ -47,10 +47,14 @@ async function api_request(message) {
             return await apiLoginNewCode(data["login-id"], data["email"], data["password"]);
         case "login-verify":
             return await apiLoginVerify(data["login-id"], data["email"], data["password"], data["verification-code"]);
+        case "savaccount-status":
+            return await apiSavAccountStatus(data["login-id"], data["token"]);
         case "savaccount-start":
-            return await apiSavAccountStart(data["lang"]);
+            return await apiSavAccountStart(data["lang"], data["session"] || null);
         case "savaccount-finish":
-            return await apiSavAccountFinish(data["flow"], data["state"], data["code"], data["iss"]);
+            return await apiSavAccountFinish(data["flow"], data["state"], data["code"], data["iss"], data["session"] || null);
+        case "savaccount-unlink":
+            return await apiSavAccountUnlink(data["login-id"], data["token"], data["email"]);
         case "savaccount-link":
             return await apiSavAccountLink(data["ticket"], data["password"]);
         case "savaccount-signup":
