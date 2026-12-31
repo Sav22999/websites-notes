@@ -57,9 +57,19 @@
 .nf .nf-field--error small { color: var(--danger); font-weight: 600; }
 
 /* SearchBar */
-.nf .nf-search { display: flex; align-items: center; gap: var(--space-8); }
-.nf .nf-search label { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-8); height: var(--control); padding: 0 var(--space-12); border-radius: var(--radius); background: var(--section); color: var(--icon-accent); }
-.nf .nf-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; color: var(--text); font-size: var(--fs-field); }
+.nf .nf-search { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-8); }
+.nf .nf-search label { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-8); min-height: var(--control); padding: 0 var(--space-12); border-radius: var(--radius); background: var(--section); color: var(--icon-accent); }
+/* The terms go on more lines, up to three: then they scroll */
+.nf .nf-search__terms { flex: 1; min-width: 0; max-height: calc(3 * var(--control)); overflow-y: auto; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-6); }
+.nf .nf-search .nf-tag { max-width: 100%; margin: calc((var(--control) - var(--tag)) / 2) 0; }
+.nf .nf-search__term { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* What is written goes on its own line rather than in a corner */
+.nf .nf-search .nf-tag + input { min-width: 6ch; }
+.nf .nf-search .nf-search__terms--writing .nf-tag + input { min-width: min(14ch, 100%); }
+.nf .nf-search__hint { flex-basis: 100%; margin: 0; padding: 0 var(--space-12); color: var(--text-muted); font-size: var(--fs-small); }
+.nf .nf-search__hint[hidden] { display: none; }
+.nf .nf-search__message { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.nf .nf-search input { flex: 1; min-width: 0; height: var(--control); padding: 0; border: 0; background: transparent; color: var(--text); font-size: var(--fs-field); }
 .nf .nf-search ::placeholder { color: var(--text-muted); opacity: 1; }
 .nf .nf-search .nf-icon-button { width: var(--control); height: var(--control); border-radius: var(--radius); }
 
@@ -268,6 +278,10 @@
 .nf .nf-tag[aria-pressed="true"] > svg, .nf .nf-tag--add > svg { color: inherit; }
 .nf .nf-tag[aria-pressed] { font-size: max(14px, var(--fs-tag)); }
 .nf .nf-tag__remove { display: inline-flex; padding: 4px; border: 0; border-radius: 50%; margin-right: -6px; background: transparent; }
+.nf .nf-search .nf-tag__remove { position: relative; flex: none; }
+.nf[data-density="touch"] .nf-search .nf-tag__remove, .nf [data-density="touch"] .nf-search .nf-tag__remove { padding: 10px; margin-inline-end: -10px; }
+/* As large as a finger: 44 px */
+.nf[data-density="touch"] .nf-search .nf-tag__remove::before, .nf [data-density="touch"] .nf-search .nf-tag__remove::before { content: ""; position: absolute; inset: -6px; }
 
 /* NoteCard as a button */
 .nf .nf-cards, .nf .nf-note-card { grid-template-columns: minmax(0, 1fr); }
