@@ -4,6 +4,7 @@ export * from "./texts";
 export * from "./dates";
 export * from "./note-colors";
 export * from "./sticky";
+export * from "./themes";
 export { NoteEditor, normalizeLink, type EditorState, type NoteEditorOptions, type SimpleFormat } from "./editor/NoteEditor";
 export { default as NfButton } from "./components/NfButton.vue";
 export { default as NfChoiceList } from "./components/NfChoiceList.vue";

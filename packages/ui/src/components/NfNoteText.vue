@@ -70,6 +70,8 @@ defineExpose({ editor, focusTitle: () => titleField.value?.focus(), focusText: (
         />
       </div>
     </template>
+    <!-- Between the title and the text: colour, folder and labels of the note -->
+    <slot />
     <div
       ref="text" class="nf-note__text" :contenteditable="!readonly" role="textbox" aria-multiline="true" :aria-label="uiText('note.text')"
       :aria-readonly="readonly || undefined" :data-placeholder="empty && !readonly ? uiText('note.empty') : undefined"

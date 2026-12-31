@@ -14,7 +14,8 @@
   },
   "scripts": {
     "typecheck": "vue-tsc -p tsconfig.json --noEmit",
-    "gallery": "vite gallery"
+    "gallery": "vite gallery",
+    "themes": "node scripts/themes.mjs"
   },
   "devDependencies": {
     "vite": "^8.4.6",
