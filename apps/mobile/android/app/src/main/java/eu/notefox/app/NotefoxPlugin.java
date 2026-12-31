@@ -1,14 +1,19 @@
 package eu.notefox.app;
 
+import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
+import androidx.activity.result.ActivityResult;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -198,6 +203,42 @@ public class NotefoxPlugin extends Plugin {
     @PluginMethod
     public void manageSubscription(PluginCall call) {
         open(call, "https://play.google.com/store/account/subscriptions?sku=" + SubscriptionStore.PRODUCT + "&package=" + getContext().getPackageName());
+    }
+
+    // Files
+
+    @PluginMethod
+    public void saveFile(PluginCall call) {
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("application/json")
+            .putExtra(Intent.EXTRA_TITLE, call.getString("name", "notefox.json"));
+        try {
+            startActivityForResult(call, intent, "fileChosen");
+        } catch (ActivityNotFoundException error) {
+            call.reject("No app can save it");
+        }
+    }
+
+    @ActivityCallback
+    private void fileChosen(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        Uri target = result.getData() == null ? null : result.getData().getData();
+        if (result.getResultCode() != Activity.RESULT_OK || target == null) {
+            call.resolve(new JSObject().put("saved", false));
+            return;
+        }
+        answer(call, () -> {
+            Uri source = Uri.parse(call.getString("uri", ""));
+            try (
+                InputStream input = getContext().getContentResolver().openInputStream(source);
+                OutputStream output = getContext().getContentResolver().openOutputStream(target, "wt")
+            ) {
+                byte[] buffer = new byte[64 * 1024];
+                for (int count; (count = input.read(buffer)) > 0;) output.write(buffer, 0, count);
+            }
+            return new JSObject().put("saved", true);
+        });
     }
 
     // System

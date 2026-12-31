@@ -11,7 +11,8 @@ export function useExport() {
   async function run() {
     isBusy.value = true;
     try {
-      await saveTextFile(getBackupName(store), JSON.stringify(await createBackup(store, screenshots)));
+      const isSaved = await saveTextFile(getBackupName(store), JSON.stringify(await createBackup(store, screenshots)));
+      if (isSaved) showMessage({ kind: "success", title: text("export.saved") });
     } catch {
       showMessage({ kind: "danger", title: text("export.failed") });
     } finally {

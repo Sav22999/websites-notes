@@ -28,6 +28,8 @@ export interface NotefoxPlugin {
   /** iPhone and iPad: whether the Safari extension is on. null when the system does not say it */
   getSafariExtension(): Promise<{ enabled: boolean | null }>;
   openSystemSettings(): Promise<void>;
+  /** Android: asks where to save a copy of a file of the app. `saved` is false when the user closes the window */
+  saveFile(options: { name: string; uri: string }): Promise<{ saved: boolean }>;
   /** The parts drawn by the system (what is behind the keyboard, menus, alerts) follow the theme chosen in the app */
   setTheme(options: { theme: "system" | "light" | "dark"; isDark: boolean }): Promise<void>;
 }

@@ -146,7 +146,7 @@ const it = {
   "error.savaccountLinked": "Questo SavAccount è già collegato a un altro account Notefox", "error.savaccountOff": "L’accesso con SavAccount non è disponibile adesso", "error.data": "Controlla i dati inseriti", "error.alreadyAsked": "Un codice è già stato inviato", "error.alreadyAskedText": "Cercalo nella posta: vale ancora.",
   "error.other": "Qualcosa non ha funzionato (codice {code})",
 
-  "export.title": "Esporta dati", "export.text": "Un file con note, archivio, cartelle, etichette e screenshot. Si può importare in Notefox su ogni dispositivo.", "export.run": "Esporta", "export.busy": "Preparo il file…", "export.failed": "Non riesco a creare il file",
+  "export.saved": "File salvato", "export.title": "Esporta dati", "export.text": "Un file con note, archivio, cartelle, etichette e screenshot. Si può importare in Notefox su ogni dispositivo.", "export.run": "Esporta", "export.busy": "Preparo il file…", "export.failed": "Non riesco a creare il file",
   "import.title": "Importa dati", "import.text": "Scegli un file esportato da Notefox. Le note di questo dispositivo non si perdono.", "import.choose": "Scegli il file…", "import.notValid": "Questo file non è un’esportazione di Notefox",
   "import.new": "Note nuove", "import.identical": "Già presenti", "import.conflicts": "Diverse da quelle che hai", "import.what": "Per le note diverse",
   "import.merge": "Unisci i due testi", "import.mergeText": "Nessuna riga va persa", "import.skip": "Tieni le mie", "import.skipText": "Quelle del file si ignorano", "import.overwrite": "Usa quelle del file", "import.overwriteText": "Le tue restano 30 giorni tra le versioni messe da parte",

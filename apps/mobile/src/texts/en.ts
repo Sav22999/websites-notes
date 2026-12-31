@@ -148,7 +148,7 @@ const en: Record<AppText, string> = {
   "error.savaccountLinked": "This SavAccount is already linked to another Notefox account", "error.savaccountOff": "Sign-in with SavAccount is not available right now", "error.data": "Check what you have written", "error.alreadyAsked": "A code has already been sent", "error.alreadyAskedText": "Look for it in your inbox: it is still valid.",
   "error.other": "Something did not work (code {code})",
 
-  "export.title": "Export data", "export.text": "A file with notes, archive, folders, labels and screenshots. You can import it in Notefox on any device.", "export.run": "Export", "export.busy": "Preparing the file…", "export.failed": "The file cannot be created",
+  "export.saved": "File saved", "export.title": "Export data", "export.text": "A file with notes, archive, folders, labels and screenshots. You can import it in Notefox on any device.", "export.run": "Export", "export.busy": "Preparing the file…", "export.failed": "The file cannot be created",
   "import.title": "Import data", "import.text": "Choose a file exported from Notefox. The notes on this device are not lost.", "import.choose": "Choose the file…", "import.notValid": "This file is not an export of Notefox",
   "import.new": "New notes", "import.identical": "Already here", "import.conflicts": "Different from yours", "import.what": "For the notes which are different",
   "import.merge": "Join the two texts", "import.mergeText": "No line is lost", "import.skip": "Keep mine", "import.skipText": "The ones in the file are ignored", "import.overwrite": "Use the ones in the file", "import.overwriteText": "Yours stay for 30 days among the versions set aside",
