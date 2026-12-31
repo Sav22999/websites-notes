@@ -74,8 +74,9 @@ final class NoteTests: XCTestCase {
         XCTAssertTrue(note.waitForExistence(timeout: 20), "Without terms every note is in the list")
     }
 
+    /// By its label: a button which opens a sheet, or which stays pressed, is not among the buttons of the system
     private func button(_ label: String, in app: XCUIApplication) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
     }
 
     /// The first start is slow on a machine with a lot to do: a minute, not a few seconds
