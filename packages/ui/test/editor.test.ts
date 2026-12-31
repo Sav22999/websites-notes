@@ -306,6 +306,20 @@ describe("pictures in the text", () => {
     expect(editor.getHtml()).toContain("<img");
   });
 
+  it("brings what is pasted on the screen, but not under the eyes of who is writing somewhere else", async () => {
+    const shown: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) { shown.push(this.tagName); };
+    await paste([file()]);
+    await paste([], { "text/plain": "text" });
+    expect(shown).toEqual(["IMG", "SPAN"]);
+    expect(editor.getHtml()).not.toContain("span");
+    const pasted = paste([file()]);
+    caretAfter("dopo");
+    await pasted;
+    expect(shown).toHaveLength(2);
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+  });
+
   it("makes a large picture small, and writes it as JPEG where there is no WebP", async () => {
     bitmap = { width: 3024, height: 1964 };
     await paste([file("image/png", 500)]);

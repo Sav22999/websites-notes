@@ -65,6 +65,8 @@ export function cleanNoteHtml(html: string | null | undefined): string {
 export function noteHtmlToText(html: string | null | undefined): string {
   const document = new DOMParser().parseFromString("<body>" + cleanNoteHtml(html), "text/html");
   document.querySelectorAll("br").forEach((br) => br.replaceWith("\n"));
+  // A picture between two words divides them, as it does on the screen
+  document.querySelectorAll("img").forEach((image) => image.replaceWith(" "));
   document.querySelectorAll("div,p,li,h1,h2,h3,h4,h5,h6,blockquote").forEach((block) => {
     // Before too: a list can follow some text which has no block of its own
     block.prepend("\n");
