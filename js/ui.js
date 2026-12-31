@@ -557,6 +557,17 @@ function uiClosePopover(focusAnchor = false) {
     if (onclose) onclose();
 }
 
+/**
+ * Where the part of the page which can really be seen ends: on phones and tablets the keyboard covers the page
+ * without making the window lower, and a popup of Safari can be lower than its window
+ */
+function uiVisibleBottom() {
+    const view = window.visualViewport;
+    //enlarged with two fingers, the visible part says nothing about the keyboard
+    if (!view || Math.abs(view.scale - 1) > 0.01) return window.innerHeight;
+    return Math.min(window.innerHeight, Math.round(view.offsetTop + view.height));
+}
+
 function uiPlacePopover() {
     if (uiOpenPopover === null) return;
     const {element, anchor} = uiOpenPopover;
@@ -566,21 +577,24 @@ function uiPlacePopover() {
     }
     const margin = 8;
     const gap = 6;
-    const place = anchor.getBoundingClientRect();
+    //while somebody writes in the panel the button can be hidden, to leave room to the keyboard: it stays where it was
+    const place = anchor.getClientRects().length === 0 && uiOpenPopover.place ? uiOpenPopover.place : anchor.getBoundingClientRect();
+    uiOpenPopover.place = place;
     const scrolled = element.scrollTop;
     element.style.maxHeight = "none";
     const width = element.offsetWidth;
     //under the button or above it, where there is more room, and there it scrolls: the button stays in sight
-    const below = window.innerHeight - place.bottom - gap - margin;
-    const above = place.top - gap - margin;
+    const bottom = uiVisibleBottom();
+    const below = bottom - place.bottom - gap - margin;
+    const above = Math.min(place.top - gap, bottom - margin) - margin;
     const up = element.offsetHeight > below && above > below;
     const room = up ? above : below;
-    const height = Math.min(element.offsetHeight, room >= 120 ? room : window.innerHeight - margin * 2);
+    const height = Math.min(element.offsetHeight, room >= 120 ? room : bottom - margin * 2);
     element.style.maxHeight = height + "px";
     const right = document.documentElement.dir === "rtl" ? place.right - width : place.left;
     element.style.left = Math.max(margin, Math.min(right, window.innerWidth - width - margin)) + "px";
     const top = up ? place.top - gap - height : place.bottom + gap;
-    element.style.top = Math.max(margin, Math.min(top, window.innerHeight - margin - height)) + "px";
+    element.style.top = Math.max(margin, Math.min(top, bottom - margin - height)) + "px";
     element.scrollTop = scrolled;
 }
 
@@ -619,6 +633,7 @@ document.addEventListener("pointerdown", (event) => {
     uiClosePopover();
 }, true);
 window.addEventListener("resize", () => uiPlacePopover());
+if (window.visualViewport) window.visualViewport.addEventListener("resize", () => uiPlacePopover());
 window.addEventListener("scroll", (event) => {
     if (uiOpenPopover !== null && event.target instanceof Node && !uiOpenPopover.element.contains(event.target)) uiPlacePopover();
 }, true);

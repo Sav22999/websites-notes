@@ -41,7 +41,9 @@ function notefoxSelect(select, icon) {
 
     function place() {
         if (!panel) return;
-        const at = button.getBoundingClientRect(), width = doc.documentElement.clientWidth, height = win.innerHeight;
+        // What is really visible: on phones and tablets the keyboard covers the page without making the window lower
+        const view = win.visualViewport, seen = view && Math.abs(view.scale - 1) < 0.01 ? Math.round(view.offsetTop + view.height) : win.innerHeight;
+        const at = button.getBoundingClientRect(), width = doc.documentElement.clientWidth, height = Math.min(win.innerHeight, seen);
         // The button went out of sight while scrolling: nothing to be next to
         if (at.bottom < 0 || at.top > height || at.right < 0 || at.left > width) return close();
         const below = height - at.bottom - GAP - MARGIN, above = at.top - GAP - MARGIN;
@@ -116,6 +118,7 @@ function notefoxSelect(select, icon) {
         panel.addEventListener("click", (event) => { const item = event.target.closest("[role='option']"); if (item) choose(Number(item.dataset.index)); });
         panel.addEventListener("pointermove", (event) => { const item = event.target.closest("[role='option']"); if (item) show(Number(item.dataset.index), false); });
         win.addEventListener("resize", place, {signal});
+        if (win.visualViewport) win.visualViewport.addEventListener("resize", place, {signal});
         // The items can be in fonts which arrive now: the panel changes its width
         if (doc.fonts) doc.fonts.addEventListener("loadingdone", place, {signal});
         doc.addEventListener("scroll", (event) => { if (event.target !== panel) place(); }, {signal, capture: true, passive: true});
