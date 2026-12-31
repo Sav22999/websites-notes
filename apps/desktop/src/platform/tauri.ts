@@ -14,6 +14,7 @@ import * as clipboard from "@tauri-apps/plugin-clipboard-manager";
 import { getCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
 import * as shortcuts from "@tauri-apps/plugin-global-shortcut";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import type { TrayIconChoice } from "../engine/settings";
 import type { MenuEntry, Os, Platform, Rect, WindowControls, WindowKind, WindowSpec } from "./types";
 
 const toBlob = async (dataUrl: string | null) => (dataUrl ? (await fetch(dataUrl)).blob() : null);
@@ -88,6 +89,23 @@ export async function createTauriPlatform(): Promise<Platform> {
   const os = await invoke<Os>("get_os");
   const { label } = getCurrentWebviewWindow();
   let tray: TrayIcon | null = null;
+  let trayChoice: TrayIconChoice = "auto";
+  // One change at a time: two together could leave two icons
+  let trayWork: Promise<unknown> = Promise.resolve();
+  const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
+    const next = trayWork.catch(() => undefined).then(work);
+    trayWork = next;
+    return next;
+  };
+  const readTrayIcon = async () => Image.fromBytes(await invoke<ArrayBuffer>("tray_icon", { choice: trayChoice }));
+  // The Mac gives the colour of the menu bar to a template, also while it is pressed
+  const isTemplate = () => os === "mac" && trayChoice === "auto";
+  const setTrayIcon = (icon: TrayIconChoice) => inTurn(async () => {
+    trayChoice = icon;
+    if (isTemplate()) await tray?.setIconTemplated(await readTrayIcon());
+    else await tray?.setIcon(await readTrayIcon());
+  });
+  if (os === "windows" && label === "main") void listen("taskbar-color", () => void setTrayIcon(trayChoice).catch((error: unknown) => console.error("[tray]", error)));
   let currentShortcut: string | null = null;
 
   return {
@@ -187,12 +205,14 @@ export async function createTauriPlatform(): Promise<Platform> {
         return false;
       }
     },
-    async setTray(menu, tooltip, onOpen, onSelect) {
+    setTrayIcon,
+    setTray: (menu, icon, tooltip, onOpen, onSelect) => inTurn(async () => {
+      trayChoice = icon;
       await tray?.close();
       tray = null;
       if (!menu) return;
       tray = await TrayIcon.new({
-        id: "notefox", tooltip, icon: await Image.fromBytes(await invoke<ArrayBuffer>("tray_icon")), iconAsTemplate: false,
+        id: "notefox", tooltip, icon: await readTrayIcon(), iconAsTemplate: isTemplate(),
         menu: await Menu.new({ items: await buildMenuItems(menu, onSelect) }), showMenuOnLeftClick: os === "linux",
         action(event) {
           if (event.type !== "Click" || event.button !== "Left" || event.buttonState !== "Up") return;
@@ -201,7 +221,7 @@ export async function createTauriPlatform(): Promise<Platform> {
           onOpen({ x: position.x / scale, y: position.y / scale, width: size.width / scale, height: size.height / scale });
         },
       });
-    },
+    }),
     setMenu: os === "mac"
       ? async (menu, onSelect) => void (await (await Menu.new({ items: await buildMenuItems(menu, onSelect) })).setAsAppMenu())
       : undefined,
