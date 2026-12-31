@@ -12,6 +12,7 @@ export { default as NfConnectedDevices, type ConnectedDevice } from "./component
 export { default as NfDialog } from "./components/NfDialog.vue";
 export { default as NfEmptyState } from "./components/NfEmptyState.vue";
 export { default as NfField } from "./components/NfField.vue";
+export { default as NfSelect, type SelectOption } from "./components/NfSelect.vue";
 export { default as NfFormatBar } from "./components/NfFormatBar.vue";
 export { default as NfHighlight } from "./components/NfHighlight.vue";
 export { default as NfIcon } from "./components/NfIcon.vue";
