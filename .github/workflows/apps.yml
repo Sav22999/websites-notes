@@ -191,7 +191,7 @@ jobs:
       - run: npm ci
       - name: Build the app for the test
         # Only for the emulator, where there is no Google Play: it starts the trial by itself. It is not among the packages
-        env: { VITE_TEST_STORE: 1 }
+        env: { VITE_TEST_STORE: 1, VITE_API_URL: "http://localhost:9/api/v2" } # never the real server
         run: |
           cd apps/mobile
           npm run build
