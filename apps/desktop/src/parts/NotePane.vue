@@ -2,7 +2,7 @@
 /** A note to read and write: in the main window and in its own one */
 import { getNoteScreenshots, getNoteTags, getNoteText, type Screenshot } from "@notefox/core";
 import {
-  NfButton, NfFormatBar, NfIcon, NfIconButton, NfLinkDialog, NfMenu, NfNoteColor, NfNoteText, NfNotice, NfPopover, NfTag, noteColorName, takePictures, toNoteColor, uiText,
+  NfButton, NfFormatBar, NfIcon, NfIconButton, NfLinkDialog, NfMenu, NfNoteColor, NfNoteText, NfNotice, NfPopover, NfTag, noteColorName, toNoteColor, uiText,
   type NoteEditor,
 } from "@notefox/ui";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
@@ -156,15 +156,6 @@ async function chooseImage() {
   if (session !== props.session) return images.onImageProblem("gone");
   await editor.value?.insertImages([blob]);
 }
-/** Below the text there is still the note: a picture dropped there goes at its end */
-function dropBelow(event: DragEvent) {
-  if (event.defaultPrevented || !editor.value) return;
-  const pictures = takePictures(event.dataTransfer);
-  if (pictures.length === 0) return;
-  event.preventDefault();
-  editor.value.focusEnd();
-  void editor.value.insertImages(pictures);
-}
 async function removeShot(id: string) {
   openShot.value = null;
   const { value } = props.session.ref;
@@ -232,8 +223,8 @@ onBeforeUnmount(() => {
       </div>
     </header>
 
-    <div v-if="!(covers && detailsOpen)" class="app-pane__main">
-      <div ref="scroller" class="app-pane__scroll" @drop="dropBelow">
+    <div v-if="!(covers && detailsOpen)" class="app-pane__main" @dragover="text?.allowBelow($event)" @drop="text?.dropBelow($event)">
+      <div ref="scroller" class="app-pane__scroll">
         <div class="app-pane__text" :class="alone && 'app-pane__text--alone'">
           <NfNotice v-if="archived" icon="archive" :title="t('note.archived')">
             {{ t("note.archivedText") }}

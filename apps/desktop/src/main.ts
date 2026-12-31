@@ -45,7 +45,7 @@ function keepDroppedFilesOut(): void {
   addEventListener("dragover", (event) => {
     if (event.defaultPrevented || !event.dataTransfer?.types.includes("Files")) return;
     event.preventDefault();
-    if (!(event.target as Element | null)?.closest?.(".app-pane__scroll")) event.dataTransfer.dropEffect = "none";
+    event.dataTransfer.dropEffect = "none";
   });
   addEventListener("drop", (event) => { if (event.dataTransfer?.types.includes("Files")) event.preventDefault(); });
 }
