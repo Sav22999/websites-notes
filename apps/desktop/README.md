@@ -49,7 +49,8 @@ npm run package:mac                                  # Mac: Apple silicon and In
 
 Before giving them to anyone:
 
-- **Mac:** sign with a "Developer ID Application" certificate and notarise, or macOS refuses to open the app. Tauri reads `APPLE_SIGNING_IDENTITY`,
-  `APPLE_API_ISSUER`, `APPLE_API_KEY` and `APPLE_API_KEY_PATH` from the environment. None of them goes in the repository.
+- **Mac:** sign with a "Developer ID Application" certificate and notarise, or macOS refuses to open the app. The credentials of Apple stay in the
+  Keychain, saved once with `xcrun notarytool store-credentials`. Nothing of them goes in the repository:
+  `APPLE_SIGNING_IDENTITY="Developer ID Application: …" NOTARY_PROFILE="…" npm run package:mac`.
 - **Windows:** without a signature SmartScreen shows a warning at the first start.
 - **Linux:** the icon next to the clock needs an extension on GNOME; the global shortcut does not work on Wayland. The quick note is also in the menu.
