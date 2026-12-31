@@ -6,11 +6,7 @@ SOURCE=$(cd "$1" && pwd)
 APP="$(cd "$(dirname "$0")/.." && pwd)/ios/App"
 WEB="$APP/SafariExtension/web"
 rm -rf "$WEB"
-mkdir -p "$WEB"
-for item in all-notes css font img js privacy settings popup.html; do
-    /usr/bin/rsync -a --exclude .DS_Store --exclude "*.afdesign" "$SOURCE/$item" "$WEB/"
-done
-/usr/bin/python3 "$SOURCE/safari/scripts/make-manifest.py" "$SOURCE/manifest.json" "$WEB/manifest.json"
+"$SOURCE/safari/scripts/copy-web-extension.sh" "$WEB"
 # The native side of the extension is the same too
 cp "$SOURCE/safari/Extension/SafariWebExtensionHandler.swift" "$APP/SafariExtension/"
 cp "$SOURCE/safari/Shared/Subscription.swift" "$APP/Shared/"
