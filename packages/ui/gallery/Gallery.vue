@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { addSearchTerm, type SearchTerm } from "@notefox/core";
+import { addSearchTerm, type ReadableMessage, type SearchTerm } from "@notefox/core";
 import { computed, ref, shallowRef, watchEffect } from "vue";
 import * as Ui from "../src";
 import type { NoteColorName, NoteEditor, Section, StickyTheme } from "../src";
@@ -23,6 +23,9 @@ const size = ref(1);
 const on = ref(true);
 const off = ref(false);
 const search = ref("");
+const important: ReadableMessage = { id: 1, kind: "warning", title: "Fai una copia delle note", text: "In questa versione alcune persone hanno segnalato problemi. Esporta le note prima di continuare.", link: { url: "https://www.notefox.eu/help/", label: "Esporta le note" } };
+const messages = ref<ReadableMessage[]>([important, { id: 2, kind: "news", title: "Ricerca con più termini", text: "Ora ogni termine ha la sua regola.\nToccalo per cambiarla.", link: null }]);
+const isImportantOpen = ref(false);
 const searchTerms = ref<SearchTerm[]>(["griglia", "vue", "+remoto", "-senior"].reduce<SearchTerm[]>(addSearchTerm, []));
 const choice = ref("all");
 const color = ref<NoteColorName | null>("teal");
@@ -80,6 +83,8 @@ defineExpose({ html });
       <div class="g-row"><NfStickyTab title="Treni per Matera" color="orange" /><NfStickyTab title="Misure" /><NfStickyTab title="Lasagne" color="green" /></div></section>
     <section><h6>ChoiceList</h6><NfChoiceList v-model="choice" label="Cosa esportare" :options="[{ value: 'all', title: 'Tutte le note', text: '34 note e 12 screenshot' }, { value: 'sel', title: 'Solo la selezione', text: '2 note' }, { value: 'no', title: 'Solo una cartella', text: 'Nessuna cartella', disabled: true }]" />
       <h6>Field</h6><div style="display: grid; gap: 12px"><NfField label="Email" type="email" help="La usi per accedere" /><NfField label="Password" type="password" error="Scrivi la password" /><NfField label="Cartella" model-value="a" :options="[{ value: 'a', label: 'Lavoro' }, { value: 'b', label: 'Casa' }]" /></div></section>
+    <section><h6>Message</h6><div style="display: grid; gap: 8px"><Ui.NfMessage v-for="message in messages" :key="message.id" :message="message" @close="messages = messages.filter(({ id }) => id !== message.id)" /></div>
+      <NfButton style="margin-top: 8px" data-important @click="isImportantOpen = true">Importante</NfButton><Ui.NfMessageDialog v-if="isImportantOpen" :message="{ ...important, kind: 'important' }" @close="isImportantOpen = false" /></section>
     <section><h6>Notice, Progress</h6><div style="display: grid; gap: 8px"><NfNotice kind="success" title="Sincronizzato">2 minuti fa</NfNotice><NfNotice title="2 note con due versioni">Scegli quale tenere.<template #action><NfButton>Vedi</NfButton></template></NfNotice><NfNotice kind="warning" title="Server non raggiungibile">Le note restano qui.<template #action><NfButton>Riprova</NfButton></template></NfNotice><NfNotice kind="danger" title="Accesso scaduto">Accedi di nuovo.</NfNotice><NfProgress label="Importazione" :value="12" :max="34" note="Puoi continuare a usare Notefox" /></div>
       <h6>EmptyState</h6><NfEmptyState icon="all-notes" title="Ancora nessuna nota">Scrivi la prima qui o dall’estensione.<template #actions><NfButton icon="plus">Nuova nota</NfButton></template></NfEmptyState></section>
     <section><h6>SettingsGroup</h6><NfSettingsGroup title="Generale"><NfSettingRow v-model="on" icon="laptop" name="Apri all’accensione" help="Parte in silenzio" /><NfSettingRow icon="keyboard" name="Scorciatoia" value="⌥ ⌘ N" opens /><NfSettingRow icon="trash" name="Elimina i dati" opens danger /></NfSettingsGroup>

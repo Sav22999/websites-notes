@@ -199,6 +199,11 @@
 .nf .nf-notice--warning { background: var(--warning-soft); } .nf .nf-notice--warning > svg, .nf .nf-notice--warning strong { color: var(--warning); }
 .nf .nf-notice--danger { background: var(--danger-soft); } .nf .nf-notice--danger > svg, .nf .nf-notice--danger strong { color: var(--danger); }
 .nf .nf-notice .nf-button { background: var(--background); color: var(--text); }
+/* A message of Notefox: the button is under the text, which can be long */
+.nf .nf-message { align-items: flex-start; }
+.nf .nf-message__text { display: block; white-space: pre-line; overflow-wrap: anywhere; }
+.nf .nf-message .nf-button { margin-top: var(--space-10); }
+.nf .nf-message .nf-icon-button { flex: none; margin: -8px -8px 0 0; }
 
 /* EmptyState and Progress */
 .nf .nf-empty { display: grid; justify-items: center; gap: var(--space-12); max-width: 440px; margin: 0 auto; text-align: center; }
@@ -386,6 +391,8 @@
 .nf .nf-dialog { outline: 0; max-height: 100%; overflow: auto; }
 .nf .nf-dialog__head { align-items: flex-start; }
 .nf .nf-dialog__head h2 { padding-top: 5px; text-wrap: balance; }
+.nf .nf-dialog--warning .nf-dialog__head svg { flex: none; margin-top: 5px; color: var(--warning); }
+.nf .nf-dialog--warning .nf-dialog__head h2 { padding-top: 3px; overflow-wrap: anywhere; color: var(--warning); }
 .nf[data-density="touch"] .nf-backdrop--screen { place-items: end center; padding: var(--space-24) 0 0; }
 
 /* Setting rows */

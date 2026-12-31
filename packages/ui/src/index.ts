@@ -19,6 +19,8 @@ export { default as NfIcon } from "./components/NfIcon.vue";
 export { default as NfIconButton } from "./components/NfIconButton.vue";
 export { default as NfLinkDialog } from "./components/NfLinkDialog.vue";
 export { default as NfMenu, type MenuItem } from "./components/NfMenu.vue";
+export { default as NfMessage } from "./components/NfMessage.vue";
+export { default as NfMessageDialog } from "./components/NfMessageDialog.vue";
 export { default as NfNavigation, type Section } from "./components/NfNavigation.vue";
 export { default as NfNoteCard } from "./components/NfNoteCard.vue";
 export { default as NfNoteColor } from "./components/NfNoteColor.vue";
