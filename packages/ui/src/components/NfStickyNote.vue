@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import NfIcon from "./NfIcon.vue";
 import { STICKY_THEMES, type StickyTheme } from "../sticky";
 import { uiText } from "../texts";
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   title: string;
   theme: StickyTheme;
   /** From 0.2 to 1, for the whole note */
@@ -24,6 +24,8 @@ defineEmits<{
   minimize: [];
   close: [];
 }>();
+
+const percent = computed(() => Math.round((props.opacity ?? 1) * 100));
 
 /** Under this width only Close stays in the bar */
 const NARROW = 300;
@@ -53,10 +55,10 @@ onBeforeUnmount(() => observer?.disconnect());
       <label>
         {{ uiText("sticky.opacity") }}
         <input
-          type="range" min="20" max="100" step="5" :value="Math.round((opacity ?? 1) * 100)"
+          type="range" min="20" max="100" step="5" :value="percent" :style="{ '--value': `${((percent - 20) / 80) * 100}%` }"
           @input="$emit('update:opacity', Number(($event.target as HTMLInputElement).value) / 100)"
         >
-        <span>{{ Math.round((opacity ?? 1) * 100) }}%</span>
+        <span>{{ percent }}%</span>
       </label>
       <div role="group" :aria-label="uiText('sticky.theme')">
         <button
