@@ -94,7 +94,6 @@ strings[lang] = {
     "html-text-formatting": "ポップアップにHTMLテキスト書式設定パネルを表示する",
     "save-page-content": "Save page content too",
     "search-page-content": "Search in page content too",
-    "context-menu-create-note": "Create note from selected text",
     "disable-word-wrap": "ノートの単語ラップを無効にする",
     "spellcheck-detection": "メモのスペルチェックを有効にする",
     "disable-confirmation-popup": "Disable confirmation popup when deleting notes",

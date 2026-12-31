@@ -94,7 +94,6 @@ strings[lang] = {
     "html-text-formatting": "Näytä HTML-tekstin muotoilupaneeli ponnahdusikkunassa",
     "save-page-content": "Save page content too",
     "search-page-content": "Search in page content too",
-    "context-menu-create-note": "Create note from selected text",
     "disable-word-wrap": "Poista tekstikenttä käytöstä",
     "spellcheck-detection": "Käytössä kielen oikoluvun tunnistus muistiinpanoja varten",
     "disable-confirmation-popup": "Disable confirmation popup when deleting notes",

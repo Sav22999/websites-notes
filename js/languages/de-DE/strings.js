@@ -94,7 +94,6 @@ strings[lang] = {
     "html-text-formatting": "HTML-Textformatierungsfeld im Popup anzeigen",
     "save-page-content": "Seiteninhalt ebenfalls speichern",
     "search-page-content": "Seiteninhalt ebenfalls durchsuchen",
-    "context-menu-create-note": "Create note from selected text",
     "disable-word-wrap": "Automatischen Zeilenumbruch deaktivieren",
     "spellcheck-detection": "Sprach- und Rechtschreibprüfung für Notizen aktivieren",
     "disable-confirmation-popup": "Bestätigungs-Popup beim Löschen von Notizen deaktivieren",

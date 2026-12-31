@@ -94,7 +94,6 @@ strings[lang] = {
     "html-text-formatting": "Monstrar le pannello de formattation texto HTML in le message emergente",
     "save-page-content": "Save page content too",
     "search-page-content": "Search in page content too",
-    "context-menu-create-note": "Create note from selected text",
     "disable-word-wrap": "Disactivar le interruption de lineas de texto del notas",
     "spellcheck-detection": "Activate pro notas le detection del lingua del controlo orthographic",
     "disable-confirmation-popup": "Disable confirmation popup when deleting notes",

@@ -83,7 +83,6 @@ strings[lang] = {
     "html-text-formatting": "HTML-tekstopmaakpaniel yn de pop-up toane",
     "save-page-content": "Save page content too",
     "search-page-content": "Search in page content too",
-    "context-menu-create-note": "Create note from selected text",
     "disable-word-wrap": "Tekst tekstomslach útskeakelje",
     "spellcheck-detection": "Ynskeakele staveringshifkerdeteksje foar notysjes",
     "disable-confirmation-popup": "Disable confirmation popup when deleting notes",

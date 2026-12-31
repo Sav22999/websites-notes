@@ -94,7 +94,6 @@ strings[lang] = {
     "html-text-formatting": "Показывать панель форматирования HTML во всплывающем окне",
     "save-page-content": "Сохранять содержимое страницы",
     "search-page-content": "Искать также в содержимом страницы",
-    "context-menu-create-note": "Create note from selected text",
     "disable-word-wrap": "Отключить перенос текста заметок",
     "spellcheck-detection": "Включено обнаружение проверки орфографии для заметок",
     "disable-confirmation-popup": "Отключить подтверждение при удалении заметок",

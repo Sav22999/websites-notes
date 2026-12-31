@@ -94,7 +94,6 @@ strings[lang] = {
     "html-text-formatting": "Mostrar painel de formatação de texto HTML no popup",
     "save-page-content": "Salvar conteúdo da página também",
     "search-page-content": "Procurar também no conteúdo da página",
-    "context-menu-create-note": "Create note from selected text",
     "disable-word-wrap": "Desabilitar texto de notas com word-wrap",
     "spellcheck-detection": "Detecção de verificação ortográfica de idioma habilitada para notas",
     "disable-confirmation-popup": "Desativar notificação de confirmação quando excluir notas",

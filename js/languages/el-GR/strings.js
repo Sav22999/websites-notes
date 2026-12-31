@@ -94,7 +94,6 @@ strings[lang] = {
     "html-text-formatting": "Εμφάνιση πίνακα μορφοποίησης κειμένου HTML στο αναδυόμενο παράθυρο",
     "save-page-content": "Save page content too",
     "search-page-content": "Search in page content too",
-    "context-menu-create-note": "Create note from selected text",
     "disable-word-wrap": "Απενεργοποίηση κειμένου αναδίπλωσης λέξεων",
     "spellcheck-detection": "Ενεργοποιημένος εντοπισμός ορθογραφικού ελέγχου γλώσσας για σημειώσεις",
     "disable-confirmation-popup": "Disable confirmation popup when deleting notes",

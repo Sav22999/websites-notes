@@ -94,7 +94,6 @@ strings[lang] = {
     "html-text-formatting": "Arată panoul de formatare text HTML în popup",
     "save-page-content": "Save page content too",
     "search-page-content": "Search in page content too",
-    "context-menu-create-note": "Create note from selected text",
     "disable-word-wrap": "Dezactivează textul cuvintelor-cadou notelor",
     "spellcheck-detection": "Permis de detectare a ortografiei limbii pentru note",
     "disable-confirmation-popup": "Disable confirmation popup when deleting notes",

@@ -94,7 +94,6 @@ strings[lang] = {
     "html-text-formatting": "Pokaż panel formatowania HTML w wyskakującym oknie",
     "save-page-content": "Zapisz również zawartość strony",
     "search-page-content": "Szukaj również w treści strony",
-    "context-menu-create-note": "Create note from selected text",
     "disable-word-wrap": "Wyłącz tekst notatek na słowo",
     "spellcheck-detection": "Włączone wykrywanie pisowni językowych dla notatek",
     "disable-confirmation-popup": "Wyłącz okienko potwierdzenia podczas usuwania notatek",

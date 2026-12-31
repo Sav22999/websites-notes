@@ -94,7 +94,6 @@ strings[lang] = {
     "html-text-formatting": "Показувати панель форматування HTML тексту в виринаючому вікні",
     "save-page-content": "Save page content too",
     "search-page-content": "Search in page content too",
-    "context-menu-create-note": "Create note from selected text",
     "disable-word-wrap": "Вимкнути текст заміни примітки до словника",
     "spellcheck-detection": "Увімкнене мовне виявлення правопису для нотаток",
     "disable-confirmation-popup": "Disable confirmation popup when deleting notes",

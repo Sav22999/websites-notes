@@ -94,7 +94,6 @@ strings[lang] = {
     "html-text-formatting": "إظهار لوحة تنسيق نص HTML في النافذة المنبثقة",
     "save-page-content": "حفظ محتوى الصفحة أيضا",
     "search-page-content": "البحث في محتوى الصفحة أيضا",
-    "context-menu-create-note": "Create note from selected text",
     "disable-word-wrap": "تعطيل نص ملاحظات الكلمات",
     "spellcheck-detection": "تمكين الكشف عن تهجئة اللغة للملاحظات",
     "disable-confirmation-popup": "تعطيل التأكيد المنبثق عند حذف الملاحظات",

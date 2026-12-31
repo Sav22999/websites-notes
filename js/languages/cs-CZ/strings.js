@@ -94,7 +94,6 @@ strings[lang] = {
     "html-text-formatting": "Zobrazit HTML textové formátování ve vyskakovacím okně",
     "save-page-content": "Save page content too",
     "search-page-content": "Search in page content too",
-    "context-menu-create-note": "Create note from selected text",
     "disable-word-wrap": "Zakázat text poznámek ke slovu",
     "spellcheck-detection": "Detekce kontroly pravopisu v jazyce pro poznámky",
     "disable-confirmation-popup": "Disable confirmation popup when deleting notes",

@@ -9,6 +9,8 @@ if (typeof browser === "undefined") globalThis.browser = chrome;
 
 const IS_SAFARI = false;
 const IS_SAFARI_TOUCH = false;
+//written in the exported files and, when somebody has chosen to send them, in the statistics
+const webBrowserUsed = browser.runtime.getURL("").startsWith("moz-extension:") ? "firefox" : navigator.userAgent.includes("Edg/") ? "edge" : "chrome";
 
 /**
  * The pages of the extensions, where no script can be injected

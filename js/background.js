@@ -3,8 +3,6 @@ var settings_json = {};
 var websites_json = {};
 var notefox_json = {};
 
-const webBrowserUsed = "firefox";//TODO:change manually
-
 var tab_id = 0;
 var tab_url = "";
 var tab_title = "";
@@ -394,20 +392,6 @@ function checkTelemetryLogs() {
     setTimeout(function () {
         checkTelemetryLogs();
     }, time); //10 minutes
-}
-
-/**
- * Send the snapshot of this device to the server.
- * The snapshot is built and the revision is handled by js/sync-service.js: the
- * server decides with its own revision, never by comparing the dates, so a
- * device whose clock is wrong is no longer able to win (or to lose) forever.
- */
-function sendLocalDataToServer() {
-    //console.log("Sending...")
-    syncPush().catch((e) => {
-        console.error(`E-B1: ${e}`);
-        onError("background.js::sendLocalDataToServer", e.message, tab_url);
-    });
 }
 
 function syncUpdateFromServer() {
@@ -1327,16 +1311,22 @@ function getIconSvg(enabled = false, colorBorder, colorBackground, colorPencil, 
 
 const CONTEXT_MENU_ID = "notefox-create-note";
 
-function updateContextMenu(enabled) {
-    browser.menus.removeAll().then(() => {
-        if (enabled) {
-            browser.menus.create({
-                id: CONTEXT_MENU_ID,
-                title: "Create note via Notefox",
-                contexts: ["selection"]
-            });
-        }
-    });
+/**
+ * One text in the language of the interface: here the catalogues aren't loaded
+ */
+async function readString(key) {
+    for (const language of [languageToUse, "en"]) {
+        const answer = await fetch(browser.runtime.getURL("js/languages/" + LANGUAGE_FOLDERS[language] + "/strings.js"));
+        const found = (await answer.text()).match(new RegExp("[\"']" + key + "[\"']: (\"(?:[^\"\\\\]|\\\\.)*\")"));
+        if (found !== null) return JSON.parse(found[1]);
+    }
+    return "Notefox";
+}
+
+async function updateContextMenu(enabled) {
+    const title = enabled ? await readString("context-menu-title").catch(() => "Notefox") : "";
+    await browser.menus.removeAll();
+    if (enabled) browser.menus.create({id: CONTEXT_MENU_ID, title: title, contexts: ["selection"]});
 }
 
 function initContextMenu() {

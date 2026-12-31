@@ -94,7 +94,6 @@ strings[lang] = {
     "html-text-formatting": "HTML-tekstopmaakpaneel in de pop-up tonen",
     "save-page-content": "Save page content too",
     "search-page-content": "Search in page content too",
-    "context-menu-create-note": "Create note from selected text",
     "disable-word-wrap": "Tekst tekstomslag uitschakelen",
     "spellcheck-detection": "Ingeschakelde spellingscontroledetectie voor notities",
     "disable-confirmation-popup": "Disable confirmation popup when deleting notes",

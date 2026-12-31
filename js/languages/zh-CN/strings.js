@@ -94,7 +94,6 @@ strings[lang] = {
     "html-text-formatting": "在弹出窗口中显示 HTML 文本格式面板",
     "save-page-content": "也保存页面内容",
     "search-page-content": "也在页面内容中搜索",
-    "context-menu-create-note": "Create note from selected text",
     "disable-word-wrap": "禁用笔记文本的自动换行",
     "spellcheck-detection": "启用笔记的语言拼写检查",
     "disable-confirmation-popup": "删除笔记时禁用确认弹出窗口",

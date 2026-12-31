@@ -94,7 +94,6 @@ strings[lang] = {
     "html-text-formatting": "Vis HTML tekstformateringspanel i popup",
     "save-page-content": "Gem også sideindhold",
     "search-page-content": "Søg også i sideindhold",
-    "context-menu-create-note": "Create note from selected text",
     "disable-word-wrap": "Deaktiver tekst-wrap noter tekst",
     "spellcheck-detection": "Aktiverede detektering af sprogstavekontrol for noter",
     "disable-confirmation-popup": "Disable confirmation popup when deleting notes",
