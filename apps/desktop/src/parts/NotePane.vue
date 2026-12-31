@@ -53,7 +53,7 @@ const coverOpen = ref(false);
 const sticky = ref(false);
 
 const note = computed(() => props.session.note.value);
-const place = props.session.place;
+const place = computed(() => props.session.place);
 const color = computed(() => toNoteColor(note.value["tag-colour"]));
 const folder = computed(() => note.value["tag-folder"] ?? "");
 const tags = computed(() => getNoteTags(note.value));
@@ -62,7 +62,7 @@ const isDraft = computed(() => props.session.isDraft.value);
 const archived = computed(() => props.session.archived.value);
 const covers = computed(() => props.compact || props.overlay);
 const detailsOpen = computed(() => (covers.value ? coverOpen.value : state.settings.details));
-const kindIcon = computed(() => ({ global: "all-notes", domain: "website", page: "page" } as const)[place.kind]);
+const kindIcon = computed(() => ({ global: "all-notes", domain: "website", page: "page" } as const)[place.value.kind]);
 
 const toggleDetails = () => {
   if (covers.value) coverOpen.value = !coverOpen.value;
@@ -102,11 +102,11 @@ async function readSticky() {
 watch(() => [props.session.ref.value, state.revision], readSticky, { immediate: true });
 
 function openPage() {
-  const address = toOpenAddress(place.url);
+  const address = toOpenAddress(place.value.url);
   if (address) void platform.openUrl(address);
 }
 async function copyLink() {
-  const address = toOpenAddress(place.url);
+  const address = toOpenAddress(place.value.url);
   if (!address) return;
   await platform.writeClipboard(address);
   notify(t("note.copied"));

@@ -31,7 +31,7 @@ const isDraft = computed(() => props.session.isDraft.value);
 <template>
   <aside class="app-details nf-panel" :aria-label="t('note.details')">
     <h2>{{ t("note.where") }}</h2>
-    <PlaceEditor :place="session.place" :confirm="!isDraft" @change="emit('move', $event)" />
+    <PlaceEditor :key="session.id" :place="session.place" :confirm="!isDraft" @change="emit('move', $event)" />
     <div v-if="session.place.kind !== 'global'" class="app-details__row">
       <NfButton icon="external-link" @click="emit('open-page')">{{ t("note.openPage") }}</NfButton>
       <NfButton variant="secondary" icon="copy" @click="emit('copy-link')">{{ t("note.copyLink") }}</NfButton>
