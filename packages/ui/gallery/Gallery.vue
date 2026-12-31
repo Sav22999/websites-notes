@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { addSearchTerm, type SearchTerm } from "@notefox/core";
 import { computed, ref, shallowRef, watchEffect } from "vue";
 import * as Ui from "../src";
 import type { NoteColorName, NoteEditor, Section, StickyTheme } from "../src";
@@ -22,7 +23,7 @@ const size = ref(1);
 const on = ref(true);
 const off = ref(false);
 const search = ref("");
-const searchTerms = ref<string[]>(["griglia", "tessera biblioteca"]);
+const searchTerms = ref<SearchTerm[]>(["griglia", "vue", "+remoto", "-senior"].reduce<SearchTerm[]>(addSearchTerm, []));
 const choice = ref("all");
 const color = ref<NoteColorName | null>("teal");
 const theme = ref<StickyTheme>("yellow");
@@ -63,13 +64,14 @@ defineExpose({ html });
       <h6>TextSize</h6><NfTextSize v-model="size" label="Dimensione del testo" :sizes="[{ value: 0.85, label: 'Piccola' }, { value: 1, label: 'Standard' }, { value: 1.15, label: 'Grande' }, { value: 1.3, label: 'Molto grande' }, { value: 1.5, label: 'Massima' }]" />
       <h6>ScopeSwitch, Toggle</h6><NfScopeSwitch v-model="scope" all /><div class="g-row" style="margin-top: 8px"><NfToggle v-model="on" label="Acceso" /><NfToggle v-model="off" label="Spento" /></div>
       <h6>SearchBar</h6><NfSearchBar v-model="search" filterable :filters="search ? 2 : 0" shortcut="⌘F" />
-      <div style="margin-top: 8px"><NfSearchBar v-model="search" v-model:terms="searchTerms" filterable shortcut="⌘F" :found="searchTerms.length" /></div>
+      <div style="margin-top: 8px"><NfSearchBar v-model="search" v-model:terms="searchTerms" filterable shortcut="⌘F" :found="2" />
+        <p style="margin: 8px 0 0"><Ui.NfSearchSummary :count="2" :terms="searchTerms" :query="search" /></p></div>
     </section>
     <section><h6>NoteCard</h6>
       <div class="nf-panel"><div class="nf-cards">
         <NfNoteCard title="Griglia CSS: esempi da riusare" text="Per la pagina dei progetti uso auto-fit con una larghezza minima: le schede vanno a capo senza media query." scope="page" address="developer.mozilla.org/it/docs/Web/CSS/CSS_grid_layout" color="teal" :labels="['css', 'layout']" :date="today" current :query="[...searchTerms, search]" />
         <NfNoteCard title="Da fare questa settimana" text="Rinnovare la tessera della biblioteca, chiamare l’idraulico, mandare la fattura." scope="global" color="yellow" :labels="['promemoria']" :date="today" :query="[...searchTerms, search]" />
-        <NfNoteCard text="Nota senza titolo e senza colore: la prima riga fa da titolo" scope="domain" address="github.com" date="2026-12-12 10:00:00" :query="[...searchTerms, search]" />
+        <NfNoteCard text="Nota senza titolo e senza colore: la prima riga fa da titolo" scope="domain" address="github.com" date="2026-12-12 10:00:00" page="designer figma e vue, lavoro da remoto" :query="[...searchTerms, search]" />
       </div></div>
     </section>
     <section><h6>Tag</h6><div class="g-row"><NfTag color="teal">Verde acqua</NfTag><NfTag icon="folder">Lavoro</NfTag><NfTag icon="tag">css</NfTag><NfTag add /><NfTag removable="css">css</NfTag><NfTag :pressed="pressed" @click="pressed = !pressed">Dominio</NfTag><NfTag :pressed="!pressed" color="orange" @click="pressed = !pressed">Arancione</NfTag></div>

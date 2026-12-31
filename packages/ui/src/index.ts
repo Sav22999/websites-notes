@@ -28,6 +28,7 @@ export { default as NfPopover } from "./components/NfPopover.vue";
 export { default as NfProgress } from "./components/NfProgress.vue";
 export { default as NfScopeSwitch } from "./components/NfScopeSwitch.vue";
 export { default as NfSearchBar } from "./components/NfSearchBar.vue";
+export { default as NfSearchSummary } from "./components/NfSearchSummary.vue";
 export { default as NfSettingRow } from "./components/NfSettingRow.vue";
 export { default as NfSettingsGroup } from "./components/NfSettingsGroup.vue";
 export { default as NfSignIn } from "./components/NfSignIn.vue";

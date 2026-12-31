@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { findSearchWords } from "@notefox/core";
+import { findSearchWords, type SearchTerm } from "@notefox/core";
 
-const props = defineProps<{ text: string; query?: string | string[] }>();
+const props = defineProps<{ text: string; query?: string | readonly (string | SearchTerm)[] }>();
 
 /** The words found by the search, marked in the text */
 const parts = computed(() => {
