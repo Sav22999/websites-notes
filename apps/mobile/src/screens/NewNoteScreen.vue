@@ -104,7 +104,7 @@ onBeforeUnmount(() => release?.());
       @update:html="html = $event"
     />
     <div class="m-tags">
-      <NfTag :color="toNoteColor(color) ?? undefined" @click="sheet = 'color'">{{ toNoteColor(color) ? noteColorName(toNoteColor(color)!) : uiText("color.none") }}</NfTag>
+      <NfTag :color="toNoteColor(color) ?? undefined" @click="sheet = 'color'"><i v-if="!toNoteColor(color)" class="nf-swatch nf-swatch--none" />{{ toNoteColor(color) ? noteColorName(toNoteColor(color)!) : uiText("color.none") }}</NfTag>
       <NfTag icon="folder" @click="sheet = 'folder'">{{ folder || text("filters.noFolder") }}</NfTag>
       <NfTag v-for="tag in tags" :key="tag" icon="tag" :removable="tag" @remove="tags = tags.filter((other) => other !== tag)">{{ tag }}</NfTag>
       <NfTag add @click="sheet = 'tags'" />

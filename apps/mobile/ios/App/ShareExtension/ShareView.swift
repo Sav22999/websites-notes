@@ -121,7 +121,10 @@ struct ShareView: View {
             HStack(spacing: 8) {
                 let chosen = NoteColor.all.first { $0.id == color }
                 tag(.color, chosen.map { isItalian ? $0.italian : $0.english } ?? t("Nessun colore", "No colour")) {
-                    if let chosen { Circle().fill(Color(hex: chosen.hex)).stroke(.black.opacity(0.22)).frame(width: 14, height: 14) }
+                    Group {
+                        if let chosen { Circle().fill(Color(hex: chosen.hex)).stroke(.black.opacity(0.22)) } else { noColor }
+                    }
+                    .frame(width: 14, height: 14)
                 }
                 tag(.folder, folder.isEmpty ? t("Nessuna cartella", "No folder") : folder) { Image(systemName: "folder").foregroundStyle(palette.title) }
                 tag(.tags, tags.isEmpty ? t("Etichette", "Labels") : tags.joined(separator: ", ")) { Image(systemName: "tag").foregroundStyle(palette.title) }
@@ -144,7 +147,7 @@ struct ShareView: View {
         switch panel {
         case .color:
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 4)], spacing: 4) {
-                dot("none", t("Nessun colore", "No colour")) { Image(systemName: "xmark").foregroundStyle(palette.muted) }
+                dot("none", t("Nessun colore", "No colour")) { noColor }
                 ForEach(NoteColor.all) { item in
                     dot(item.id, isItalian ? item.italian : item.english) { Circle().fill(Color(hex: item.hex)).stroke(.gray.opacity(0.5)) }
                 }
@@ -161,6 +164,15 @@ struct ShareView: View {
                 }
             }
         }
+    }
+
+    /// The same circle with a red line as .nf-swatch--none in packages/ui
+    private var noColor: some View {
+        let line: [Gradient.Stop] = [
+            .init(color: .clear, location: 0.46), .init(color: palette.danger, location: 0.46),
+            .init(color: palette.danger, location: 0.54), .init(color: .clear, location: 0.54),
+        ]
+        return Circle().fill(LinearGradient(stops: line, startPoint: .topLeading, endPoint: .bottomTrailing)).stroke(.gray.opacity(0.5))
     }
 
     private func dot(_ id: String, _ name: String, @ViewBuilder content: () -> some View) -> some View {

@@ -95,7 +95,7 @@ function remove() {
       >
       </NfNoteText>
       <div class="m-tags m-note__tags">
-        <NfTag :color="color ?? undefined" @click="sheet = 'color'">{{ color ? noteColorName(color) : uiText("color.none") }}</NfTag>
+        <NfTag :color="color ?? undefined" @click="sheet = 'color'"><i v-if="!color" class="nf-swatch nf-swatch--none" />{{ color ? noteColorName(color) : uiText("color.none") }}</NfTag>
         <NfTag icon="folder" @click="sheet = 'folder'">{{ folder || text("filters.noFolder") }}</NfTag>
         <NfTag v-for="tag in getNoteTags(item.note)" :key="tag" icon="tag" @click="open({ name: 'tag', tag }, true)">{{ tag }}</NfTag>
         <NfTag add @click="sheet = 'details'" />
