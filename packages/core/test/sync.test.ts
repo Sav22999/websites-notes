@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SyncEngine, createApi, ensureNoteIds, getDeletedNoteKey, mergeSnapshots, type NoteStore, type Session, type Snapshot, type SyncReport } from "../src";
+import { SyncEngine, createApi, ensureNoteIds, formatSnapshotDate, getDeletedNoteKey, mergeSnapshots, type NoteStore, type Session, type Snapshot, type SyncReport } from "../src";
 import { SESSION, createClock, createFakeServer, createStore, textsOf } from "./helpers";
 
 const PAGE = "https://example.com/a";
@@ -71,6 +71,81 @@ describe("SyncEngine", () => {
     await a.engine.sync();
     expect(textsOf(b.store)).toEqual(["from a", "from b", "global"]);
     expect(textsOf(a.store)).toEqual(["from a", "from b", "global"]);
+  });
+
+  describe("with the clock of a device behind the other one", () => {
+    /** A note deleted on B and changed on A: the change wins, and the deletion stays recorded */
+    async function restoreNote(offset: number) {
+      const server = createFakeServer();
+      const [clock, otherClock] = [createClock(), createClock()];
+      const [a, b] = [await createDevice(server, clock), await createDevice(server, otherClock)];
+      const advance = (seconds: number) => [clock, otherClock].forEach((item) => item.advance(seconds));
+      const syncAll = async () => { for (const device of [a, b, a, b]) await device.engine.sync(); };
+      a.store.create(PAGE, "page", { notes: "start", "tags-text": ["work"] });
+      await syncAll();
+      advance(10);
+      b.store.remove(b.store.list());
+      await b.engine.sync();
+      advance(10);
+      edit(a.store, "start", "changed");
+      await syncAll();
+      expect([textsOf(a.store), textsOf(b.store)]).toEqual([["changed"], ["changed"]]);
+      advance(100);
+      otherClock.advance(offset);
+      return { a, b, advance, syncAll };
+    }
+
+    it.each([60, 0, -3600, -9 * 3600])("keeps the changes of a note which had been deleted and came back (%i seconds)", async (offset) => {
+      const { a, b, syncAll } = await restoreNote(offset);
+      edit(b.store, "changed", "from b");
+      await b.engine.sync();
+      await syncAll();
+      expect([textsOf(a.store), textsOf(b.store)]).toEqual([["from b"], ["from b"]]);
+      // The next one too, and the ones of the other device
+      edit(b.store, "from b", "from b again");
+      await syncAll();
+      edit(a.store, "from b again", "from a");
+      await syncAll();
+      expect([textsOf(a.store), textsOf(b.store)]).toEqual([["from a"], ["from a"]]);
+    });
+
+    it.each([60, -3600])("keeps both texts when the other device has changed it too (%i seconds)", async (offset) => {
+      const { a, b, advance, syncAll } = await restoreNote(offset);
+      edit(b.store, "changed", "from b");
+      await b.engine.sync();
+      advance(120);
+      edit(a.store, "changed", "from a");
+      await syncAll();
+      expect(textsOf(a.store)).toEqual(textsOf(b.store));
+      expect([...textsOf(a.store), ...[a, b].flatMap(({ store }) => store.versions().map((version) => version.note.notes))]).toEqual(expect.arrayContaining(["from a", "from b"]));
+    });
+
+    it("gives the add-on 5.1 a new note of an address whose date is ahead", async () => {
+      const server = createFakeServer();
+      const clock = createClock();
+      const app = await createDevice(server, clock);
+      const ahead = formatSnapshotDate(new Date(clock.now().getTime() + 3600_000));
+      const addOn = createAddOn(server, { websites: { [PAGE]: { type: 1, domain: "https://example.com", "all-notes": [{ notes: "of the add-on", "last-update": ahead }] } }, "last-update": ahead });
+      addOn.sync();
+      await app.engine.sync();
+      app.store.create(PAGE, "page", { notes: "of the app" });
+      await app.engine.sync();
+      addOn.sync();
+      expect(texts(addOn.local)).toEqual(["of the add-on", "of the app"]);
+      await app.engine.sync();
+      expect(textsOf(app.store)).toEqual(["of the add-on", "of the app"]);
+    });
+
+    it("keeps a label changed there, and deletes the note when it is deleted again", async () => {
+      const { a, b, syncAll } = await restoreNote(-3600);
+      b.store.changeLabel("tag", "work", "home");
+      await syncAll();
+      expect(a.store.list()[0]!.note["tags-text"]).toEqual(["home"]);
+      b.store.remove(b.store.list());
+      await b.engine.sync();
+      await syncAll();
+      expect([textsOf(a.store), textsOf(b.store)]).toEqual([[], []]);
+    });
   });
 
   it("keeps the words which are still being written when the same note arrives from another device", async () => {

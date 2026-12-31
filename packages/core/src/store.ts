@@ -9,7 +9,7 @@ import { formatSnapshotDate, parseSnapshotDate } from "./dates";
 import { DELETED_NOTES_KEY, ensureNoteIds, getDeletedNoteKey, getNoteIds, hashNoteText, getNoteFingerprint, pruneDeletedNotes } from "./identity";
 import { createId } from "./ids";
 import { cleanLabel, countLabels, getNoteFolder, getNoteTags, normalizeLabelsRegistry, setLabel, type LabelKind } from "./labels";
-import { migrateWebsites } from "./model";
+import { getEntryLastUpdate, migrateWebsites } from "./model";
 import { cleanNoteHtml, noteHtmlToText } from "./note-html";
 import { createEntry, getNoteKind, getSiteName, type NoteKind } from "./page-address";
 import { getNoteScreenshots } from "./screenshot-model";
@@ -206,11 +206,11 @@ export class NoteStore {
 
   create(url: string, kind: NoteKind, changes: NoteChanges = {}): NoteItem {
     const id = (this.options.newId ?? createId)();
+    const entry = this.state.websites[url] ?? createEntry(url, kind);
     const note: Note = {
       "tags-text": [], "tag-folder": "", "tag-colour": "none", sticky: false, minimized: false, notes: "",
-      ...this.cleanChanges(changes), "note-id": id, "last-update": this.date(),
+      ...this.cleanChanges(changes), "note-id": id, "last-update": this.dateAfter(getEntryLastUpdate(entry)),
     };
-    const entry = this.state.websites[url] ?? createEntry(url, kind);
     this.commit({
       websites: { ...this.state.websites, [url]: { ...entry, "all-notes": [...(entry["all-notes"] ?? []), note] } },
       "labels-registry": this.registerLabels(note),
@@ -223,7 +223,7 @@ export class NoteStore {
     if (!item) return undefined;
     const cleaned = this.cleanChanges(changes);
     if (Object.entries(cleaned).every(([field, value]) => JSON.stringify(item.note[field] ?? "") === JSON.stringify(value ?? ""))) return item;
-    const note = { ...item.note, ...cleaned, "last-update": this.date() };
+    const note = { ...item.note, ...cleaned, "last-update": this.dateAfter(getEntryLastUpdate(item.entry)) };
     this.commit({ ...this.replace(item, note), "labels-registry": this.registerLabels(note) });
     return this.get(ref);
   }
@@ -272,12 +272,12 @@ export class NoteStore {
     const to = cleanLabel(kind, newName);
     if (from === "" || from === to) return;
     const date = this.date();
-    const change = (websites: Websites) => mapNotes(websites, (note) => {
-      if (kind === "folder") return getNoteFolder(note) === from ? { ...note, "tag-folder": to, "last-update": date } : note;
+    const change = (websites: Websites) => mapNotes(websites, (note, entry) => {
+      if (kind === "folder") return getNoteFolder(note) === from ? { ...note, "tag-folder": to, "last-update": this.dateAfter(getEntryLastUpdate(entry)) } : note;
       const tags = getNoteTags(note);
       if (!tags.includes(from)) return note;
       const renamed = tags.map((tag) => (tag === from ? to : tag)).filter((tag) => tag !== "");
-      return { ...note, "tags-text": Array.from(new Set(renamed)), "last-update": date };
+      return { ...note, "tags-text": Array.from(new Set(renamed)), "last-update": this.dateAfter(getEntryLastUpdate(entry)) };
     });
     let registry = setLabel(this.state["labels-registry"], kind, from, false, date);
     if (to !== "") registry = setLabel(registry, kind, to, true, date);
@@ -291,11 +291,13 @@ export class NoteStore {
     if (item) {
       versions.unshift({ url: item.url, id: item.id, note: item.note, at: this.date(), reason: "replaced" });
       const kept = { "note-id": item.id, "moved-at": item.note["moved-at"], "move-count": item.note["move-count"] };
-      this.commit({ ...this.replace(item, { ...version.note, ...kept, "last-update": this.date() }), versions });
+      this.commit({ ...this.replace(item, { ...version.note, ...kept, "last-update": this.dateAfter(getEntryLastUpdate(item.entry)) }), versions });
     } else {
       const { url, id } = version;
-      const note = { ...this.moved(version.note), "note-id": id, "last-update": this.date() };
       const deleted = { ...this.state["deleted-notes"] };
+      // The version can be older than the last moves of the note, and the server still knows the deletion
+      const moves = Math.max(Number(version.note["move-count"]) || 0, deleted[noteKey(version)]?.moves ?? 0);
+      const note = { ...this.moved({ ...version.note, "move-count": moves }), "note-id": id, "last-update": this.date() };
       delete deleted[noteKey(version)];
       const kind = getNoteKind(url);
       this.commit({ ...this.with([{ url, id, key: noteKey(version), note, entry: createEntry(url, kind), archived: false, kind, site: "" }]), "deleted-notes": deleted, versions });
@@ -397,6 +399,16 @@ export class NoteStore {
     return formatSnapshotDate(this.now());
   }
 
+  /**
+   * Date of a change, newer than what is already there: for a note, all the ones of its address, which the add-on 5.1 takes as a
+   * whole from the newest side. With the clock behind the one of the other devices (the dates are local: another time zone is
+   * enough) the change would look like something old, and it would be dropped or not seen
+   */
+  private dateAfter(previous: number | null): string {
+    const now = this.now().getTime();
+    return formatSnapshotDate(new Date(previous === null || now >= previous ? now : previous + 1000));
+  }
+
   private cleanChanges(changes: NoteChanges): NoteChanges {
     const cleaned = { ...changes };
     if (cleaned.notes !== undefined) cleaned.notes = cleanNoteHtml(cleaned.notes);
@@ -423,7 +435,7 @@ export class NoteStore {
   private recordDeletions(items: NoteItem[]): DeletedNotes {
     const deleted = { ...this.state["deleted-notes"] };
     for (const { key, note } of items) {
-      deleted[key] = { version: note["last-update"] ?? "", moves: Number(note["move-count"]) || 0, at: this.date() };
+      deleted[key] = { version: note["last-update"] ?? "", moves: Number(note["move-count"]) || 0, at: this.dateAfter(parseSnapshotDate(deleted[key]?.at) || null) };
     }
     return pruneDeletedNotes(deleted);
   }
@@ -520,11 +532,11 @@ function reuseNotes(websites: Websites, previous: Websites): Websites {
   return websites;
 }
 
-function mapNotes(websites: Websites, change: (note: Note) => Note): Websites {
+function mapNotes(websites: Websites, change: (note: Note, entry: WebsiteEntry) => Note): Websites {
   const result: Websites = {};
   for (const url of Object.keys(websites)) {
     const notes = websites[url]["all-notes"]!;
-    const changed = notes.map(change);
+    const changed = notes.map((note) => change(note, websites[url]));
     result[url] = changed.some((note, index) => note !== notes[index]) ? { ...websites[url], "all-notes": changed } : websites[url];
   }
   return result;
