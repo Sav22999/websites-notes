@@ -137,6 +137,8 @@ function notefoxSelect(select, icon) {
     const step = (from, by) => { let index = from + by; while (index >= 0 && index < select.options.length && !enabled(index)) index += by; return enabled(index) ? index : from; };
     const edge = (last) => step(last ? select.options.length : -1, last ? -1 : 1);
 
+    // Safari doesn't give the focus to a button which is pressed, and takes it away from the one which has it: the keys need it here
+    button.addEventListener("mousedown", (event) => { event.preventDefault(); button.focus({preventScroll: true}); });
     button.addEventListener("click", () => panel ? close() : open());
     button.addEventListener("blur", close);
     button.addEventListener("keydown", (event) => {
