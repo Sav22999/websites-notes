@@ -5,7 +5,7 @@ import CodeForm from "../../components/CodeForm.vue";
 import ScreenHeader from "../../components/ScreenHeader.vue";
 import { useExport } from "../../app/export";
 import { showMessage } from "../../app/messages";
-import { back } from "../../app/navigation";
+import { back, leavePage } from "../../app/navigation";
 import { account, clearDevice } from "../../app/notefox";
 import { manageSubscription } from "../../app/subscription";
 import { text } from "../../texts";
@@ -15,7 +15,7 @@ const { isBusy, run } = useExport();
 
 async function finish() {
   if (keepNotes.value === "remove") await clearDevice();
-  back();
+  leavePage();
   back();
   showMessage({ kind: "success", title: text("delete.done") });
 }

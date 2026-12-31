@@ -9,7 +9,7 @@ import AppSheet from "../components/AppSheet.vue";
 import TagEditor from "../components/TagEditor.vue";
 import { readAddress, textToHtml } from "../app/address";
 import { ask, showMessage } from "../app/messages";
-import { back, openLayer, replace, type NewNote } from "../app/navigation";
+import { leavePage, openLayer, replace, type NewNote } from "../app/navigation";
 import { screenshots, store } from "../app/notefox";
 import { settings } from "../app/settings";
 import { openAddress } from "../native/browser";
@@ -81,7 +81,7 @@ function cancel() {
 function leave() {
   isLeaving = true;
   release?.();
-  back();
+  leavePage();
 }
 function guard() {
   release?.();

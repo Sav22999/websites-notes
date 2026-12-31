@@ -53,6 +53,12 @@ export function replace(next: Page): void {
 /** Inside a section: the swipe never changes section, the back button of Android does */
 export const canGoBack = () => closers.length > 0 || stack.value.length > 1;
 
+/** From a sheet which is closing: its layer is still there until the next drawing, and back() would only close that */
+export function leavePage(): void {
+  for (const close of closers.splice(0).reverse()) close();
+  back();
+}
+
 /** false when there is nothing to go back to */
 export function back(): boolean {
   const close = closers.pop();

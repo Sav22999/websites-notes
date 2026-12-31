@@ -13,7 +13,7 @@ import ScreenshotViewer from "../components/ScreenshotViewer.vue";
 import { useAttachments } from "../app/images";
 import { columns } from "../app/layout";
 import { showMessage } from "../app/messages";
-import { back, open, replace } from "../app/navigation";
+import { back, leavePage, open, replace } from "../app/navigation";
 import { allNotes, removeIfEmpty, saveFailed, store } from "../app/notefox";
 import { settings } from "../app/settings";
 import { openAddress } from "../native/browser";
@@ -56,14 +56,14 @@ function archive() {
   const refs = [props.note];
   store.setArchived(refs, !archived);
   showMessage({ title: text(archived ? "note.unarchived" : "note.archived"), action: { label: text("note.restore"), run: () => store.setArchived(refs, archived) } });
-  back();
+  leavePage();
 }
 function remove() {
   editor.value?.flush();
   const removed = store.remove([props.note]);
   isMoved = true;
   showMessage({ title: text("note.deleted"), action: { label: text("note.restore"), run: () => store.undoRemove(removed) } });
-  back();
+  leavePage();
 }
 </script>
 

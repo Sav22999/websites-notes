@@ -4,7 +4,7 @@ import { NfButton, NfChoiceList, NfNotice, NfSettingRow, NfSettingsGroup, uiText
 import AppSheet from "../../components/AppSheet.vue";
 import ScreenHeader from "../../components/ScreenHeader.vue";
 import { showMessage } from "../../app/messages";
-import { back, open } from "../../app/navigation";
+import { leavePage, open } from "../../app/navigation";
 import { account, clearDevice, online, pendingCount, session, sync } from "../../app/notefox";
 import { openAddress } from "../../native/browser";
 import { text } from "../../texts";
@@ -34,8 +34,7 @@ async function signOut() {
     return;
   }
   if (keepNotes.value === "remove") await clearDevice();
-  signingOut.value = null;
-  back();
+  leavePage();
   showMessage({ kind: "success", title: text("signOut.done") });
 }
 </script>
