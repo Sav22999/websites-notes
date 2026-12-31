@@ -83,8 +83,8 @@ const supportedLanguages = [
     "en",
     "it",
     "ar",
-    "zh-cn",
-    "zh-tw",
+    "zh-CN",
+    "zh-TW",
     "cs",
     "da",
     "nl",
@@ -93,8 +93,9 @@ const supportedLanguages = [
     "de",
     "el",
     "ja",
+    "no",
     "pl",
-    "pt-pt",
+    "pt",
     "pt-br",
     "ro",
     "ru",
@@ -139,10 +140,22 @@ const textSizeValues = {
 }
 
 const webBrowserUsed = "firefox"; //TODO:change manually
-let languageToUse = browser.i18n.getUILanguage().toString();
-if (!supportedLanguages.includes(languageToUse)) languageToUse = "en";
-    if (supportedLanguages.includes(languageToUse.split("-")[0]))
-    languageToUse = languageToUse.split("-")[0];
+let languageToUse = pickLanguage(browser.i18n.getUILanguage().toString());
+
+/**
+ * The language of the interface for a language of the browser ("it-IT", "zh-Hans", "nb-NO"...)
+ * @returns {string} - one of supportedLanguages
+ */
+function pickLanguage(tag) {
+    const full = tag.toLowerCase().replaceAll("_", "-");
+    const same = supportedLanguages.find((language) => language.toLowerCase() === full);
+    if (same !== undefined) return same;
+    const base = full.split("-")[0];
+    if (base === "zh") return /hant|tw|hk|mo/.test(full) ? "zh-TW" : "zh-CN";
+    if (base === "pt") return full === "pt-pt" ? "pt" : "pt-br";
+    if (base === "nb" || base === "nn") return "no";
+    return supportedLanguages.find((language) => language.toLowerCase().split("-")[0] === base) || "en";
+}
 
 /**
  * Resolve a string of the catalogue, falling back to English when the selected
@@ -475,1190 +488,80 @@ const links_aside_bar = {
 
 var currentOS = "default"; //default: win, linux, ecc. | mac
 
-/**
- * Recursive function to get the sanitized html code from an unsafe one
- * @param element the element to sanitize
- * @param allowedTags
- * @param allowedAttributes
- * @returns {*}
- */
-function sanitize(element, allowedTags = -1, allowedAttributes = -1) {
-    if (allowedTags === -1)
-        allowedTags = [
-            "b",
-            "i",
-            "u",
-            "a",
-            "strike",
-            "code",
-            "span",
-            "div",
-            "img",
-            "br",
-            "h1",
-            "h2",
-            "h3",
-            "h4",
-            "h5",
-            "h6",
-            "p",
-            "small",
-            "big",
-            "em",
-            "strong",
-            "s",
-            "sub",
-            "sup",
-            "blockquote",
-            "q",
-            "mark",
-            "ul",
-            "ol",
-            "li",
-        ];
-    if (allowedAttributes === -1)
-        allowedAttributes = ["src", "alt", "title", "cite", "href"];
-
-    let sanitizedHTML = element;
-
-    for (var i = sanitizedHTML.childNodes.length - 1; i >= 0; i--) {
-        var node = sanitize(
-            sanitizedHTML.childNodes[i],
-            allowedTags,
-            allowedAttributes
-        );
-
-        //console.log(node.nodeType + " : " + node.tagName);
-
-        if (node.nodeType === Node.ELEMENT_NODE) {
-            if (allowedTags.includes(node.tagName.toLowerCase())) {
-                // Remove attributes unsupported of allowedTags
-                //console.log(`Checking tag ... ${node.tagName}`)
-                let attributes_to_remove = [];
-                for (var j = 0; j < node.attributes.length; j++) {
-                    var attribute = node.attributes[j];
-                    if (!allowedAttributes.includes(attribute.name.toLowerCase())) {
-                        //console.log(`Removing attribute ... ${attribute.name} from ${node.tagName}`)
-                        //element.removeAttribute(attribute.name);
-                        attributes_to_remove.push(attribute.name);
-                    } else {
-                        //console.log(`OK attribute ${attribute.name} from ${node.tagName}`)
-                    }
-                }
-                attributes_to_remove.forEach((attribute) => {
-                    node.removeAttribute(attribute);
-                });
-            } else {
-                // Remove unsupported tags
-                //console.log(`Removing tag ... ${node.tagName}`)
-                //console.log(node.innerHTML)
-                let tmpNode = document.createElement("span");
-                if (node.innerHTML !== undefined) tmpNode.innerHTML = node.innerHTML;
-                else if (node.value !== undefined) tmpNode.innerHTML = node.value;
-                else tmpNode.innerText = "";
-                node.replaceWith(tmpNode);
-                //sanitizedHTML.remove(nod);
-            }
-        } else if (node.nodeType === Node.TEXT_NODE) {
-            //console.log("Text supported")
-            // Text nodes are allowed and can be kept
-        } else {
-            //console.log("????")
-        }
-    }
-    return sanitizedHTML;
-}
-
-function bold() {
-    //console.log("Bold B")
-    document.execCommand("bold", false);
-    addAction();
-}
-
-function italic() {
-    //console.log("Italic I")
-    document.execCommand("italic", false);
-    addAction();
-}
-
-function underline() {
-    //console.log("Underline U")
-    document.execCommand("underline", false);
-    addAction();
-}
-
-function strikethrough() {
-    //console.log("Strikethrough S")
-    document.execCommand("strikethrough", false);
-    addAction();
-}
-
-function subscript() {
-    //console.log("Subscript")
-    document.execCommand("subscript", false);
-    addAction();
-}
-
-function superscript() {
-    //console.log("Superscript")
-    document.execCommand("superscript", false);
-    addAction();
-}
-
-function hightlighter() {
-    insertHTMLFromTagName("mark");
-    addAction();
-}
-
-function insertCode() {
-    insertHTMLFromTagName("code");
-    addAction();
-}
-
-function insertOrderedList() {
-    insertList("ol");
-}
-
-function insertUnorderedList() {
-    insertList("ul");
-}
-
-function insertList(type) {
-    let sel = window.getSelection();
-    if (!sel || sel.rangeCount === 0) return;
-
-    let selectedText = sel.toString();
-
-    // Check if cursor/selection is already inside this list type
-    let isInList = hasAncestorTagName(sel.anchorNode, type);
-
-    if (isInList) {
-        // Unwrap: extract li content and replace list with plain nodes
-        let elements = getTheAncestorTagName(sel.anchorNode, type);
-        let listEl = elements[0];
-        let parentEl = elements[1];
-
-        if (listEl && parentEl) {
-            let fragment = document.createDocumentFragment();
-            let liItems = Array.from(listEl.querySelectorAll("li"));
-            liItems.forEach((li, idx) => {
-                while (li.firstChild) {
-                    fragment.appendChild(li.firstChild);
-                }
-                if (idx < liItems.length - 1) {
-                    fragment.appendChild(document.createElement("br"));
-                }
-            });
-            parentEl.insertBefore(fragment, listEl);
-            parentEl.removeChild(listEl);
-        }
-        saveNotes();
-    } else {
-        // Build and insert a list wrapping the selected text (or a single empty item)
-        let lines = selectedText ? selectedText.split("\n") : [""];
-        let listHTML = "<" + type + ">";
-        lines.forEach(line => {
-            listHTML += "<li>" + line + "</li>";
-        });
-        listHTML += "</" + type + ">";
-        document.execCommand("insertHTML", false, listHTML);
-    }
-    addAction();
-}
-
-function insertHeader(header_size = "h1") {
-    insertHTMLFromTagName(header_size);
-    addAction();
-}
-
-function small() {
-    insertHTMLFromTagName("small");
-    addAction();
-}
-
-function big() {
-    insertHTMLFromTagName("big");
-    addAction();
-}
-
-function clearFormatting() {
-    let sel = window.getSelection();
-    if (!sel || sel.rangeCount === 0) return;
-
-    if (!sel.isCollapsed) {
-        // Selection present: replace with plain text, stripping ALL formatting (inline + links + lists)
-        let selectedText = sel.toString();
-        document.execCommand("insertText", false, selectedText);
-    } else {
-        // No selection (cursor only): remove inline formatting
-        document.execCommand("removeFormat", false);
-
-        // Also unwrap link if cursor is inside one
-        let node = sel.anchorNode;
-        if (hasAncestorTagName(node, 'a')) {
-            let elements = getTheAncestorTagName(node, 'a');
-            let anchor = elements[0];
-            let parent = elements[1];
-            if (anchor && parent) {
-                while (anchor.firstChild) parent.insertBefore(anchor.firstChild, anchor);
-                parent.removeChild(anchor);
-            }
-        }
-
-        // Also unwrap list if cursor is inside one
-        ['ol', 'ul'].forEach(listType => {
-            let n = sel.anchorNode;
-            if (hasAncestorTagName(n, listType)) {
-                let elements = getTheAncestorTagName(n, listType);
-                let listEl = elements[0];
-                let parentEl = elements[1];
-                if (listEl && parentEl) {
-                    let fragment = document.createDocumentFragment();
-                    let liItems = Array.from(listEl.querySelectorAll("li"));
-                    liItems.forEach((li, idx) => {
-                        while (li.firstChild) fragment.appendChild(li.firstChild);
-                        if (idx < liItems.length - 1) fragment.appendChild(document.createElement("br"));
-                    });
-                    parentEl.insertBefore(fragment, listEl);
-                    parentEl.removeChild(listEl);
-                }
-            }
-        });
-    }
-    addAction();
-}
-
-// Allowed formatting tags for insertHTMLFromTagName. tagName is always a hardcoded
-// value in the current call sites; the allowlist is defense-in-depth against HTML
-// injection (CWE-79) should an arbitrary value ever reach this function.
-const ALLOWED_FORMATTING_TAGS = ["mark", "code", "small", "big", "h1", "h2", "h3", "h4", "h5", "h6"];
-
-function insertHTMLFromTagName(tagName, properties = "") {
-    if (!ALLOWED_FORMATTING_TAGS.includes(tagName)) {
-        console.error("insertHTMLFromTagName: disallowed tagName", tagName);
-        return;
-    }
-    let selectedText = "";
-    if (window.getSelection) {
-        selectedText = window.getSelection().toString();
-    } else if (document.selection && document.selection.type !== "Control") {
-        // For older versions of Internet Explorer
-        selectedText = document.selection.createRange().text;
-    }
-
-    let isTagName = hasAncestorTagName(window.getSelection().anchorNode, tagName);
-
-    if (isTagName) {
-        let elements = getTheAncestorTagName(
-            window.getSelection().anchorNode,
-            tagName
-        );
-        let anchorElement = elements[0];
-        let parentAnchor = elements[1];
-
-        if (anchorElement && parentAnchor) {
-            // Move children of the anchor element to its parent
-            while (anchorElement.firstChild) {
-                parentAnchor.insertBefore(anchorElement.firstChild, anchorElement);
-            }
-            // Remove the anchor element itself
-            parentAnchor.removeChild(anchorElement);
-        }
-        saveNotes();
-    } else {
-        // `properties` is intentionally NOT interpolated into the tag: it would be an
-        // unsanitized HTML-injection vector and no call site uses it.
-        let openTag = "<" + tagName + ">";
-        let closeTag = "</" + tagName + ">";
-        //let html = "<" + tagName + ">" + selectedText + "</" + tagName + ">";
-        //document.execCommand("insertHTML", false, html);
-        document.execCommand("insertHTML", false, openTag);
-        document.execCommand("insertText", false, selectedText);
-        document.execCommand("insertHTML", false, closeTag);
-
-    }
-}
-
-function insertLink() {
-    let selectedText = "";
-    let selection = window.getSelection();
-    let range = selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
-
-    if (selection) {
-        selectedText = selection.toString();
-    } else if (document.selection && document.selection.type !== "Control") {
-        selectedText = document.selection.createRange().text;
-    }
-
-    let section = document.getElementById("link-section");
-    let background = document.getElementById("background-opacity");
-    let linkUrlInput = document.getElementById("link-url-text");
-    let linkTextInput = document.getElementById("link-text-input");
-    let linkHeader = document.getElementById("link-text");
-    let linkButton = document.getElementById("link-button");
-    let linkButtonClose = document.getElementById("link-cancel-button");
-    let linkDeleteButton = document.getElementById("link-delete-button");
-    let linkTextToDisplayLabel = document.getElementById("link-text-to-display-label");
-    let linkUrlLabel = document.getElementById("link-url-label");
-
-    let isLink = false;
-    let anchorElement = null;
-    let parentAnchor = null;
-
-    if (range) {
-        let node = range.startContainer;
-        let elements = getTheAncestorTagName(node, 'a');
-        anchorElement = elements[0];
-        parentAnchor = elements[1];
-        if (anchorElement) {
-            isLink = true;
-        }
-    }
-
-    section.style.display = "block";
-    background.style.display = "block";
-
-    if (isLink) {
-        linkHeader.innerHTML = all_strings["edit-link-text"];
-        linkUrlInput.value = anchorElement.href;
-        linkTextInput.value = anchorElement.textContent;
-        linkButton.value = all_strings["edit-link-button"];
-        linkDeleteButton.classList.remove("hidden");
-        linkDeleteButton.value = all_strings["delete-link-button"];
-    } else {
-        linkHeader.innerHTML = all_strings["insert-link-text"];
-        linkUrlInput.value = isValidURL(selectedText) ? selectedText : "";
-        linkTextInput.value = selectedText;
-        linkButton.value = all_strings["insert-link-button"];
-        linkDeleteButton.classList.add("hidden");
-    }
-
-    linkUrlInput.placeholder = all_strings["insert-link-placeholder"];
-    linkTextInput.placeholder = all_strings["insert-link-text-placeholder"];
-
-    linkTextToDisplayLabel.innerHTML = all_strings["link-text-to-display-label"];
-    linkUrlLabel.innerHTML = all_strings["link-url-label"];
-
-    let onEnterPress = function (event) {
-        if (event.key === "Enter") {
-            event.preventDefault();
-            linkButton.click();
-        }
-    };
-
-    linkUrlInput.onkeydown = onEnterPress;
-    linkTextInput.onkeydown = onEnterPress;
-
-    linkButton.onclick = function () {
-        section.style.display = "none";
-        background.style.display = "none";
-        let url = linkUrlInput.value;
-        let text = linkTextInput.value;
-
-        // Restore focus and selection to ensure execCommand works on the right place
-        let notesElement = document.getElementById("notes");
-        notesElement.focus();
-        if (range) {
-            selection.removeAllRanges();
-            selection.addRange(range);
-        }
-
-        if (isLink) {
-            anchorElement.href = url;
-            anchorElement.textContent = text || url;
-        } else if (url) {
-            if (!text) text = url;
-            let html = '<a href="' + url.replace(/"/g, '&quot;') + '">' + text.replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</a>';
-            document.execCommand('insertHTML', false, html);
-        }
-        saveNotes();
-        addAction();
-    }
-
-    linkDeleteButton.onclick = function () {
-        section.style.display = "none";
-        background.style.display = "none";
-        if (isLink && anchorElement && parentAnchor) {
-            // Restore focus
-            document.getElementById("notes").focus();
-
-            while (anchorElement.firstChild) {
-                parentAnchor.insertBefore(anchorElement.firstChild, anchorElement);
-            }
-            parentAnchor.removeChild(anchorElement);
-            saveNotes();
-            addAction();
-        }
-    }
-
-    linkButtonClose.value = all_strings["cancel-link-button"];
-    linkButtonClose.onclick = function () {
-        section.style.display = "none";
-        background.style.display = "none";
-        document.getElementById("notes").focus();
-    }
-
-    setTimeout(() => {
-        if (linkTextInput.value === "") {
-            linkTextInput.focus();
-        } else {
-            linkUrlInput.focus();
-        }
-    }, 100);
-}
-
-/*function insertLink() {
-    //if (isValidURL(value)) {
-    let selectedText = "";
-    if (window.getSelection) {
-        selectedText = window.getSelection().toString();
-    } else if (document.selection && document.selection.type !== 'Control') {
-        // For older versions of Internet Explorer
-        selectedText = document.selection.createRange().text;
-    }
-
-    if (selectedText !== "") {
-        // Check if the selected text is already wrapped in a link (or one of its ancestors is a link)
-        let isLink = hasAncestorTagName(window.getSelection().anchorNode, 'a');
-
-        // If it's already a link, remove the link; otherwise, add the link
-        if (isLink) {
-            // Remove the link
-            let elements = getTheAncestorTagName(window.getSelection().anchorNode, 'a');
-            let anchorElement = elements[0];
-            let parentAnchor = elements[1];
-
-            if (anchorElement && parentAnchor) {
-                // Move children of the anchor element to its parent
-                while (anchorElement.firstChild) {
-                    parentAnchor.insertBefore(anchorElement.firstChild, anchorElement);
-                }
-                // Remove the anchor element itself
-                parentAnchor.removeChild(anchorElement);
-            }
-            saveNotes();
-        } else {
-            //let url = prompt("Enter the URL:");
-            //if (url) {
-            //    document.execCommand('createLink', false, url);
-            //}
-            let section = document.getElementById("link-section");
-            let background = document.getElementById("background-opacity");
-            let linkUrl = "";
-            if (isValidURL(selectedText)) linkUrl = selectedText;
-
-            section.style.display = "block";
-            background.style.display = "block";
-
-            let linkText = document.getElementById("link-text");
-            linkText.innerHTML = all_strings["insert-link-text"];
-            let linkInput = document.getElementById("link-url-text");
-            linkInput.value = linkUrl;
-            linkInput.placeholder = all_strings["insert-link-placeholder"];
-            let linkButton = document.getElementById("link-button");
-            linkButton.value = all_strings["insert-link-button"];
-            linkButton.onclick = function () {
-                section.style.display = "none";
-                background.style.display = "none";
-                document.execCommand('createLink', false, linkInput.value);
-            }
-            let linkButtonClose = document.getElementById("link-cancel-button");
-            linkButtonClose.value = all_strings["cancel-link-button"];
-            linkButtonClose.onclick = function () {
-                section.style.display = "none";
-                background.style.display = "none";
-            }
-
-            setTimeout(() => {
-                linkInput.focus()
-            }, 100);
-        }
-        addAction();
-    }
-    //}
-}*/
-
-function hasAncestorTagName(element, tagName) {
-    while (element) {
-        if (element.tagName && element.tagName.toLowerCase() === tagName) {
-            return true; // Found an anchor element
-        }
-        element = element.parentNode; // Move up to the parent node
-    }
-    return false; // Reached the top of the DOM tree without finding an anchor element
-}
-
-function getTheAncestorTagName(element, tagName) {
-    while (element) {
-        if (element.tagName && element.tagName.toLowerCase() === tagName) {
-            return [element, element.parentNode]; // Found an anchor element
-        }
-        element = element.parentNode; // Move up to the parent node
-    }
-    return [false, false]; // Reached the top of the DOM tree without finding an anchor element
-}
-
 function isValidURL(url) {
     var urlPattern = /^(https?:\/\/)?([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(\/[^\s]*)?$/;
     return urlPattern.test(url);
 }
 
-function undo() {
-    hideTabSubDomains();
-    if (actions.length > 0 && currentAction > 0) {
-        undoAction = true;
-        document.getElementById("notes").innerHTML = actions[--currentAction].text;
-        saveNotes();
-        setPosition(
-            document.getElementById("notes"),
-            actions[currentAction].position
-        );
+/**
+ * The themes: background, background of the sections, main colour and text on it.
+ * All the other colours are computed from these ones, see uiThemeTokens() in js/ui.js
+ */
+const THEMES = {
+    "light": ["#ffffff", "#eeeeee", "#ff6200", "#ffffff"],
+    "dark": ["#000000", "#222222", "#ffa56f", "#222222"],
+    "lighter": ["#ffffff", "#eeeeee", "#333333", "#ffffff"],
+    "darker": ["#000000", "#222222", "#ffffff", "#222222"],
+    "blue-light": ["#ffffff", "#f1f5f9", "#3b82f6", "#ffffff"],
+    "blue-dark": ["#0f172a", "#1e293b", "#3b82f6", "#ffffff"],
+    "lavender-light": ["#ffffff", "#f8f6ff", "#7b68ee", "#ffffff"],
+    "lavender-dark": ["#1a0f1f", "#2d1b3d", "#8b7cf6", "#ffffff"],
+    "retro-pink-light": ["#ffffff", "#fdf2f8", "#be185d", "#ffffff"],
+    "retro-pink-dark": ["#1a0a14", "#2d1b26", "#ec4899", "#ffffff"],
+    "matcha-light": ["#ffffff", "#f8fcf6", "#4a7c59", "#ffffff"],
+    "matcha-dark": ["#0d1510", "#1a2e20", "#7cb342", "#ffffff"],
+    "forest-light": ["#ffffff", "#f0fdf4", "#166534", "#ffffff"],
+    "forest-dark": ["#0a0f0a", "#1a2518", "#22c55e", "#ffffff"],
+    "retro-teal-light": ["#ffffff", "#f0fdfa", "#0f766e", "#ffffff"],
+    "retro-teal-dark": ["#0a1514", "#1b2e2a", "#14b8a6", "#ffffff"]
+};
+
+/**
+ * @param name {string} - a key of THEMES or "auto"
+ * @returns {Promise<{name: string, background: string, section: string, primary: string, onPrimary: string}>}
+ */
+async function getTheme(name) {
+    if (name === "auto") {
+        const colours = await getBrowserThemeColours();
+        if (colours !== null) return Object.assign({name: "auto"}, colours);
+        name = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     }
-    document.getElementById("notes").focus();
+    if (THEMES[name] === undefined) name = "light";
+    const [background, section, primary, onPrimary] = THEMES[name];
+    return {name: name, background: background, section: section, primary: primary, onPrimary: onPrimary};
 }
 
-function redo() {
-    hideTabSubDomains();
-    if (currentAction < actions.length - 1) {
-        undoAction = false;
-        document.getElementById("notes").innerHTML = actions[++currentAction].text;
-        saveNotes();
-        setPosition(
-            document.getElementById("notes"),
-            actions[currentAction].position
-        );
-    }
-    document.getElementById("notes").focus();
-}
-
-function spellcheck(force = false, value = false) {
-    hideTabSubDomains();
-    sync_local.get("settings", function (value) {
-        if (value["settings"] !== undefined) {
-            settings_json = value["settings"];
-            if (settings_json["open-default"] === undefined)
-                settings_json["open-default"] = "domain";
-            if (settings_json["consider-parameters"] === undefined)
-                settings_json["consider-parameters"] = true;
-            if (settings_json["consider-sections"] === undefined)
-                settings_json["consider-sections"] = true;
-
-            if (settings_json["advanced-managing"] === undefined)
-                settings_json["advanced-managing"] = true;
-            if (
-                settings_json["advanced-managing"] === "yes" ||
-                settings_json["advanced-managing"] === true
-            )
-                advanced_managing = true;
-            else advanced_managing = false;
-
-            if (settings_json["html-text-formatting"] === undefined)
-                settings_json["html-text-formatting"] = true;
-            if (settings_json["disable-word-wrap"] === undefined)
-                settings_json["disable-word-wrap"] = false;
-            if (settings_json["spellcheck-detection"] === undefined)
-                settings_json["spellcheck-detection"] = false;
-        }
-
-        if (!document.getElementById("notes").spellcheck || (force && value)) {
-            //enable spellCheck
-            document.getElementById("notes").spellcheck = true;
-            settings_json["spellcheck-detection"] = true;
-            if (document.getElementById("text-spellcheck")) {
-                document
-                    .getElementById("text-spellcheck")
-                    .classList.add("text-spellcheck-sel");
-            }
-        } else {
-            //disable spellCheck
-            document.getElementById("notes").spellcheck = false;
-            settings_json["spellcheck-detection"] = false;
-            if (
-                document.getElementById("text-spellcheck") &&
-                document
-                    .getElementById("text-spellcheck")
-                    .classList.contains("text-spellcheck-sel")
-            ) {
-                document
-                    .getElementById("text-spellcheck")
-                    .classList.remove("text-spellcheck-sel");
-            }
-        }
-        document.getElementById("notes").focus();
-        //console.log("QAZ-11")
-        sync_local
-            .set({settings: settings_json, "last-update": getDate()})
-            .then(() => {
-                sendMessageUpdateToBackground();
-            });
-    });
+/**
+ * The colours of the theme of Firefox, null when it has none (or in the other browsers)
+ */
+async function getBrowserThemeColours() {
+    if (browser.theme === undefined || browser.theme.getCurrent === undefined) return null;
+    const {colors} = await browser.theme.getCurrent().catch(() => ({}));
+    if (!colors) return null;
+    const css = (colour) => Array.isArray(colour) ? `rgb(${colour.slice(0, 3).join(", ")})` : colour;
+    const background = css(colors.frame);
+    const section = css(colors.toolbar || colors.frame);
+    const primary = css(colors.toolbar_text || colors.bookmark_text || colors.tab_background_text);
+    if (!background || !section || !primary) return null;
+    return {background: background, section: section, primary: primary, onPrimary: section};
 }
 
 /**
  * Load the current theme for the page
  */
-function checkTheme(
-    set_theme = true,
-    theme = "",
-    function_to_execute = function (params) {
-    }
-) {
-    //before to set theme -> check if "Follow theme system" is enabled, otherwise use the default orange theme
-
-    let force_theme = theme; //TODO!TESTING this is used only for test, after testing set to "" (empty) -- {"light", "dark", "auto"}
-
-    sync_local.get("settings").then((result) => {
-        let background;
-        let backgroundSection;
-        let primary;
-        let secondary;
-        let on_primary;
-        let on_secondary;
-        let textbox_background;
-        let textbox_color;
-
-        let default_theme = false;
-
-        if (
-            force_theme !== "" ||
-            (result !== undefined &&
-                result["settings"] !== undefined &&
-                result["settings"]["theme"] !== undefined)
-        ) {
-            if (
-                force_theme === "auto" ||
-                (result["settings"] !== undefined &&
-                    result["settings"]["theme"] &&
-                    result["settings"]["theme"] === "auto")
-            ) {
-                browser.theme.getCurrent().then((theme) => {
-                    //console.log(JSON.stringify(theme));
-                    if (
-                        theme !== undefined &&
-                        theme["colors"] !== undefined &&
-                        theme["colors"] !== null
-                    ) {
-                        background = theme.colors.frame;
-                        backgroundSection = theme.colors.toolbar;
-                        primary = theme.colors.toolbar_text;
-                        secondary = theme.colors.toolbar_field;
-                        on_primary = theme.colors.toolbar;
-                        on_secondary = theme.colors.toolbar_field_text;
-                        textbox_background = theme.colors.toolbar_field;
-                        textbox_color = theme.colors.toolbar_field_text;
-
-                        if (
-                            background === undefined ||
-                            backgroundSection === undefined ||
-                            primary === undefined ||
-                            secondary === undefined ||
-                            on_primary === undefined ||
-                            on_secondary === undefined ||
-                            textbox_background === undefined ||
-                            textbox_color === undefined
-                        ) {
-                            default_theme = true;
-                        } else {
-                            if (set_theme)
-                                setTheme(
-                                    background,
-                                    backgroundSection,
-                                    primary,
-                                    secondary,
-                                    on_primary,
-                                    on_secondary,
-                                    textbox_background,
-                                    textbox_color
-                                );
-                            else
-                                function_to_execute([
-                                    background,
-                                    backgroundSection,
-                                    primary,
-                                    secondary,
-                                    on_primary,
-                                    on_secondary,
-                                    textbox_background,
-                                    textbox_color,
-                                ]);
-                        }
-                    } else {
-                        default_theme = true;
-                    }
-                });
-            } else if (
-                force_theme === "dark" ||
-                (result["settings"] !== undefined &&
-                    result["settings"]["theme"] !== undefined &&
-                    result["settings"]["theme"] === "dark")
-            ) {
-                //use the dark theme
-                background = "#000000";
-                backgroundSection = "#222222";
-                primary = "#ffa56f";
-                secondary = "#ffd8be";
-                on_primary = "#222222";
-                on_secondary = "#444444";
-                textbox_background = "#000000";
-                textbox_color = "#ffa56f";
-                if (set_theme)
-                    setTheme(
-                        background,
-                        backgroundSection,
-                        primary,
-                        secondary,
-                        on_primary,
-                        on_secondary,
-                        textbox_background,
-                        textbox_color
-                    );
-                else function_to_execute();
-            } else if (
-                force_theme === "lighter" ||
-                (result["settings"] !== undefined &&
-                    result["settings"]["theme"] !== undefined &&
-                    result["settings"]["theme"] === "lighter")
-            ) {
-                //use the lighter theme
-                background = "#FFFFFF";
-                backgroundSection = "#EEEEEE";
-                primary = "#333333";
-                secondary = "#666666";
-                on_primary = "#FFFFFF";
-                on_secondary = "#FFFFFF";
-                textbox_background = "#ffffff";
-                textbox_color = "#333333";
-                if (set_theme)
-                    setTheme(
-                        background,
-                        backgroundSection,
-                        primary,
-                        secondary,
-                        on_primary,
-                        on_secondary,
-                        textbox_background,
-                        textbox_color
-                    );
-                else function_to_execute();
-            } else if (
-                force_theme === "darker" ||
-                (result["settings"] !== undefined &&
-                    result["settings"]["theme"] !== undefined &&
-                    result["settings"]["theme"] === "darker")
-            ) {
-                //use the darker theme
-                background = "#000000";
-                backgroundSection = "#222222";
-                primary = "#ffffff";
-                secondary = "#dddddd";
-                on_primary = "#222222";
-                on_secondary = "#444444";
-                textbox_background = "#000000";
-                textbox_color = "#ffffff";
-                if (set_theme)
-                    setTheme(
-                        background,
-                        backgroundSection,
-                        primary,
-                        secondary,
-                        on_primary,
-                        on_secondary,
-                        textbox_background,
-                        textbox_color
-                    );
-                else function_to_execute();
-            }
-
-            // Blue Theme (Light Mode)
-            else if (
-                force_theme === "blue-light" ||
-                (result["settings"] !== undefined &&
-                    result["settings"]["theme"] !== undefined &&
-                    result["settings"]["theme"] === "blue-light")
-            ) {
-                //use the blue light theme
-                background = "#FFFFFF";
-                backgroundSection = "#F1F5F9";
-                primary = "#3B82F6";
-                secondary = "#E2E8F0";
-                on_primary = "#FFFFFF";
-                on_secondary = "#475569";
-                textbox_background = "#FFFFFF";
-                textbox_color = "#3B82F6";
-                if (set_theme)
-                    setTheme(
-                        background,
-                        backgroundSection,
-                        primary,
-                        secondary,
-                        on_primary,
-                        on_secondary,
-                        textbox_background,
-                        textbox_color
-                    );
-                else function_to_execute();
-            }
-
-            // Blue Theme (Dark Mode)
-            else if (
-                force_theme === "blue-dark" ||
-                (result["settings"] !== undefined &&
-                    result["settings"]["theme"] !== undefined &&
-                    result["settings"]["theme"] === "blue-dark")
-            ) {
-                //use the blue dark theme
-                background = "#0f172a";
-                backgroundSection = "#1e293b";
-                primary = "#3b82f6";
-                secondary = "#64748b";
-                on_primary = "#ffffff";
-                on_secondary = "#f1f5f9";
-                textbox_background = "#334155";
-                textbox_color = "#f8fafc";
-                if (set_theme)
-                    setTheme(
-                        background,
-                        backgroundSection,
-                        primary,
-                        secondary,
-                        on_primary,
-                        on_secondary,
-                        textbox_background,
-                        textbox_color
-                    );
-                else function_to_execute();
-            }
-
-            // Lavender Theme (Light Mode)
-            else if (
-                force_theme === "lavender-light" ||
-                (result["settings"] !== undefined &&
-                    result["settings"]["theme"] !== undefined &&
-                    result["settings"]["theme"] === "lavender-light")
-            ) {
-                //use the lavender light theme
-                background = "#FFFFFF";
-                backgroundSection = "#F8F6FF";
-                primary = "#7B68EE";
-                secondary = "#E6E6FA";
-                on_primary = "#FFFFFF";
-                on_secondary = "#4B0082";
-                textbox_background = "#FFFFFF";
-                textbox_color = "#7B68EE";
-                if (set_theme)
-                    setTheme(
-                        background,
-                        backgroundSection,
-                        primary,
-                        secondary,
-                        on_primary,
-                        on_secondary,
-                        textbox_background,
-                        textbox_color
-                    );
-                else function_to_execute();
-            }
-
-            // Lavender Theme (Dark Mode)
-            else if (
-                force_theme === "lavender-dark" ||
-                (result["settings"] !== undefined &&
-                    result["settings"]["theme"] !== undefined &&
-                    result["settings"]["theme"] === "lavender-dark")
-            ) {
-                //use the lavender dark theme
-                background = "#1a0f1f";
-                backgroundSection = "#2d1b3d";
-                primary = "#8b7cf6";
-                secondary = "#6b5b95";
-                on_primary = "#ffffff";
-                on_secondary = "#e8e5f3";
-                textbox_background = "#4c3d5a";
-                textbox_color = "#f3f1f7";
-                if (set_theme)
-                    setTheme(
-                        background,
-                        backgroundSection,
-                        primary,
-                        secondary,
-                        on_primary,
-                        on_secondary,
-                        textbox_background,
-                        textbox_color
-                    );
-                else function_to_execute();
-            }
-
-            // Retro Pink Theme (Light Mode)
-            else if (
-                force_theme === "retro-pink-light" ||
-                (result["settings"] !== undefined &&
-                    result["settings"]["theme"] !== undefined &&
-                    result["settings"]["theme"] === "retro-pink-light")
-            ) {
-                //use the retro pink light theme
-                background = "#FFFFFF";
-                backgroundSection = "#FDF2F8";
-                primary = "#BE185D";
-                secondary = "#F9A8D4";
-                on_primary = "#FFFFFF";
-                on_secondary = "#831843";
-                textbox_background = "#FFFFFF";
-                textbox_color = "#BE185D";
-                if (set_theme)
-                    setTheme(
-                        background,
-                        backgroundSection,
-                        primary,
-                        secondary,
-                        on_primary,
-                        on_secondary,
-                        textbox_background,
-                        textbox_color
-                    );
-                else function_to_execute();
-            }
-
-            // Retro Pink Theme (Dark Mode)
-            else if (
-                force_theme === "retro-pink-dark" ||
-                (result["settings"] !== undefined &&
-                    result["settings"]["theme"] !== undefined &&
-                    result["settings"]["theme"] === "retro-pink-dark")
-            ) {
-                //use the retro pink dark theme
-                background = "#1a0a14";
-                backgroundSection = "#2d1b26";
-                primary = "#ec4899";
-                secondary = "#7c2d5a";
-                on_primary = "#ffffff";
-                on_secondary = "#fce7f3";
-                textbox_background = "#4a2c3a";
-                textbox_color = "#fdf2f8";
-                if (set_theme)
-                    setTheme(
-                        background,
-                        backgroundSection,
-                        primary,
-                        secondary,
-                        on_primary,
-                        on_secondary,
-                        textbox_background,
-                        textbox_color
-                    );
-                else function_to_execute();
-            }
-
-            // Matcha Theme (Light Mode)
-            else if (
-                force_theme === "matcha-light" ||
-                (result["settings"] !== undefined &&
-                    result["settings"]["theme"] !== undefined &&
-                    result["settings"]["theme"] === "matcha-light")
-            ) {
-                //use the matcha light theme
-                background = "#FFFFFF";
-                backgroundSection = "#F8FCF6";
-                primary = "#4A7C59";
-                secondary = "#E8F5E8";
-                on_primary = "#FFFFFF";
-                on_secondary = "#2D5016";
-                textbox_background = "#FFFFFF";
-                textbox_color = "#4A7C59";
-                if (set_theme)
-                    setTheme(
-                        background,
-                        backgroundSection,
-                        primary,
-                        secondary,
-                        on_primary,
-                        on_secondary,
-                        textbox_background,
-                        textbox_color
-                    );
-                else function_to_execute();
-            }
-
-            // Matcha Theme (Dark Mode)
-            else if (
-                force_theme === "matcha-dark" ||
-                (result["settings"] !== undefined &&
-                    result["settings"]["theme"] !== undefined &&
-                    result["settings"]["theme"] === "matcha-dark")
-            ) {
-                //use the matcha dark theme
-                background = "#0d1510";
-                backgroundSection = "#1a2e20";
-                primary = "#7cb342";
-                secondary = "#5a6b4a";
-                on_primary = "#ffffff";
-                on_secondary = "#e8f0e4";
-                textbox_background = "#334238";
-                textbox_color = "#f0f4e8";
-                if (set_theme)
-                    setTheme(
-                        background,
-                        backgroundSection,
-                        primary,
-                        secondary,
-                        on_primary,
-                        on_secondary,
-                        textbox_background,
-                        textbox_color
-                    );
-                else function_to_execute();
-            }
-
-            // Forest Theme (Light Mode)
-            else if (
-                force_theme === "forest-light" ||
-                (result["settings"] !== undefined &&
-                    result["settings"]["theme"] !== undefined &&
-                    result["settings"]["theme"] === "forest-light")
-            ) {
-                //use the forest light theme
-                background = "#FFFFFF";
-                backgroundSection = "#F0FDF4";
-                primary = "#166534";
-                secondary = "#BBEFCD";
-                on_primary = "#FFFFFF";
-                on_secondary = "#14532D";
-                textbox_background = "#FFFFFF";
-                textbox_color = "#166534";
-                if (set_theme)
-                    setTheme(
-                        background,
-                        backgroundSection,
-                        primary,
-                        secondary,
-                        on_primary,
-                        on_secondary,
-                        textbox_background,
-                        textbox_color
-                    );
-                else function_to_execute();
-            }
-
-            // Forest Theme (Dark Mode)
-            else if (
-                force_theme === "forest-dark" ||
-                (result["settings"] !== undefined &&
-                    result["settings"]["theme"] !== undefined &&
-                    result["settings"]["theme"] === "forest-dark")
-            ) {
-                //use the forest dark theme
-                background = "#0a0f0a";
-                backgroundSection = "#1a2518";
-                primary = "#22c55e";
-                secondary = "#4a5c47";
-                on_primary = "#ffffff";
-                on_secondary = "#dcfce7";
-                textbox_background = "#2d3f2a";
-                textbox_color = "#f0fdf4";
-                if (set_theme)
-                    setTheme(
-                        background,
-                        backgroundSection,
-                        primary,
-                        secondary,
-                        on_primary,
-                        on_secondary,
-                        textbox_background,
-                        textbox_color
-                    );
-                else function_to_execute();
-            }
-
-            // Retro Teal Theme (Light Mode)
-            else if (
-                force_theme === "retro-teal-light" ||
-                (result["settings"] !== undefined &&
-                    result["settings"]["theme"] !== undefined &&
-                    result["settings"]["theme"] === "retro-teal-light")
-            ) {
-                //use the retro teal light theme
-                background = "#FFFFFF";
-                backgroundSection = "#F0FDFA";
-                primary = "#0F766E";
-                secondary = "#99F6E4";
-                on_primary = "#FFFFFF";
-                on_secondary = "#134E4A";
-                textbox_background = "#FFFFFF";
-                textbox_color = "#0F766E";
-                if (set_theme)
-                    setTheme(
-                        background,
-                        backgroundSection,
-                        primary,
-                        secondary,
-                        on_primary,
-                        on_secondary,
-                        textbox_background,
-                        textbox_color
-                    );
-                else function_to_execute();
-            }
-
-            // Retro Teal Theme (Dark Mode)
-            else if (
-                force_theme === "retro-teal-dark" ||
-                (result["settings"] !== undefined &&
-                    result["settings"]["theme"] !== undefined &&
-                    result["settings"]["theme"] === "retro-teal-dark")
-            ) {
-                //use the retro teal dark theme
-                background = "#0a1514";
-                backgroundSection = "#1b2e2a";
-                primary = "#14b8a6";
-                secondary = "#4a6662";
-                on_primary = "#ffffff";
-                on_secondary = "#f0fdfa";
-                textbox_background = "#2d4742";
-                textbox_color = "#ccfbf1";
-                if (set_theme)
-                    setTheme(
-                        background,
-                        backgroundSection,
-                        primary,
-                        secondary,
-                        on_primary,
-                        on_secondary,
-                        textbox_background,
-                        textbox_color
-                    );
-                else function_to_execute();
-            } else {
-                //use the default one if: undefined, light or other value (probably wrong)
-                default_theme = true;
-            }
-        } else {
-            default_theme = true;
-        }
-
-        if (default_theme) {
-            //use the default one
-            background = "#FFFFFF";
-            backgroundSection = "#EEEEEE";
-            primary = "#FF6200";
-            secondary = "#FFB788";
-            on_primary = "#FFFFFF";
-            on_secondary = "#FFFFFF";
-            textbox_background = "#ffffff";
-            textbox_color = "#FF6200";
-            if (set_theme)
-                setTheme(
-                    background,
-                    backgroundSection,
-                    primary,
-                    secondary,
-                    on_primary,
-                    on_secondary,
-                    textbox_background,
-                    textbox_color
-                );
-            else function_to_execute();
-        }
+function checkTheme() {
+    return sync_local.get("settings").then((result) => {
+        const settings = result !== undefined && result["settings"] !== undefined ? result["settings"] : {};
+        return getTheme(settings["theme"] || "light");
+    }).then((theme) => {
+        uiApplyTheme(theme);
+        return theme;
     });
+}
+
+if (typeof window !== "undefined") {
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => checkTheme());
+    if (browser.theme !== undefined && browser.theme.onUpdated !== undefined) browser.theme.onUpdated.addListener(() => checkTheme());
 }
 
 /**
@@ -2484,6 +1387,7 @@ function datetimeToDisplay(datetime, format = undefined, also_time = true) {
     if (format === undefined) {
         formatToUse = settings_json["datetime-format"];
     }
+    if (formatToUse === undefined || formatToUse === "auto") return dateToReadableText(date, also_time);
     if (!supportedDatetimeFormat.includes(formatToUse)) {
         formatToUse = "yyyymmdd1";
     }
@@ -2529,6 +1433,26 @@ function datetimeToDisplay(datetime, format = undefined, also_time = true) {
     }
 
     return datetimeToReturn;
+}
+
+/**
+ * "Yesterday, 21:07", "28 December, 9:14", "28 December 2025", in the language of the interface
+ */
+function dateToReadableText(date, also_time = true) {
+    const locale = languageToUse === "pt-br" ? "pt-BR" : languageToUse;
+    const startOfDay = (value) => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
+    const now = new Date();
+    const days = Math.round((startOfDay(date) - startOfDay(now)) / (24 * 60 * 60 * 1000));
+    let day;
+    if (days === 0 || days === -1) {
+        day = new Intl.RelativeTimeFormat(locale, {numeric: "auto"}).format(days, "day");
+    } else {
+        const options = {day: "numeric", month: "long"};
+        if (date.getFullYear() !== now.getFullYear()) options.year = "numeric";
+        day = new Intl.DateTimeFormat(locale, options).format(date);
+    }
+    if (!also_time) return day;
+    return day + ", " + new Intl.DateTimeFormat(locale, {hour: "numeric", minute: "2-digit"}).format(date);
 }
 
 /**

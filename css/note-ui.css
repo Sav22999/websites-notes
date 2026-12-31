@@ -1,0 +1,81 @@
+/* The colour, the folder and the labels of a note: see js/note-ui.js */
+.nf .note-colours {
+    display: grid;
+    gap: 8px;
+}
+
+.nf .note-colours .nf-inks {
+    grid-template-columns: repeat(3, auto);
+}
+
+.nf .note-colours .nf-inks button {
+    gap: 6px;
+    padding: 0 5px;
+    font-size: 12px;
+    text-align: start;
+}
+
+.nf .note-colours .note-colour-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.nf .note-colours .nf-button {
+    min-height: 36px;
+    font-size: 13px;
+}
+
+.nf .note-colours-popover {
+    width: 320px;
+}
+
+.nf .note-labels-panel {
+    display: grid;
+    gap: 8px;
+    width: min(260px, calc(100vw - 40px));
+}
+
+.nf .note-labels-list {
+    display: grid;
+    gap: 2px;
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.nf .note-labels-list .ui-check {
+    min-height: 32px;
+    padding: 0 6px;
+    border-radius: var(--radius-inner);
+    font-size: 13px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.nf .note-labels-list .ui-check:hover {
+    background: var(--tint);
+}
+
+.nf .note-label-field label {
+    height: 36px;
+}
+
+.nf .note-label-field .nf-icon-button {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-inner);
+}
+
+.nf .nf-note-card__where > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ui-open-links a {
+    cursor: pointer;
+}
