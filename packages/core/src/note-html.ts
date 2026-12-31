@@ -65,6 +65,10 @@ export function cleanNoteHtml(html: string | null | undefined): string {
 export function noteHtmlToText(html: string | null | undefined): string {
   const document = new DOMParser().parseFromString("<body>" + cleanNoteHtml(html), "text/html");
   document.querySelectorAll("br").forEach((br) => br.replaceWith("\n"));
-  document.querySelectorAll("div,p,li,h1,h2,h3,h4,h5,h6,blockquote").forEach((block) => block.append("\n"));
+  document.querySelectorAll("div,p,li,h1,h2,h3,h4,h5,h6,blockquote").forEach((block) => {
+    // Before too: a list can follow some text which has no block of its own
+    block.prepend("\n");
+    block.append("\n");
+  });
   return (document.body.textContent ?? "").replace(/[^\S\n]+/g, " ").replace(/ ?\n[ \n]*/g, "\n").trim();
 }

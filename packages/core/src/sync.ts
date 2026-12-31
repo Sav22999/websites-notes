@@ -149,7 +149,11 @@ export class SyncEngine {
     }
     current = await this.api.call("data/get", credentials);
     if (!this.isStillSignedIn(session)) return false;
-    if (current.code === API_CODE.noData) return this.push(session, 0);
+    if (current.code === API_CODE.noData) {
+      // The server starts again from nothing (the account was deleted and created again): the revision known here would be refused forever
+      if (revision) this.store.applySync({ revision: null, base: {} });
+      return this.push(session, 0);
+    }
     if (!current.ok || !current.data) return this.fail(current), false;
     return this.receive(session, current.data, 0);
   }
