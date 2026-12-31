@@ -26,15 +26,20 @@ extension Subscription {
     static func fromStoreKit() async -> Subscription {
         for await entitlement in Transaction.currentEntitlements {
             guard case .verified(let transaction) = entitlement, transaction.productID == productID else { continue }
-            return Subscription(
-                state: transaction.offer?.type == .introductory ? .trial : .active,
-                expires: transaction.expirationDate
-            )
+            return Subscription(unlockedBy: transaction)
         }
         if case .verified(let transaction)? = await Transaction.latest(for: productID) {
+            // Right after a purchase, on the Mac, the current entitlements can still be without it
+            if transaction.revocationDate == nil, let expires = transaction.expirationDate, expires > .now {
+                return Subscription(unlockedBy: transaction)
+            }
             return Subscription(state: .expired, expires: transaction.expirationDate)
         }
         return .missing
+    }
+
+    private init(unlockedBy transaction: Transaction) {
+        self.init(state: transaction.offer?.type == .introductory ? .trial : .active, expires: transaction.expirationDate)
     }
 }
 

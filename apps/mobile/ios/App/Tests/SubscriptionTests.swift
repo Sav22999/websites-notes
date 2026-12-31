@@ -93,10 +93,10 @@ final class SubscriptionTests: XCTestCase {
 }
 
 private extension SubscriptionStore {
-    /// The changes made by the test session arrive after a moment, longer when the Mac is busy: asks again for up to 20 seconds
+    /// The changes made by the test session arrive after a moment, longer when the Mac is busy: asks again for up to 30 seconds
     func status(when wanted: SubscriptionState) async -> SubscriptionStore.Status {
         var status = await status()
-        for _ in 0..<40 where status.subscription.state != wanted {
+        for _ in 0..<60 where status.subscription.state != wanted {
             try? await Task.sleep(for: .milliseconds(500))
             status = await self.status()
         }
