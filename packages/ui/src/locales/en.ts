@@ -38,6 +38,7 @@ const en: Record<UiText, string> = {
   "format.bullets": "Bulleted list",
   "format.numbers": "Numbered list",
   "format.link": "Link",
+  "format.image": "Insert an image in the text",
   "format.screenshot": "Screenshot",
   "format.more": "More formats",
   "format.heading": "Heading",

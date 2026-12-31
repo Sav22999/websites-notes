@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
-import { NoteEditor } from "../editor/NoteEditor";
+import { takePictures } from "../editor/images";
+import { NoteEditor, type ImageProblem } from "../editor/NoteEditor";
 import { uiText } from "../texts";
 
 const props = withDefaults(defineProps<{
@@ -11,6 +12,8 @@ const props = withDefaults(defineProps<{
   readonly?: boolean;
   hideTitle?: boolean;
   spellcheck?: boolean;
+  /** Whether so many more characters can still be synchronised, asked before a picture goes in the text */
+  hasRoomFor?: (length: number) => boolean | Promise<boolean>;
 }>(), { title: "", spellcheck: true });
 const emit = defineEmits<{
   "update:title": [title: string];
@@ -21,6 +24,8 @@ const emit = defineEmits<{
   link: [];
   /** The editor to pass to NfFormatBar */
   ready: [editor: NoteEditor];
+  /** A picture which was pasted, dropped or chosen is not in the text: the user has to know why */
+  "image-problem": [problem: ImageProblem];
 }>();
 
 const text = ref<HTMLElement>();
@@ -33,11 +38,21 @@ function setTitle(event: Event) {
   emit("update:title", (event.target as HTMLTextAreaElement).value.replace(/\n/g, " "));
 }
 
+/** The title has only words: a picture pasted there goes in the text */
+function pasteInTitle(event: ClipboardEvent) {
+  const pictures = takePictures(event.clipboardData);
+  if (pictures.length === 0) return;
+  event.preventDefault();
+  void editor.value?.insertImages(pictures);
+}
+
 onMounted(() => {
   editor.value = new NoteEditor(text.value!, {
     onChange: (html) => emit("update:html", html, editedNote),
     onOpenLink: (url) => emit("open-link", url),
     onLinkRequest: () => emit("link"),
+    onImageProblem: (problem) => emit("image-problem", problem),
+    hasRoomFor: (length) => props.hasRoomFor?.(length) ?? true,
   });
   editor.value.setHtml(props.html);
   editor.value.setSpellcheck(props.spellcheck);
@@ -66,7 +81,7 @@ defineExpose({ editor, focusTitle: () => titleField.value?.focus(), focusText: (
       <div v-else class="nf-note__title" :data-value="title || uiText('note.title')">
         <textarea
           ref="titleField" rows="1" :value="title" :placeholder="uiText('note.title')" :aria-label="uiText('note.title')" :spellcheck="spellcheck"
-          @input="setTitle" @keydown.enter.prevent="editor?.focus()"
+          @input="setTitle" @paste="pasteInTitle" @keydown.enter.prevent="editor?.focus()"
         />
       </div>
     </template>

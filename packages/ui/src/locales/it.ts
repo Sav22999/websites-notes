@@ -36,6 +36,7 @@ const it = {
   "format.bullets": "Elenco puntato",
   "format.numbers": "Elenco numerato",
   "format.link": "Collegamento",
+  "format.image": "Inserisci un’immagine nel testo",
   "format.screenshot": "Screenshot",
   "format.more": "Altri formati",
   "format.heading": "Intestazione",
