@@ -161,7 +161,7 @@ async function check_user(login_id, token) {
         browser.storage.sync.remove("notefox-account");
     } else {
         console.error("[api-service.js::check_user::exception] User is not valid", result);
-        onError("api-service.js::check_user::exception", "User is not valid" + JSON.stringify(result));
+        onError("api-service.js::check_user::exception", "User is not valid: " + (result && result.code));
         await sendMessage({"check-user--exception": true});
     }
 

@@ -15,7 +15,7 @@ function setPageLanguage(title = null) {
 function checkPrivacy() {
     browser.storage.sync.get("privacy").then((result) => {
         if (result.privacy !== undefined) return;
-        browser.tabs.create({url: "/privacy/index.html"});
+        browser.runtime.sendMessage({"open-privacy": true});
         window.close();
     });
 }

@@ -268,7 +268,9 @@ function uiDialog(options) {
     uiOpenDialogs.push(dialog);
     uiKeepRoom(dialog.element);
     const field = body.querySelector("input:not([type='radio']):not([type='checkbox']):not([type='file']), textarea:not([readonly])");
-    const target = options.focus || field || actions[actions.length - 1] || dialog.element;
+    //Enter doesn't have to delete anything by mistake
+    const last = options.actions && options.actions.length > 0 && options.actions[options.actions.length - 1].kind === "danger" ? actions[0] : actions[actions.length - 1];
+    const target = options.focus || field || last || dialog.element;
     target.focus({preventScroll: true});
     return dialog;
 }

@@ -1157,5 +1157,22 @@ strings[lang] = {
     'sticky-note-label': 'Sticky note: {{name}}',
     'open-in-notefox-button': 'Open in Notefox',
     'reduce-button': 'Reduce',
-    'sticky-restore-label': 'Reopen the note “{{name}}”'
+    'sticky-restore-label': 'Reopen the note “{{name}}”',
+    'welcome-title': 'Before you start, choose what to share',
+    'welcome-text': 'Notefox works even if you leave everything off. You can change your mind whenever you want in the settings.',
+    'optional-label': 'optional',
+    'what-is-sent-link': 'What is sent',
+    'what-is-sent-text': 'It is used only to improve Notefox: never for advertising, and never given to others.',
+    'welcome-telemetry-title': 'Anonymous usage data',
+    'welcome-telemetry-text': 'Which functions are used, never the text of the notes.',
+    'welcome-telemetry-list': 'The action (for example “new note”), the date, the website without the page, the browser, the system, the language, the version of Notefox, whether there is an account, and a random identifier.',
+    'welcome-errors-title': 'Error log',
+    'welcome-errors-text': 'It helps to fix the problems sooner.',
+    'welcome-errors-list': 'The technical message of the error, the date, the website without the page, the version of Notefox and a random identifier.',
+    'welcome-start-button': 'Start using Notefox',
+    'welcome-links': '<a href="{{terms}}">Terms of service</a> and <a href="{{privacy}}">Privacy policy</a>. If you don’t want to use it,',
+    'uninstall-link': 'uninstall Notefox',
+    'uninstall-title': 'Uninstall Notefox?',
+    'uninstall-text': 'The notes which are only in this browser are deleted too.',
+    'uninstall-button': 'Uninstall'
 };

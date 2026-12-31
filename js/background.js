@@ -119,13 +119,19 @@ const MAX_PARAMETERS = 5;
 // never enables automatic sending, which clears the queue).
 const MAX_ERROR_LOGS = 200;
 
-// Only record a url when it is a real web page; internal/extension/store pages are
-// dropped from the "url" field for privacy, but the error itself is still logged.
+// Only the website is recorded, and only when it is a real one: never the full address of a page,
+// which may say what somebody was reading.
 function sanitizeErrorUrl(url) {
-    if (typeof url === "string" && (url.startsWith("http://") || url.startsWith("https://")) && !url.startsWith("https://addons.mozilla.org")) {
-        return url;
+    if (typeof url !== "string" || !/^https?:\/\//.test(url) || url.startsWith("https://addons.mozilla.org")) return "";
+    try {
+        return new URL(url).origin;
+    } catch (e) {
+        return "";
     }
-    return "";
+}
+
+function sanitizeErrorText(text) {
+    return String(text).replace(/https?:\/\/[^\s"'<>]+/g, (url) => sanitizeErrorUrl(url) || "(address)");
 }
 
 function onError(context, text, url = undefined) {
@@ -140,7 +146,7 @@ function onError(context, text, url = undefined) {
             const error = {
                 "datetime": getDate(),
                 "context": context,
-                "error": text,
+                "error": sanitizeErrorText(text),
                 url: safeUrl,
                 "notefox-version": browser.runtime.getManifest().version,
                 "anonymous-userid": anonymous_userid
@@ -194,44 +200,59 @@ function checkSyncLocalBody() {
                     checkInstallationDate();
                 } else {
                     //not accepted privacy policy -> open 'privacy' page
-                    browser.tabs.create({url: linkAcceptPrivacy});
+                    openPrivacyPage();
                 }
             });
         }
     });
 
-    checkVersion();
+    checkVersion().catch((e) => {
+        onError("background.js::checkVersion", e.message);
+    });
 
     checkSyncData();
     checkErrorLogs();
     checkTelemetryLogs();
 }
 
-/**Check if it's the first time the user use the current version of Notefox
- * Useful for the "update" page*/
-function checkVersion() {
+let openingPrivacyPage = null;
+
+/**
+ * The first page can be asked at the same moment by the background, by the popup and by the sidebar
+ * (which Firefox opens after the installation): only one is opened
+ */
+function openPrivacyPage() {
+    if (openingPrivacyPage === null) {
+        openingPrivacyPage = browser.tabs.query({}).then((tabs) => {
+            const url = browser.runtime.getURL(linkAcceptPrivacy.slice(1));
+            const opened = tabs.find((tab) => (tab.url || tab.pendingUrl) === url);
+            return opened === undefined ? browser.tabs.create({url: url}) : browser.tabs.update(opened.id, {active: true});
+        }).catch((e) => {
+            onError("background.js::openPrivacyPage", e.message);
+        }).then(() => new Promise((resolve) => setTimeout(resolve, 1500))).then(() => {
+            openingPrivacyPage = null;
+        });
+    }
+    return openingPrivacyPage;
+}
+
+/**
+ * The first time a version is used, the logs of the one before are not needed any more: some
+ * versions wrote in them the full addresses of the pages
+ */
+async function checkVersion() {
     const currentVersion = browser.runtime.getManifest().version;
-    browser.storage.sync.get(`versions`).then(result => {
-        if (result === undefined || result[currentVersion] === undefined) {
-            let resultToSet = {};
-            if (result !== undefined) {
-                resultToSet = result;
-            }
-
-            resultToSet[currentVersion] = {"date": getDate()};
-
-            //first time using this version
-            browser.storage.sync.set({"versions": resultToSet}).then(() => {
-                //open 'update' page
-                //browser.tabs.create({url: "https://notefox.eu/help/update?version=" + currentVersion});
-
-                //reset error logs
-                browser.storage.local.set({"error-logs": []});
-            });
-        } else {
-            //console.log(`Already checked this version (${currentVersion})`);
-        }
-    });
+    let saved = (await browser.storage.sync.get("versions"))["versions"];
+    const versions = {};
+    //until the 5.1 every start saved the versions one inside the other
+    while (saved !== undefined && saved !== null && typeof saved === "object") {
+        for (const name in saved) if (name !== "versions" && versions[name] === undefined) versions[name] = saved[name];
+        saved = saved["versions"];
+    }
+    if (versions[currentVersion] !== undefined) return;
+    versions[currentVersion] = {"date": getDate()};
+    await browser.storage.local.set({"error-logs": [], "telemetry": []});
+    await browser.storage.sync.set({"versions": versions});
 }
 
 function checkInstallationDate() {
@@ -345,7 +366,7 @@ function checkTelemetryLogs() {
     sync_local.get(["settings", "telemetry"]).then(async result => {
         settings_json = {};
         if (result["settings"] !== undefined) settings_json = result["settings"];
-        if (settings_json["send-telemetry"] === undefined) settings_json["send-telemetry"] = true
+        if (settings_json["send-telemetry"] === undefined) settings_json["send-telemetry"] = false;
 
         if (settings_json["send-telemetry"] && !(await hasNotefoxServerPermission())) {
             //without the access to the Notefox servers the telemetry can't be sent: don't keep it
@@ -582,6 +603,9 @@ function loadDataFromSync() {
         if (message["check-user"] !== undefined && message["check-user"]) {
             //console.log("Check user validity");
             checkUserPeriodically(0, true);
+        }
+        if (message["open-privacy"] !== undefined) {
+            openPrivacyPage();
         }
         if (message["update-context-menu"] !== undefined) {
             updateContextMenu(message["update-context-menu"]);

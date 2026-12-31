@@ -1401,13 +1401,19 @@ function dateToReadableText(date, also_time = true) {
  */
 const MAX_ERROR_LOGS = 200;
 
-// Only record a url when it is a real web page; internal/extension/store pages are
-// dropped from the "url" field for privacy, but the error itself is still logged.
+// Only the website is recorded, and only when it is a real one: never the full address of a page,
+// which may say what somebody was reading.
 function sanitizeErrorUrl(url) {
-    if (typeof url === "string" && (url.startsWith("http://") || url.startsWith("https://")) && !url.startsWith("https://addons.mozilla.org")) {
-        return url;
+    if (typeof url !== "string" || !/^https?:\/\//.test(url) || url.startsWith("https://addons.mozilla.org")) return "";
+    try {
+        return new URL(url).origin;
+    } catch (e) {
+        return "";
     }
-    return "";
+}
+
+function sanitizeErrorText(text) {
+    return String(text).replace(/https?:\/\/[^\s"'<>]+/g, (url) => sanitizeErrorUrl(url) || "(address)");
 }
 
 function onError(context, text, url = undefined) {
@@ -1422,7 +1428,7 @@ function onError(context, text, url = undefined) {
             const error = {
                 datetime: getDate(),
                 context: context,
-                error: text,
+                error: sanitizeErrorText(text),
                 url: safeUrl,
                 "notefox-version": browser.runtime.getManifest().version,
                 "anonymous-userid": anonymous_userid,
@@ -1440,13 +1446,8 @@ function onError(context, text, url = undefined) {
 }
 
 function onTelemetry(action, context = null, url = null, os, other = null) {
-    //check if the telemetry is enabled
-    if (
-        settings_json["send-telemetry"] !== undefined &&
-        settings_json["send-telemetry"] === false
-    ) {
-        return;
-    }
+    //only if somebody has chosen to send it
+    if (settings_json["send-telemetry"] !== true && settings_json["send-telemetry"] !== "yes") return;
     const notefox_version = browser.runtime.getManifest().version;
     const browser_name = webBrowserUsed;
     let notefox_account = null;
@@ -1481,7 +1482,7 @@ function onTelemetry(action, context = null, url = null, os, other = null) {
                         "client-datetime": current_datetime,
                         action: action,
                         context: context,
-                        url: url,
+                        url: sanitizeErrorUrl(url) || null,
                         browser: browser_name,
                         "browser-version": browser_version,
                         os: os,

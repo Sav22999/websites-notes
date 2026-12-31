@@ -1,126 +1,78 @@
+/**
+ * The first page: what to share with the developer. Everything is off until somebody chooses it.
+ */
+
 const linkFirstLaunch = "https://notefox.eu/help/first-run";
 
-window.onload = function () {
-    initConsent();
-};
+let settings_json = {};
+let sync_local = browser.storage.local;
 
-function initConsent() {
-    const telemetryCheckbox = document.getElementById("telemetry-consent");
-    const errorlogsCheckbox = document.getElementById("errorlogs-consent");
-    const continueBtn = document.getElementById("continue-button");
-    const uninstallBtn = document.getElementById("uninstall-button");
+setPageLanguage(getString("welcome-title"));
+checkTheme();
+renderWelcome();
 
-    // Get state from of the checkboxes
-    Promise.all([(typeof browser !== 'undefined' ? browser : chrome).storage.local.get("settings"), hasNotefoxServerPermission()]).then(([data, granted]) => {
-        const settings = data.settings || {};
-        // Without the access to the Notefox servers nothing is sent, so they are shown as disabled
-        telemetryCheckbox.checked = granted && (settings["send-telemetry"] || false);
-        errorlogsCheckbox.checked = granted && (settings["sending-error-logs-automatically"] || false);
-    });
-
-    // Save state on change (the access to the Notefox servers is requested only when it's enabled)
-    telemetryCheckbox.addEventListener("change", () => {
-        (telemetryCheckbox.checked ? requestNotefoxServerPermission() : Promise.resolve(true)).then(granted => {
-            if (!granted) telemetryCheckbox.checked = false;
-            (typeof browser !== 'undefined' ? browser : chrome).storage.local.get("settings").then(data => {
-                const settings = data.settings || {};
-                settings["send-telemetry"] = telemetryCheckbox.checked;
-                (typeof browser !== 'undefined' ? browser : chrome).storage.local.set({settings});
-            });
-        });
-    });
-
-    errorlogsCheckbox.addEventListener("change", () => {
-        (errorlogsCheckbox.checked ? requestNotefoxServerPermission() : Promise.resolve(true)).then(granted => {
-            if (!granted) errorlogsCheckbox.checked = false;
-            (typeof browser !== 'undefined' ? browser : chrome).storage.local.get("settings").then(data => {
-                const settings = data.settings || {};
-                settings["sending-error-logs-automatically"] = errorlogsCheckbox.checked;
-                (typeof browser !== 'undefined' ? browser : chrome).storage.local.set({settings});
-            });
-        });
-    });
-
-    // Toggle sections
-    document.getElementById("telemetry-header").addEventListener("click", () => toggleSection("telemetry-details", "telemetry-header"));
-    document.getElementById("errorlogs-header").addEventListener("click", () => toggleSection("errorlogs-details", "errorlogs-header"));
-
-    // Button actions
-    continueBtn.onclick = continueNotefox;
-    uninstallBtn.onclick = uninstall;
-
-    // Check if privacy was already accepted
-    (typeof browser !== 'undefined' ? browser : chrome).storage.sync.get("privacy").then(result => {
-        if (result.privacy !== undefined) {
-            continueBtn.disabled = false;
-            uninstallBtn.disabled = true;
-        }
-    });
+async function renderWelcome() {
+    const [saved, privacy, granted] = await Promise.all([browser.storage.local.get("settings"), browser.storage.sync.get("privacy"), hasServerPermission()]);
+    settings_json = saved["settings"] || {};
+    const isOn = (name) => granted && (settings_json[name] === true || settings_json[name] === "yes");
+    const accepted = privacy["privacy"] !== undefined;
+    const uninstall = uiEl("button", {type: "button", class: "welcome-link", text: getString("uninstall-link"), onclick: uninstallNotefox});
+    document.getElementById("welcome").replaceChildren(
+        uiEl("img", {class: "welcome-logo", src: "../img/logo-orange.svg", alt: "Notefox"}),
+        uiEl("h1", {text: getString("welcome-title")}),
+        uiEl("p", {text: getString("welcome-text")}),
+        createChoice("send-telemetry", isOn("send-telemetry")),
+        createChoice("sending-error-logs-automatically", isOn("sending-error-logs-automatically")),
+        uiButton(getString(accepted ? "close-button" : "welcome-start-button"), {kind: "", class: "welcome-start", onclick: startNotefox}),
+        uiEl("p", {class: "welcome-foot"}, uiRichText(getString("welcome-links").replace("{{terms}}", links.terms).replace("{{privacy}}", links.privacy)), " ", uninstall));
 }
 
-/**
- * The access to the Notefox servers is an optional permission: it's requested only when it's needed.
- * NB: it must be called directly by a user action (e.g. onchange), otherwise Firefox rejects the request
- * @returns {Promise<boolean>} - true if the permission is granted
- */
-function requestNotefoxServerPermission() {
-    try {
-        return (typeof browser !== 'undefined' ? browser : chrome).permissions.request({origins: ["https://*.notefox.eu/*"]}).catch(() => false);
-    } catch (e) {
-        console.error("P-privacy)) " + e);
-        return Promise.resolve(false);
-    }
-}
-
-function hasNotefoxServerPermission() {
-    return (typeof browser !== 'undefined' ? browser : chrome).permissions.contains({origins: ["https://*.notefox.eu/*"]}).catch(() => false);
-}
-
-function toggleSection(sectionId, headerId) {
-    const section = document.getElementById(sectionId);
-    const header = document.getElementById(headerId);
-    const isShown = section.classList.toggle("show");
-    header.classList.toggle("active", isShown);
-}
-
-function uninstall() {
-    if (confirm("Notefox will be uninstalled, are you sure?")) {
-        (typeof browser !== 'undefined' ? browser : chrome).management.uninstallSelf();
-    }
-}
-
-function continueNotefox() {
-    (typeof browser !== 'undefined' ? browser : chrome).storage.sync.get("privacy").then(result => {
-        if (result.privacy === undefined) {
-            (typeof browser !== 'undefined' ? browser : chrome).storage.sync.set({
-                "privacy": {
-                    date: getDate(),
-                    version: (typeof browser !== 'undefined' ? browser : chrome).runtime.getManifest().version
+function createChoice(name, checked) {
+    const key = name === "send-telemetry" ? "welcome-telemetry" : "welcome-errors";
+    return uiEl("div", {class: "welcome-choice"},
+        uiEl("div", {},
+            uiEl("strong", {}, getString(key + "-title"), uiEl("small", {text: getString("optional-label")})),
+            uiEl("span", {text: getString(key + "-text")}),
+            uiEl("button", {type: "button", class: "welcome-link", text: getString("what-is-sent-link"), onclick: () => uiAlert({title: getString(key + "-title"), body: [getString(key + "-list"), getString("what-is-sent-text")]})})),
+        uiToggle(getString(key + "-title"), checked, (value, toggle) => {
+            if (!value) {
+                saveChoice(name, false);
+                return;
+            }
+            //directly inside the click: Firefox refuses the request of the permission otherwise
+            requestServerPermission().then((granted) => {
+                if (granted) {
+                    saveChoice(name, true);
+                    return;
                 }
-            }).then(() => {
-                (typeof browser !== 'undefined' ? browser : chrome).storage.sync.get("installation").then(result => {
-                    if (result.installation === undefined) {
-                        (typeof browser !== 'undefined' ? browser : chrome).storage.sync.set({
-                            "installation": {
-                                date: getDate(),
-                                version: (typeof browser !== 'undefined' ? browser : chrome).runtime.getManifest().version
-                            }
-                        });
-                        // Open first launch page
-                        (typeof browser !== 'undefined' ? browser : chrome).tabs.create({url: linkFirstLaunch});
-                    }
-                    window.close();
-                });
+                toggle.setAttribute("aria-checked", "false");
+                uiToast({kind: "warning", title: getString("permission-needed-title"), text: getString("permission-server-text")});
             });
-        } else {
-            // privacy already accepted, just close
-            window.close();
-        }
-    });
+        }));
 }
 
-function getDate() {
-    const now = new Date();
-    const pad = n => n.toString().padStart(2, "0");
-    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+async function saveChoice(name, value) {
+    const saved = await browser.storage.local.get("settings");
+    settings_json = Object.assign({}, saved["settings"], {[name]: value});
+    await browser.storage.local.set({"settings": settings_json});
+}
+
+async function uninstallNotefox() {
+    const answer = await uiConfirm({title: getString("uninstall-title"), body: getString("uninstall-text"), confirm: getString("uninstall-button"), danger: true});
+    if (answer === "confirm") browser.management.uninstallSelf();
+}
+
+async function startNotefox() {
+    const saved = await browser.storage.sync.get(["privacy", "installation"]);
+    const now = {date: getDate(), version: browser.runtime.getManifest().version};
+    if (saved["privacy"] === undefined) {
+        await browser.storage.sync.set({"privacy": now});
+        if (saved["installation"] === undefined) {
+            await browser.storage.sync.set({"installation": now});
+            await browser.tabs.create({url: linkFirstLaunch});
+        }
+    }
+    const tab = await browser.tabs.getCurrent();
+    if (tab) browser.tabs.remove(tab.id);
+    else window.close();
 }
