@@ -608,6 +608,18 @@ function parseSnapshot(value) {
 }
 
 /**
+ * True when the server has data (its revision is over 0) and answers without them, for example because it
+ * can't decrypt them. They must never be taken for an empty account: nothing is merged, learnt or sent, and
+ * it is retried at the next synchronisation.
+ * @param snapshot {object|null} - what the server gave
+ * @param revision {number|null} - the revision of the server
+ * @returns {boolean}
+ */
+function isUnreadableSnapshot(snapshot, revision) {
+    return snapshot === null && revision !== null && revision > 0;
+}
+
+/**
  * Report a failing answer of the API
  * @param context {string} - where it happened
  * @param result {object} - the answer of the API
@@ -665,6 +677,11 @@ async function syncPull() {
 
         const server_revision = result.data["revision"] !== undefined ? Number.parseInt(result.data["revision"], 10) : null;
         const server_snapshot = parseSnapshot(result.data["data"]);
+        if (isUnreadableSnapshot(server_snapshot, server_revision)) {
+            await setSyncStatus(SYNC_STATUS_FAILED);
+            return result;
+        }
+
         const state = await getSyncState();
         const local_snapshot = await buildLocalSnapshot();
 
@@ -773,6 +790,11 @@ async function resolveSyncConflict(account, conflict, attempt = 0) {
 
     const server_snapshot = parseSnapshot(conflict["data"]);
     const revision = conflict["revision"] !== undefined ? Number.parseInt(conflict["revision"], 10) : null;
+    if (isUnreadableSnapshot(server_snapshot, revision)) {
+        await setSyncStatus(SYNC_STATUS_FAILED);
+        return null;
+    }
+
     const local_snapshot = await buildLocalSnapshot();
     const merged = mergeWithBase(local_snapshot, server_snapshot, await getSyncBase());
 
