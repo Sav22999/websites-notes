@@ -18,6 +18,7 @@ Pulsante con sola icona. Serve per azioni note e ripetute: chiudi, indietro, alt
 - È quadrato: mai più stretto che alto. Lato `icon-compact` con il mouse, `icon-touch` con il dito.
 - `--filled` quando sta da solo su `background`; senza sfondo dentro barre e finestre.
 - Se l'azione non è ovvia, usa un pulsante con il testo.
+- Può mostrare un numero accanto all'icona, per esempio i filtri attivi. In quel caso è `primary`.
 
 ## ScopeSwitch
 
@@ -90,7 +91,7 @@ Barra di formattazione: gruppi arancioni con icone chiare, come nell'addon di og
 - Lo screenshot sta nella barra solo se c'è spazio; altrimenti nella parte alta della nota. Sul sito non c'è, perché una pagina web non può farlo.
 - Ogni pulsante è largo almeno quanto è alto: `item-compact` con il mouse, `item-touch` con il dito.
 - Il comando attivo si inverte: `accent` su `on-primary`.
-- Se non c'è spazio, altre voci passano in "Altri formati". Mai rimpicciolire i pulsanti.
+- Se non c'è spazio, altre voci passano in "Altri formati": Collegamento, Screenshot, Elenco numerato, Elenco puntato. Mai rimpicciolire i pulsanti. Se non basta ancora, la barra scorre di lato.
 - La barra sta sotto il testo della nota. Sul telefono sta sopra la tastiera, e Annulla e Ripeti passano in alto.
 
 ## TextColor
@@ -185,6 +186,7 @@ Gruppo di impostazioni: titolo e righe in un riquadro.
 - La stessa impostazione ha lo stesso nome, la stessa icona e la stessa spiegazione in ogni prodotto.
 - Le modifiche si salvano da sole.
 - La riga dell'account mostra nome utente ed email, senza immagine: l'account Notefox non ne ha.
+- La singola riga è `NfSettingRow`: con interruttore, con freccia, con valore, oppure rossa se cancella.
 
 ## ConnectedDevices
 
@@ -213,3 +215,18 @@ Le quattro sezioni di Notefox, sempre in quest'ordine: Tutte le note, Siti, Cart
 - "Nuova nota" è sempre il pulsante principale della schermata.
 - Nella barra laterale la sezione aperta è `nav-current`; nella barra in basso `selected`.
 
+## Popover e Menu
+
+Riquadro che si apre da un pulsante: filtri, colori, "Altri formati", "Altre azioni".
+
+- Sfondo `background`, angoli `radius`, ombra. Si apre sotto il pulsante, o sopra se sotto non c'è spazio.
+- Esc, un clic fuori e la scelta di una voce lo chiudono. Il fuoco torna al pulsante.
+- Nel menu ogni voce ha icona e nome; la voce attiva ha la spunta. "Elimina" è rossa, sempre ultima e separata da una linea.
+- Con la tastiera si scorre con le frecce.
+
+## LinkDialog
+
+Finestra per aggiungere, cambiare o togliere un collegamento. È un `Dialog` da 440 px con un solo campo.
+
+- "Togli" c'è solo se il collegamento esiste già.
+- Senza `https://` si aggiunge da solo. Gli indirizzi che non sono pagine, email o telefono non si accettano.

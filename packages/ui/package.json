@@ -9,7 +9,20 @@
     "./styles.css": "./src/styles/index.css",
     "./logos/*": "./src/logos/*"
   },
-  "peerDependencies": { "vue": "^3.5.0" },
-  "scripts": { "typecheck": "vue-tsc -p tsconfig.json --noEmit" },
-  "devDependencies": { "vite": "^8.4.6", "vue": "^3.5.48", "vue-tsc": "^3.0.0" }
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  },
+  "scripts": {
+    "typecheck": "vue-tsc -p tsconfig.json --noEmit",
+    "gallery": "vite gallery"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6",
+    "vue": "^3.5.48",
+    "vue-tsc": "^3.0.0",
+    "@vitejs/plugin-vue": "^6.0.0"
+  },
+  "dependencies": {
+    "@notefox/core": "6.0.0"
+  }
 }

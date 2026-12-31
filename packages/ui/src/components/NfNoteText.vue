@@ -1,0 +1,79 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
+import { NoteEditor } from "../editor/NoteEditor";
+import { uiText } from "../texts";
+
+const props = withDefaults(defineProps<{
+  /** Changes when another note is opened: the history of the changes starts again */
+  noteId: string;
+  title?: string;
+  html: string;
+  readonly?: boolean;
+  hideTitle?: boolean;
+  spellcheck?: boolean;
+}>(), { title: "", spellcheck: true });
+const emit = defineEmits<{
+  "update:title": [title: string];
+  /** `noteId` is the note the text belongs to: when another one is opened, the last change comes after */
+  "update:html": [html: string, noteId: string];
+  "open-link": [url: string];
+  /** The user asked for a link from the keyboard */
+  link: [];
+  /** The editor to pass to NfFormatBar */
+  ready: [editor: NoteEditor];
+}>();
+
+const text = ref<HTMLElement>();
+const titleField = ref<HTMLTextAreaElement>();
+const editor = shallowRef<NoteEditor>();
+const empty = ref(true);
+let editedNote = props.noteId;
+
+function setTitle(event: Event) {
+  emit("update:title", (event.target as HTMLTextAreaElement).value.replace(/\n/g, " "));
+}
+
+onMounted(() => {
+  editor.value = new NoteEditor(text.value!, {
+    onChange: (html) => emit("update:html", html, editedNote),
+    onOpenLink: (url) => emit("open-link", url),
+    onLinkRequest: () => emit("link"),
+  });
+  editor.value.setHtml(props.html);
+  editor.value.setSpellcheck(props.spellcheck);
+  empty.value = editor.value.isEmpty;
+  emit("ready", editor.value);
+});
+onBeforeUnmount(() => editor.value?.destroy());
+
+watch(() => [props.noteId, props.html] as const, ([noteId, html]) => {
+  if (noteId !== editedNote) {
+    editor.value?.flush();
+    editedNote = noteId;
+    editor.value?.setHtml(html);
+  } else editor.value?.updateHtml(html);
+  empty.value = editor.value?.isEmpty ?? true;
+});
+watch(() => props.spellcheck, (active) => editor.value?.setSpellcheck(active));
+
+defineExpose({ editor, focusTitle: () => titleField.value?.focus(), focusText: () => editor.value?.focusEnd() });
+</script>
+
+<template>
+  <article class="nf-note">
+    <template v-if="!hideTitle">
+      <h1 v-if="readonly">{{ title || uiText("note.untitled") }}</h1>
+      <div v-else class="nf-note__title" :data-value="title || uiText('note.title')">
+        <textarea
+          ref="titleField" rows="1" :value="title" :placeholder="uiText('note.title')" :aria-label="uiText('note.title')" :spellcheck="spellcheck"
+          @input="setTitle" @keydown.enter.prevent="editor?.focus()"
+        />
+      </div>
+    </template>
+    <div
+      ref="text" class="nf-note__text" :contenteditable="!readonly" role="textbox" aria-multiline="true" :aria-label="uiText('note.text')"
+      :aria-readonly="readonly || undefined" :data-placeholder="empty && !readonly ? uiText('note.empty') : undefined"
+      @input="empty = editor?.isEmpty ?? true"
+    />
+  </article>
+</template>
