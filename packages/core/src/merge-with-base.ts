@@ -142,6 +142,9 @@ export function mergeWithBase(local: Snapshot, server: Snapshot, base: SyncBase 
       // Changed on one side only: that change is the good one, whatever the clocks of the devices say
       const [isMineChanged, isOtherChanged] = [mine, other].map((side) => known !== getState(side.note));
       if (isMineChanged && (!isOtherChanged || compareSyncNotes(mine.note, other.note) > 0)) best = mine.note;
+      // Only one has another text than the last synchronisation: it is the new one, whatever the dates say
+      const [isMineNew, isOtherNew] = [mine, other].map((side) => known !== undefined && getText(getState(side.note)) !== getText(known));
+      if (isMineNew !== isOtherNew) best = (isMineNew ? mine : other).note;
     }
     const notes = getSyncNotes(websites, url);
     const current = notes.find((item) => item["note-id"] === id);

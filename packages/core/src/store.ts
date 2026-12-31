@@ -75,8 +75,9 @@ const noteKey = (ref: NoteRef) => getDeletedNoteKey(ref.url, ref.id);
 
 /** What changes when a note is edited, moved or archived */
 export function getNoteState(note: Note, archived: boolean): string {
-  const text = hashNoteText(getNoteFingerprint({ ...note, "last-update": "" }));
-  return `${text}@${String(note["last-update"] || "").replaceAll(":", ".")}:${Number(note["move-count"]) || 0}${archived ? ":a" : ""}`;
+  // What somebody has written apart from the rest: the merge can date again a note which nobody has changed
+  const text = hashNoteText(JSON.stringify([note.title || "", note.notes || ""]));
+  return `${text}@${hashNoteText(getNoteFingerprint(note))}:${Number(note["move-count"]) || 0}${archived ? ":a" : ""}`;
 }
 
 /** Text and date, without the moves */

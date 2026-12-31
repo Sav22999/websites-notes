@@ -270,6 +270,55 @@ describe("SyncEngine", () => {
       expect(b.store.versions()).toEqual([]);
     });
 
+    describe("a new text against the one of the last synchronisation", () => {
+      const prepare = async () => {
+        const server = createFakeServer();
+        const clock = createClock();
+        const [a, b] = [await createDevice(server, clock), await createDevice(server, clock)];
+        const syncAll = async () => { for (const { engine } of [b, a, b, a]) await engine.sync(); };
+        await b.engine.sync();
+        const note = a.store.create(PAGE, "page", { notes: "old text" });
+        await a.engine.sync();
+        clock.advance(60);
+        return { server, clock, a, b, note, syncAll };
+      };
+
+      it("wins when the other device has only put the note back in its page", async () => {
+        const { clock, a, b, note, syncAll } = await prepare();
+        b.store.create(PAGE, "page", { notes: "note of B" });
+        clock.advance(60);
+        a.store.update(note, { notes: "NEW TEXT" });
+        clock.advance(60);
+        await syncAll();
+        expect([a, b].map(({ store }) => textsOf(store))).toEqual([["NEW TEXT", "note of B"], ["NEW TEXT", "note of B"]]);
+        expect([a, b].map(({ store }) => store.versions())).toEqual([[], []]);
+      });
+
+      it("wins when the other device has changed only the colour, later", async () => {
+        const { server, clock, a, b, note, syncAll } = await prepare();
+        await syncAll();
+        a.store.update(note, { notes: "NEW TEXT" });
+        clock.advance(60);
+        b.store.update(note, { "tag-colour": "red" });
+        await syncAll();
+        expect([a, b].map(({ store }) => textsOf(store))).toEqual([["NEW TEXT"], ["NEW TEXT"]]);
+        const { revision } = server;
+        await syncAll();
+        expect(server.revision).toBe(revision);
+      });
+
+      it("does not win when both devices have written: the newest one stays, the other one is among the versions", async () => {
+        const { clock, a, b, note, syncAll } = await prepare();
+        await syncAll();
+        a.store.update(note, { notes: "from A" });
+        clock.advance(60);
+        b.store.update(note, { notes: "from B" });
+        await syncAll();
+        expect([a, b].map(({ store }) => textsOf(store))).toEqual([["from B"], ["from B"]]);
+        expect(a.store.versions().map((version) => version.note.notes)).toEqual(["from A"]);
+      });
+    });
+
     it("does not run ahead of the clock while somebody is writing", async () => {
       const server = createFakeServer();
       const clock = createClock();
