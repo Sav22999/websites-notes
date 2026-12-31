@@ -73,6 +73,35 @@ describe("SyncEngine", () => {
     expect(textsOf(a.store)).toEqual(["from a", "from b", "global"]);
   });
 
+  it("keeps the words which are still being written when the same note arrives from another device", async () => {
+    const server = createFakeServer();
+    const clock = createClock();
+    const a = await createDevice(server, clock);
+    a.store.create(PAGE, "page", { notes: "shopping" });
+    await a.engine.sync();
+
+    // An editor gives its text to the store only after a pause, and shows again what is in the store when it changes
+    const { store } = await createStore(clock);
+    let writing: string | null = null;
+    const engine = new SyncEngine(server.api, { session: SESSION }, store, {
+      now: clock.now,
+      beforeMerge: () => {
+        if (writing !== null) edit(store, "shopping", writing);
+        writing = null;
+      },
+    });
+    await engine.sync();
+    clock.advance(60);
+    edit(a.store, "shopping", "shopping on saturday");
+    await a.engine.sync();
+    clock.advance(1);
+    writing = "shopping eggs milk";
+    await engine.sync();
+    expect(textsOf(store)).toEqual(["shopping eggs milk"]);
+    // The other text isn't lost: it is among the versions of the note
+    expect(store.versions().map((version) => version.note.notes)).toContain("shopping on saturday");
+  });
+
   it("does not overwrite data written between the first question and the first write", async () => {
     const server = createFakeServer();
     const clock = createClock();

@@ -27,6 +27,8 @@ export interface SyncReport { received: boolean; conflicts: NoteVersion[]; recov
 export interface SyncOptions {
   now?: () => Date;
   onReport?: (report: SyncReport) => void;
+  /** Put in the store what the user is still writing: otherwise a change of another device would take its place */
+  beforeMerge?: () => void;
   /** Images of the notes, after the notes themselves */
   afterNotes?: () => Promise<unknown>;
 }
@@ -176,6 +178,7 @@ export class SyncEngine {
     if (!server || Number.isNaN(revision)) return this.setState("failed", API_CODE.internalError), false;
 
     // From here to applySync() nothing waits: no change of the user can happen in the middle
+    this.options.beforeMerge?.();
     const known = this.store.syncState;
     const { snapshot, versions, recovered } = mergeWithBase(this.store.buildSnapshot(), server, known.revision === null ? null : known.base, this.now());
     const isSame = isSameSnapshot(snapshot, server);
