@@ -3,7 +3,7 @@ import { App } from "@capacitor/app";
 import { Network } from "@capacitor/network";
 import {
   Account, NoteStore, ScreenshotStore, SyncEngine, collectScreenshotIds, createApi, filterNotes, isEmptyNote,
-  type NoteItem, type NoteRef, type NoteVersion, type Session, type SyncState,
+  type NoteItem, type NoteRef, type NotefoxApi, type NoteVersion, type Session, type SyncState,
 } from "@notefox/core";
 import { isAndroid, keyValues, secrets, transport } from "../native/platform";
 import { shareLabelsWithSystem } from "./share-context";
@@ -14,6 +14,7 @@ const SYNC_DELAY = 3000;
 const SYNC_INTERVAL = 5 * 60 * 1000;
 
 export let store: NoteStore;
+export let api: NotefoxApi;
 export let account: Account;
 export let screenshots: ScreenshotStore;
 let engine: SyncEngine;
@@ -127,7 +128,7 @@ export async function start(): Promise<void> {
     client: { version: "6.0", os: isAndroid ? "android" : "ios", browser: "app" },
     onSaveError: () => { saveFailed.value = true; },
   });
-  const api = createApi(transport, API_URL);
+  api = createApi(transport, API_URL);
   account = new Account(api, secrets, "app");
   screenshots = new ScreenshotStore(keyValues, store, api, account);
   engine = new SyncEngine(api, account, store, { beforeMerge: flushEditors, afterNotes: () => screenshots.sync() });

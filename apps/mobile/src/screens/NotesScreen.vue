@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { NfIcon, NfSearchBar, NfTag, noteColorName, toNoteColor, uiText } from "@notefox/ui";
+import { NfIcon, NfMessage, NfSearchBar, NfSearchSummary, NfTag, noteColorName, toNoteColor, uiText } from "@notefox/ui";
 import FilterSheet from "../components/FilterSheet.vue";
 import NoteList from "../components/NoteList.vue";
 import OrderMenu from "../components/OrderMenu.vue";
@@ -8,8 +8,11 @@ import ScreenHeader from "../components/ScreenHeader.vue";
 import SyncButton from "../components/SyncButton.vue";
 import SyncNotice from "../components/SyncNotice.vue";
 import { toggleValue, useFilters } from "../app/filters";
+import { useSearchRule } from "../app/navigation";
 import { allNotes } from "../app/notefox";
+import { closeMessage, noticeMessage } from "../app/server-messages";
 import { columns } from "../app/layout";
+import { openAddress } from "../native/browser";
 import { text } from "../texts";
 
 /** All the notes, or the ones of a folder, of a label or of the archive */
@@ -20,7 +23,8 @@ const list = useFilters(() => allNotes.value, () => ({
   ...(props.kind === "folder" ? { folder: props.name } : {}),
   ...(props.kind === "tag" ? { tags: [props.name!] } : {}),
 }));
-const { query, terms, searches, filters, base, found, active, colours } = list;
+const { query, terms, searches, pages, filters, base, found, active, colours } = list;
+const rule = useSearchRule();
 const filterOpen = ref(false);
 const title = computed(() => ({ all: uiText("nav.notes"), folder: props.name || text("filters.noFolder"), tag: props.name ?? "", archive: text("archive.title") })[props.kind]);
 const quickColours = computed(() => colours.value.flatMap(({ name, count }) => {
@@ -40,7 +44,8 @@ function resetAll() {
 
 <template>
   <ScreenHeader :title="title" :back="kind !== 'all'"><template #actions><SyncButton v-if="columns === 1 || kind === 'all'" /></template></ScreenHeader>
-  <div class="m-sticky"><NfSearchBar v-model="query" v-model:terms="terms" :found="found.length" filterable :filters="active" :filter-open="filterOpen" @filter="filterOpen = true" /></div>
+  <NfMessage v-if="kind === 'all' && noticeMessage" :key="noticeMessage.id" :message="noticeMessage" @open="openAddress" @close="closeMessage(noticeMessage.id)" />
+  <div class="m-sticky"><NfSearchBar v-model="query" v-model:terms="terms" v-model:rule="rule" :pages="pages" :found="found.length" filterable :filters="active" :filter-open="filterOpen" @filter="filterOpen = true" /></div>
   <div v-if="active" class="m-chips">
     <NfTag v-if="filters.folder !== null" icon="folder" :removable="filters.folder || text('filters.noFolder')" @remove="filters.folder = null">{{ filters.folder || text("filters.noFolder") }}</NfTag>
     <template v-for="name in filters.colours" :key="name"><NfTag v-if="toNoteColor(name)" :color="toNoteColor(name)!" :removable="noteColorName(toNoteColor(name)!)" @remove="toggleValue(filters.colours, name)">{{ noteColorName(toNoteColor(name)!) }}</NfTag></template>
@@ -53,7 +58,7 @@ function resetAll() {
   </div>
   <SyncNotice v-if="kind === 'all'" />
   <div v-if="base.length" class="m-count">
-    <span>{{ found.length === base.length ? text("notes.count", { count: base.length }) : text("notes.countOf", { shown: found.length, count: base.length }) }}</span><OrderMenu />
+    <NfSearchSummary v-if="searches.length" :count="found.length" :terms="terms" :query="query" /><span v-else>{{ found.length === base.length ? text("notes.count", { count: base.length }) : text("notes.countOf", { shown: found.length, count: base.length }) }}</span><OrderMenu />
   </div>
   <NoteList :items="found" :total="base.length" :query="searches" :empty-title="text(empty[0])" :empty-text="text(empty[1])" @reset="resetAll" />
   <div v-if="found.length && found.length < base.length && active" class="nf-panel m-elsewhere">

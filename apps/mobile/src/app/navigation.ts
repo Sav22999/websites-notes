@@ -1,4 +1,4 @@
-import { computed, ref, shallowRef } from "vue";
+import { computed, onScopeDispose, ref, shallowReactive, shallowRef, watch, type Ref } from "vue";
 import type { NoteRef } from "@notefox/core";
 import type { Section } from "@notefox/ui";
 
@@ -37,13 +37,26 @@ export function keepWithPage<State extends object>(create: () => State): State {
 }
 
 /** Something open above the screens (a panel, a window) which the back gesture closes first */
-const closers: (() => void)[] = [];
+const closers = shallowReactive<(() => void)[]>([]);
+export const layerCount = computed(() => closers.length);
 export function openLayer(close: () => void): () => void {
   closers.push(close);
   return () => {
     const index = closers.lastIndexOf(close);
     if (index >= 0) closers.splice(index, 1);
   };
+}
+
+/** The term of the search whose rule is open, for NfSearchBar: the back gesture closes it */
+export function useSearchRule(): Ref<string | null> {
+  const rule = ref<string | null>(null);
+  let release: (() => void) | undefined;
+  watch(rule, (term) => {
+    release?.();
+    release = term === null ? undefined : openLayer(() => { rule.value = null; });
+  });
+  onScopeDispose(() => release?.());
+  return rule;
 }
 
 export function selectSection(next: Section): void {
