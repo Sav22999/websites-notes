@@ -31,7 +31,7 @@ const en: Record<AppText, string> = {
   "sites.search": "Search a website…", "sites.count": "{count} website with notes|{count} websites with notes",
   "sites.global": "The notes you see on every website", "sites.none": "No websites with notes",
   "sites.noneText": "Domain and page notes appear here, grouped by website.",
-  "sites.parts": "{domain} domain, {page} page", "sites.onlyDomain": "{domain} domain", "sites.onlyPage": "{page} page",
+  "sites.parts": "{domain} on the domain, {page} on pages", "sites.onlyDomain": "{domain} on the domain", "sites.onlyPage": "{page} on pages",
   "site.domain": "They apply to the whole website", "site.page": "They appear only on that page", "site.open": "Open",
   "site.search": "Search in this website…", "site.home": "Home page",
   "globals.text": "You have them on every website: measures, sizes, texts to paste.",

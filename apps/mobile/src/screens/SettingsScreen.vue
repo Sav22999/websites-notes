@@ -47,7 +47,7 @@ const groups = computed<{ title?: string; rows: Row[] }[]>(() => [
   {
     rows: [
       { icon: "clock", name: text("settings.subscription"), help: plan.value, press: () => void manageSubscription() },
-      { icon: "sync", name: text("sync.title"), value: syncValue.value, help: syncState.value.lastSync ? text("sync.lastShort", { date: formatNoteDate(syncState.value.lastSync) }) : undefined, press: go("sync") },
+      { icon: "sync", name: text("sync.title"), value: syncValue.value, help: session.value && syncState.value.lastSync ? text("sync.lastShort", { date: formatNoteDate(syncState.value.lastSync) }) : undefined, press: go("sync") },
       isAndroid
         ? { icon: "website", name: text("settings.firefox"), help: text("settings.firefoxText"), press: () => openAddress("https://addons.mozilla.org/firefox/addon/websites-notes/") }
         : { icon: "website", name: text("settings.safari"), value: text(safari.value === null ? "settings.safariUnknown" : safari.value ? "settings.safariOn" : "settings.safariOff"), press: go("safari") },
