@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useId, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from "vue";
 import { addSearchTerm, isSameTerm, readSearchTerm, type SearchMode, type SearchPlace, type SearchTerm } from "@notefox/core";
 import NfButton from "./NfButton.vue";
 import NfDialog from "./NfDialog.vue";
@@ -39,7 +39,7 @@ const isTouch = ref(false);
 onMounted(() => { isTouch.value = root.value?.closest<HTMLElement>("[data-density]")?.dataset.density === "touch"; });
 
 const opened = computed(() => props.terms?.find(({ text }) => text === rule.value));
-watch(opened, (term) => { if (!term) rule.value = null; });
+watch(opened, (term) => { if (!term) { rule.value = null; leave(); } });
 const setRule = (name: string, isOpen: boolean) => {
   if (isOpen) rule.value = name;
   // Closing the panel of a term while another one opens
@@ -53,6 +53,20 @@ function clear() {
 }
 
 const hint = useId();
+/** The hint is there from the moment the field is chosen: nobody would guess that Enter adds a term */
+const isUsed = ref(false);
+let isPressing = false;
+const press = () => { isPressing = true; };
+const release = () => { isPressing = false; leave(); };
+/** The notes under the field move when the hint goes away: not while one of them is being clicked */
+let timer: ReturnType<typeof setTimeout> | undefined;
+function leave() {
+  clearTimeout(timer);
+  timer = setTimeout(() => { if (!isPressing && !opened.value && !root.value?.contains(document.activeElement)) isUsed.value = false; }, 150);
+}
+const PRESSES = [["pointerdown", press], ["pointerup", release], ["pointercancel", release]] as const;
+onMounted(() => PRESSES.forEach(([name, run]) => window.addEventListener(name, run, true)));
+onBeforeUnmount(() => { clearTimeout(timer); PRESSES.forEach(([name, run]) => window.removeEventListener(name, run, true)); });
 /** For who listens to the screen instead of looking at it */
 const message = ref("");
 async function change(terms: SearchTerm[], text: string) {
@@ -91,7 +105,10 @@ defineExpose({ focus });
 </script>
 
 <template>
-  <div ref="root" class="nf-search" :class="{ 'nf-search--some': terms?.length && !isTouch, 'nf-search--writing': modelValue }" role="search">
+  <div
+    ref="root" class="nf-search" :class="{ 'nf-search--some': terms?.length && !isTouch, 'nf-search--writing': modelValue }" role="search"
+    @focusin="isUsed = true" @focusout="leave"
+  >
     <label>
       <NfIcon name="search" :size="20" />
       <span class="nf-search__terms" @mousedown="($event.target as Element).closest('.nf-term') && $event.preventDefault()">
@@ -105,7 +122,7 @@ defineExpose({ focus });
           </NfPopover>
         </template>
         <input
-          ref="input" type="search" :value="modelValue" :placeholder="terms?.length ? uiText('search.add') : placeholder ?? uiText('search.placeholder')"
+          ref="input" type="search" :value="modelValue" :placeholder="terms?.length ? uiText('search.add') : placeholder ?? uiText(terms ? 'search.placeholderTerms' : 'search.placeholder')"
           :aria-label="label ?? uiText('search.label')" :aria-describedby="terms && hint" autocomplete="off" spellcheck="false"
           :enterkeyhint="terms && 'enter'" :autocapitalize="terms && 'off'" :autocorrect="terms && 'off'"
           @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
@@ -125,7 +142,7 @@ defineExpose({ focus });
       <div v-if="isTouch && terms.length" class="nf-search__below" @mousedown.prevent>
         <NfSearchTerm v-for="term in terms" :key="term.text" :term="term" :open="rule === term.text" @edit="rule = term.text" />
       </div>
-      <p :id="hint" class="nf-search__hint" :hidden="!modelValue.trim()">{{ uiText("search.hint") }}</p>
+      <p :id="hint" class="nf-search__hint" :hidden="!isUsed && !modelValue.trim()">{{ uiText(terms.length && !modelValue.trim() ? "search.hintTerms" : "search.hint") }}</p>
       <span class="nf-search__message" role="status">{{ message }}</span>
       <NfDialog v-if="isTouch && opened" :title="uiText('rule.title', { name: opened.text })" :width="440" @close="rule = null" @submit="rule = null">
         <NfSearchRule :term="opened" :pages="pages" @change="changeTerm(opened, $event)" />
