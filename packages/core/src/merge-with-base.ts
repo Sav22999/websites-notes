@@ -130,8 +130,12 @@ export function mergeWithBase(local: Snapshot, server: Snapshot, base: SyncBase 
     const archived = getSyncNotes(archive, url).find((item) => item["note-id"] === id);
     if (archived !== undefined) {
       // Archived on a device after its text had been changed on another one, which did not know it
-      const isTextKnown = known !== undefined && getContent(getState(archived)) === getContent(known);
-      const edited = isTextKnown ? [other, mine].find((side) => side !== undefined && getContent(getState(side.note)) !== getContent(known)) : undefined;
+      const findEdited = (getPart: (state: string) => string) => {
+        if (known === undefined || getPart(getState(archived)) !== getPart(known)) return undefined;
+        return [other, mine].find((side) => side !== undefined && getPart(getState(side.note)) !== getPart(known));
+      };
+      // The text first: who has archived it can have changed the rest of the note, for example its colour
+      const edited = findEdited(getText) ?? findEdited(getContent);
       const moves = { "moved-at": archived["moved-at"], "move-count": archived["move-count"] };
       if (edited) archive[url]["all-notes"] = archive[url]["all-notes"]!.map((item) => (item === archived ? { ...edited.note, ...moves } : item));
       continue;
