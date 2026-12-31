@@ -91,10 +91,11 @@ final class NoteTests: XCTestCase {
         XCTAssertTrue(note.waitForExistence(timeout: 20), "Without terms every note is in the list")
     }
 
-    /// A key of the keyboard on the screen, or of the one of the Mac: a simulator can have the first one closed
+    /// A key of the keyboard on the screen, or of the one of the Mac: a simulator can have the first one closed,
+    /// or covered by an advice of the system, and then its keys exist but cannot be touched
     private func key(_ label: String, or characters: String, in field: XCUIElement, of app: XCUIApplication) {
         let key = app.keyboards.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
-        if app.keyboards.firstMatch.waitForExistence(timeout: 10), app.keyboards.firstMatch.frame.height > 100, key.waitForExistence(timeout: 10) {
+        if app.keyboards.firstMatch.waitForExistence(timeout: 10), app.keyboards.firstMatch.frame.height > 100, key.waitForExistence(timeout: 10), key.isHittable {
             key.tap()
         } else {
             field.typeText(characters)
