@@ -1,0 +1,421 @@
+/* The popup, which is also the sidebar of the browser */
+#popup-body {
+    width: max-content;
+    min-width: 336px;
+    font-size: 14px;
+}
+
+#popup-content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 336px;
+    min-height: max(200px, var(--ui-dialog-height, 0px));
+    padding: 8px;
+    background: var(--background);
+}
+
+#popup-content.loading > * {
+    visibility: hidden;
+}
+
+/* The whole popup takes a little of the colour of the note */
+#popup-content.background-as-tag-colour {
+    background: color-mix(in srgb, var(--note, transparent) 12%, var(--background));
+}
+
+#popup-messages, #notes-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#popup-messages:empty {
+    display: none;
+}
+
+#popup-messages .nf-notice {
+    padding: 10px 12px;
+}
+
+#popup-messages .nf-button {
+    min-height: 36px;
+    padding: 0 14px;
+    font-size: 13px;
+}
+
+/* Where the note is valid */
+.nf #tabs-section button {
+    min-width: 0;
+    padding: 0 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nf #tab-other-button {
+    flex: none;
+    width: 36px;
+}
+
+.nf #panel-other-tabs {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.nf #panel-other-tabs .nf-choice {
+    align-items: center;
+}
+
+.nf #panel-other-tabs strong {
+    overflow-wrap: anywhere;
+}
+
+.nf #panel-other-tabs .other-tabs-intro {
+    padding: 4px 6px 0;
+}
+
+.nf #panel-other-tabs .other-tabs-intro strong {
+    display: block;
+}
+
+.nf #panel-other-tabs .other-tabs-intro span {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* List of the notes of a page */
+#notes-list-section {
+    display: grid;
+    gap: 8px;
+    max-height: 420px;
+    overflow-y: auto;
+}
+
+.nf button.nf-note-card {
+    width: 100%;
+    border: 0;
+    text-align: start;
+}
+
+.nf button.nf-note-card:hover {
+    background: var(--tint);
+    --card-tag: var(--background);
+}
+
+#notes-editor-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+#notes-editor-toolbar > span {
+    flex: 1;
+}
+
+/* The note */
+#notes-box {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 246px;
+    border: 2px solid var(--highlight);
+    border-radius: var(--radius);
+    background: var(--popover);
+    overflow: hidden;
+}
+
+#notes-box:focus-within {
+    border-color: var(--primary);
+}
+
+.nf #title-notes {
+    flex: none;
+    width: 100%;
+    padding: 9px 12px 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--title);
+    font-family: var(--note-font, var(--font-note));
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.nf #title-notes::placeholder {
+    color: var(--text-muted);
+    font-weight: 400;
+    opacity: 1;
+}
+
+.nf #notes {
+    flex: 1;
+    min-height: 0;
+    padding: 9px 12px;
+    overflow: auto;
+    outline: none;
+    font-size: 16px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
+.nf #notes.empty::before {
+    content: attr(data-placeholder);
+    position: absolute;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+#notes-scope-hint {
+    flex: none;
+    padding: 0 12px 10px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+#notes-scope-hint b {
+    color: var(--text);
+}
+
+/* Screenshots */
+#attachments-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    /* room for the outline */
+    margin: -4px;
+    padding: 4px;
+}
+
+.nf .attachment-thumb {
+    position: relative;
+    flex: none;
+    width: 56px;
+    height: 40px;
+    padding: 0;
+    border: 2px solid var(--highlight);
+    border-radius: 10px;
+    background: var(--section);
+    overflow: hidden;
+}
+
+.attachment-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.attachment-thumb-missing img {
+    visibility: hidden;
+}
+
+.attachment-thumb-missing {
+    border-style: dashed;
+}
+
+.attachment-thumb-element-missing {
+    border-color: var(--warning);
+}
+
+.nf #screenshot-button {
+    width: 40px;
+    height: 40px;
+}
+
+.attachments-notice {
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--text-muted);
+}
+
+/* Formats, labels and date */
+.nf #format-buttons {
+    gap: 6px;
+    justify-content: center;
+}
+
+.nf #format-buttons button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+#note-labels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.nf #note-labels .nf-tag {
+    max-width: 100%;
+}
+
+.nf #note-labels .nf-tag > span:not(.nf-swatch) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nf #note-labels .ui-swatch-none {
+    border-color: var(--accent);
+}
+
+#note-foot {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+#last-updated-section {
+    flex: 1;
+}
+
+.nf #note-foot .nf-icon-button {
+    color: inherit;
+}
+
+#all-notes-section {
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+}
+
+.nf #all-notes-button-grid {
+    flex: 1;
+}
+
+.nf #settings-button {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius);
+}
+
+#tag-colour-section {
+    flex: none;
+    height: 15px;
+    border-radius: var(--radius);
+    background: var(--note);
+    box-shadow: inset 0 0 0 1px var(--swatch-edge);
+}
+
+/* Resizable popup */
+#resize-popup {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 0;
+    bottom: 0;
+    width: 8px;
+    cursor: ew-resize;
+}
+
+#resize-popup::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - 20px);
+    inset-inline-end: 2px;
+    width: 3px;
+    height: 40px;
+    border-radius: 3px;
+    background: var(--off);
+}
+
+/* Sidebar and phones: the whole width, the note takes the free space */
+html.opened-as-sidebar, html.opened-as-sidebar #popup-body, html.mobile, html.mobile #popup-body {
+    width: auto;
+    min-width: 0;
+    height: 100%;
+}
+
+html.opened-as-sidebar #popup-content, html.mobile #popup-content {
+    width: auto !important;
+    max-width: none;
+    min-height: 100%;
+}
+
+html.opened-as-sidebar #notes-section:not([hidden]), html.mobile #notes-section:not([hidden]) {
+    flex: 1;
+}
+
+html.opened-as-sidebar #notes-box, html.mobile #notes-box {
+    flex: 1;
+    height: auto;
+    min-height: 200px;
+}
+
+html.opened-as-sidebar #notes-list-section, html.mobile #notes-list-section {
+    max-height: none;
+}
+
+/* Screenshots: the viewer and the choice of the area */
+.nf .screenshot-viewer {
+    display: grid;
+    gap: 10px;
+}
+
+.nf .screenshot-viewer-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.nf .screenshot-viewer-head > span {
+    flex: 1;
+}
+
+.nf .screenshot-picture {
+    display: grid;
+    place-items: center;
+    min-height: 120px;
+    border: 2px solid var(--highlight);
+    border-radius: var(--radius);
+    background: var(--section);
+    overflow: hidden;
+}
+
+.nf .screenshot-picture img {
+    display: block;
+    max-width: 100%;
+    max-height: 260px;
+}
+
+.nf .screenshot-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.nf .screenshot-actions .nf-button {
+    flex: 1;
+}
+
+.nf .screenshot-crop-stage {
+    position: relative;
+    line-height: 0;
+    touch-action: none;
+}
+
+.nf .screenshot-crop-stage img {
+    width: 100%;
+    border-radius: 10px;
+    cursor: crosshair;
+    user-select: none;
+}
+
+.nf .screenshot-crop-box {
+    position: absolute;
+    border: 2px solid var(--primary);
+    background: color-mix(in srgb, var(--primary) 20%, transparent);
+    pointer-events: none;
+}
+
+.nf .nf-row:is(button):hover:not(:disabled) {
+    background: var(--tint);
+}
