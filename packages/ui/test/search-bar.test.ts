@@ -52,6 +52,27 @@ beforeEach(() => {
 afterEach(() => { app.unmount(); document.body.replaceChildren(); });
 
 describe("NfSearchBar with terms", () => {
+  it("says that Enter adds a term as soon as the field is chosen, and how to change a term when there is one", async () => {
+    const isHidden = () => $(".nf-search__hint").hidden;
+    const wait = () => new Promise((resolve) => setTimeout(resolve, 200));
+    mount([]);
+    expect(input().placeholder).toBe("Cerca più termini");
+    input().focus();
+    await settle();
+    expect([isHidden(), $(".nf-search__hint").textContent]).toEqual([false, "Invio aggiunge il termine. Con + davanti deve esserci, con − non deve esserci."]);
+    await write("pane");
+    await press("Enter");
+    expect($(".nf-search__hint").textContent).toBe("Premi un termine per scegliere se può, deve o non deve esserci, e dove cercarlo.");
+    // A note under the field is being clicked: it must not move before the button of the mouse is up
+    window.dispatchEvent(new Event("pointerdown"));
+    input().blur();
+    await wait();
+    expect(isHidden()).toBe(false);
+    window.dispatchEvent(new Event("pointerup"));
+    await wait();
+    expect(isHidden()).toBe(true);
+  });
+
   it("turns the text into a term with Enter, once", async () => {
     mount([]);
     expect($(".nf-search__hint").hidden).toBe(true);
