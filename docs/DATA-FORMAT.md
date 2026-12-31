@@ -8,6 +8,11 @@ The server (API v2) does not change: the snapshot is an opaque, encrypted JSON.
   `labels-registry`, `deleted-notes`, `last-update`. No new top-level section: the merge of 5.1 would drop it.
 - A client keeps every field it does not know, in the settings and inside the notes.
 - Merging always goes through `mergeSnapshots()`; it gives the same result as the extension.
+- `mergeSnapshots()` takes a whole address from the side that changed it last. When two devices change different notes of
+  the same page, one change would be lost: the apps know the notes of their last synchronisation, so `mergeWithBase()`
+  puts it back as a new edit, with a date the extension accepts.
+- `settings`, `sticky-notes` and `storage` belong to the extension: the apps carry them and never change them.
+- The first write of a device has `base-revision` 0. Without it the server accepts the write over any data.
 - A note is deleted only through `deleted-notes`. A missing note is never a deletion.
 - `last-update` is `YYYY-MM-DD HH:MM:SS`, local time of the device, as in the extension.
 - Global notes are under the key `**global`.

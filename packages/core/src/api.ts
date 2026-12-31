@@ -5,7 +5,8 @@ export const API_MAX_BODY_SIZE = 2 * 1024 * 1024;
 export const API_MAX_DATA_SIZE = Math.floor(1.5 * 1024 * 1024);
 
 export const API_CODE = {
-  ok: 200, noData: 201, payloadTooLarge: 407, conflict: 409, rateLimited: 429, keyUnavailable: 430, networkError: 499,
+  ok: 200, noData: 201, databaseUnreachable: 401, payloadTooLarge: 407, conflict: 409, rateLimited: 429, keyUnavailable: 430,
+  networkError: 499, internalError: 500, unavailable: 503,
 } as const;
 
 export interface HttpRequest { url: string; method: "GET" | "POST"; headers: Record<string, string>; body?: string }
@@ -53,8 +54,8 @@ export function createApi(transport: Transport, baseUrl: string = API_URL) {
       answer = null;
     }
     if (!answer || answer.code === undefined) {
-      const isOk = response.status >= 200 && response.status < 300;
-      return result(isOk ? 500 : response.status, response.status, null, `HTTP ${response.status}`);
+      // Not an answer of the API (a proxy, a maintenance page): its status must not be read as one of our codes
+      return result(API_CODE.unavailable, response.status, null, `HTTP ${response.status}`);
     }
     return result(Number.parseInt(answer.code, 10), response.status, answer.data, answer.description);
   }
