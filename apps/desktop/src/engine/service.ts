@@ -32,6 +32,8 @@ export interface ServiceOptions {
   onState: (state: Partial<SharedState>) => void;
   now?: () => Date;
   apiUrl?: string;
+  /** Milliseconds the start waits for the keychain */
+  keychainTime?: number;
 }
 
 /** A note as the other windows receive it */
@@ -80,8 +82,9 @@ export class Service {
     this.account = new Account(api, platform.secrets, "desktop");
     this.screenshots = new ScreenshotStore(platform.kv, this.store, api, this.account);
     this.sync = new SyncEngine(api, this.account, this.store, { afterNotes: () => this.screenshots.sync() });
-    // The keychain may be locked or refused: the notes on the computer must open all the same
-    await this.account.load().catch((error) => console.error("[keychain]", error));
+    // The keychain may be locked, refused, or waiting for an answer of the user: the notes on the computer must open all the same
+    const loaded = this.account.load().catch((error) => { console.error("[keychain]", error); return null; });
+    const isLate = await Promise.race([loaded.then(() => false), new Promise<boolean>((resolve) => { setTimeout(() => resolve(true), this.options.keychainTime ?? 1500); })]);
 
     this.state = {
       settings, account: null, sync: { status: "idle", code: null, lastSync: null, pending: 0 }, revision: 0, conflicts: 0, otherAccount: false, saveError: false,
@@ -97,6 +100,12 @@ export class Service {
     this.sync.subscribe(() => this.updateSync());
     this.account.subscribe(() => this.updateAccount());
     void this.scheduler.runNow();
+    if (isLate) {
+      void loaded.then(() => {
+        this.updateAccount();
+        return this.scheduler.runNow();
+      });
+    }
   }
 
   // State

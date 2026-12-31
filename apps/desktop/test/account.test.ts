@@ -58,6 +58,20 @@ describe("account", () => {
     expect(service.store.list()).toHaveLength(1);
   });
 
+  it("opens the notes without waiting for the keychain, and signs in when it answers", async () => {
+    const { service, server, platform } = await start();
+    await signIn(service, server);
+    await vi.waitFor(() => expect(service.state.sync.status).toBe("synced"));
+    let unlock = () => {};
+    const locked = new Promise<void>((resolve) => { unlock = resolve; });
+    const secrets = { ...platform.secrets, get: async (key: string) => { await locked; return platform.secrets.get(key); } };
+    const later = await Service.start({ ...platform, secrets }, { onState: () => undefined, keychainTime: 10 });
+    expect(later.state.account).toBeNull();
+    unlock();
+    await vi.waitFor(() => expect(later.state.account?.email).toBe(server.user.email));
+    await vi.waitFor(() => expect(later.state.sync.status).toBe("synced"));
+  });
+
   it("does not let another page stop the sign-in with SavAccount", async () => {
     const { service, server, opened } = await start();
     expect(await service.finishSavAccount(`notefox://savaccount?code=${CODE}&state=x`)).toBeNull();

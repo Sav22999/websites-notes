@@ -38,7 +38,6 @@
     "homepage": "https://www.notefox.eu",
     "copyright": "© 2026 Saverio Morelli",
     "license": "MPL-2.0",
-    "licenseFile": "../../../LICENSE",
     "category": "Productivity",
     "shortDescription": "Take notes on every website",
     "longDescription": "The notes you take on the web with Notefox, on your computer: read them, write them, keep them on the desktop as sticky notes. They stay in sync with the browser extension.",
