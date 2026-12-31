@@ -5,13 +5,15 @@ import {
   NfButton, NfFormatBar, NfIcon, NfIconButton, NfLinkDialog, NfMenu, NfNoteColor, NfNoteText, NfNotice, NfPopover, NfTag, noteColorName, toNoteColor, uiText,
   type NoteEditor,
 } from "@notefox/ui";
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { useApp } from "../app";
 import { showShortcut, SHORTCUTS, type CommandId } from "../commands";
 import { undoOrRedo } from "../composables";
+import CaptureDialog from "../dialogs/CaptureDialog.vue";
 import DeleteDialog from "../dialogs/DeleteDialog.vue";
 import ShotDialog from "../dialogs/ShotDialog.vue";
 import { getDisplayAddress, toOpenAddress, type Place } from "../engine/place";
+import { getNoteTitle } from "../engine/service";
 import type { NoteSession } from "../note-session";
 import { showNoteDate } from "../notes";
 import { notify } from "../notify";
@@ -44,6 +46,7 @@ const text = ref<InstanceType<typeof NfNoteText>>();
 const scroller = ref<HTMLElement>();
 const linkOpen = ref(false);
 const shotMenu = ref(false);
+const captureHelp = ref(false);
 const deleting = ref(false);
 const openShot = ref<Screenshot | null>(null);
 const coverOpen = ref(false);
@@ -127,17 +130,27 @@ async function remove() {
   emit("deleted");
 }
 
-const chooseShot = (source: string) => {
+async function chooseShot(source: string) {
   shotMenu.value = false;
-  void addShot(app, props.session, source as ShotSource);
-};
+  const { session } = props;
+  const result = await addShot(app, session, source as ShotSource);
+  if (result === "not-allowed") captureHelp.value = true;
+  else if (result === "attached") await showLastShot(session);
+}
+/** The new image is under the text, which can be long. If another note is open by now, a message says where it went */
+async function showLastShot(session: NoteSession) {
+  if (session !== props.session) return notify(t("shots.added", { title: getNoteTitle(session.note.value) || uiText("note.untitled") }));
+  await nextTick();
+  Array.from(scroller.value?.querySelectorAll(".app-shot:not(.app-shot--add)") ?? []).pop()?.scrollIntoView({ block: "nearest" });
+}
 /** An image pasted in the text becomes a screenshot of the note */
 function onPaste(event: ClipboardEvent) {
   const file = Array.from(event.clipboardData?.files ?? []).find(({ type }) => type.startsWith("image/"));
   if (!file || event.clipboardData?.types.includes("text/html")) return;
   event.preventDefault();
   event.stopPropagation();
-  void attachBlob(app, props.session, file);
+  const { session } = props;
+  void attachBlob(app, session, file).then((isAttached) => { if (isAttached) void showLastShot(session); });
 }
 async function removeShot(id: string) {
   openShot.value = null;
@@ -267,6 +280,7 @@ onBeforeUnmount(() => {
 
     <NfLinkDialog v-if="linkOpen && editor" :editor="editor" @close="linkOpen = false" />
     <ShotDialog v-if="openShot" :shot="openShot" @close="openShot = null" @delete="removeShot(openShot.id)" />
+    <CaptureDialog v-if="captureHelp" @close="captureHelp = false" />
     <DeleteDialog v-if="deleting" :count="1" :title="note.title || getNoteText(note).split('\n', 1)[0].slice(0, 60)" @close="deleting = false" @confirm="remove" />
   </div>
 </template>

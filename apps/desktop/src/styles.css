@@ -53,6 +53,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: transparent;
 .app-sync-panel__head small { color: var(--text-muted); font-size: var(--fs-small); }
 .app-sync-panel__head .nf-button { flex: none; }
 
+.app-steps { display: grid; gap: var(--space-8); margin: 0; padding-inline-start: 1.4em; }
+
 /* Lists: notes, sites, folders, settings */
 .app-list { display: flex; flex-direction: column; gap: var(--space-12); min-width: 0; min-height: 0; padding: 6px 14px 0; box-sizing: border-box; }
 .nf .app-list.nf-panel { padding: var(--space-12) 14px 0; border-radius: 0; background: var(--section); }

@@ -89,6 +89,23 @@ export async function createBrowserPlatform(): Promise<Platform> {
       input.click();
     }),
 
+    // ?capture=denied|failed|esc, or the size of the image: ?capture=2880x1800
+    capture: !params.has("capture") ? undefined : {
+      isAllowed: async () => params.get("capture") !== "denied",
+      async area() {
+        const wanted = params.get("capture")!;
+        if (wanted === "failed") throw new Error("could not create image from rect");
+        const [width, height] = wanted.split("x").map(Number);
+        if (!width || !height) return null;
+        const canvas = Object.assign(document.createElement("canvas"), { width, height });
+        const context = canvas.getContext("2d")!;
+        context.fillStyle = "teal";
+        context.fillRect(0, 0, width, height);
+        return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      },
+      openSettings: nothing,
+    },
+
     getAutostart: async () => false,
     setAutostart: nothing,
     setGlobalShortcut: async () => true,

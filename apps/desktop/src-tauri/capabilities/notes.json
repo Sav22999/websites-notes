@@ -11,6 +11,6 @@
     "core:window:allow-set-always-on-top",
     "clipboard-manager:allow-read-text", "clipboard-manager:allow-write-text", "clipboard-manager:allow-read-image",
     { "identifier": "opener:allow-open-url", "allow": [{ "url": "https://*" }, { "url": "http://*" }, { "url": "mailto:*" }, { "url": "tel:*" }] },
-    "allow-get-os", "allow-pick-image", "allow-capture-area", "allow-refresh-shadow", "allow-set-title", "allow-watch-pointer"
+    "allow-get-os", "allow-pick-image", "allow-can-capture", "allow-capture-area", "allow-open-capture-settings", "allow-refresh-shadow", "allow-set-title", "allow-watch-pointer"
   ]
 }

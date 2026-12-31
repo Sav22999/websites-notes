@@ -63,18 +63,70 @@ pub async fn pick_image(app: AppHandle) -> Result<Option<String>, String> {
     to_data_url(&bytes).map(Some).ok_or_else(|| "not an image".into())
 }
 
-/// The user draws an area with the tool of macOS. Nothing when they press Esc.
+#[cfg(target_os = "macos")]
+#[link(name = "CoreGraphics", kind = "framework")]
+extern "C" {
+    fn CGPreflightScreenCaptureAccess() -> bool;
+    fn CGRequestScreenCaptureAccess() -> bool;
+}
+
+/// Only in the development builds: "denied" for a Mac without the permission, or the path of a program which stands for the one of macOS
+#[cfg(target_os = "macos")]
+fn test_capture() -> Option<String> {
+    if cfg!(debug_assertions) { std::env::var("NOTEFOX_CAPTURE").ok() } else { None }
+}
+
+/// Whether macOS lets Notefox see the screen. Without the permission it asks the user, only the first time, and lists Notefox in the settings
+#[tauri::command]
+pub async fn can_capture() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        if let Some(test) = test_capture() {
+            return test != "denied";
+        }
+        // SAFETY: two functions of the system without arguments, which can be called from any thread
+        unsafe { CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() }
+    }
+    #[cfg(not(target_os = "macos"))]
+    false
+}
+
+#[tauri::command]
+pub async fn open_capture_settings() -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        let page = "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture";
+        std::process::Command::new("/usr/bin/open").arg(page).status().map(drop).map_err(|error| error.to_string())
+    }
+    #[cfg(not(target_os = "macos"))]
+    Err("not available on this system".into())
+}
+
+/// The tool writes nothing useful when the user presses Esc. The other lines can be remarks of the system, which are not a failure
+#[cfg(any(target_os = "macos", test))]
+fn find_failure(messages: &str) -> Option<&str> {
+    messages.lines().map(str::trim).find(|line| {
+        let line = line.to_lowercase();
+        ["could not", "cannot", "error", "fail", "declined", "denied"].iter().any(|word| line.contains(word))
+    })
+}
+
+/// The user draws an area with the tool of macOS. Nothing when they press Esc, an error when the tool cannot do it.
 #[tauri::command]
 pub async fn capture_area() -> Result<Option<String>, String> {
     #[cfg(target_os = "macos")]
     {
         let path = std::env::temp_dir().join(format!("notefox-{}-{:?}.png", std::process::id(), std::time::Instant::now()).replace([' ', '{', '}', ':'], ""));
-        let tool = path.clone();
-        let result = tauri::async_runtime::spawn_blocking(move || std::process::Command::new("/usr/sbin/screencapture").args(["-i", "-x", "-t", "png"]).arg(tool).status()).await;
+        let tool = test_capture().unwrap_or_else(|| "/usr/sbin/screencapture".into());
+        let file = path.clone();
+        let result = tauri::async_runtime::spawn_blocking(move || std::process::Command::new(tool).args(["-i", "-x", "-t", "png"]).arg(file).output()).await;
         let bytes = std::fs::read(&path).ok();
         let _ = std::fs::remove_file(&path);
-        result.map_err(|error| error.to_string())?.map_err(|error| error.to_string())?;
-        Ok(bytes.and_then(|bytes| to_data_url(&bytes)))
+        let output = result.map_err(|error| error.to_string())?.map_err(|error| error.to_string())?;
+        if let Some(bytes) = bytes {
+            return to_data_url(&bytes).map(Some).ok_or_else(|| "the capture is not an image".into());
+        }
+        find_failure(&String::from_utf8_lossy(&output.stderr)).map_or(Ok(None), |failure| Err(failure.into()))
     }
     #[cfg(not(target_os = "macos"))]
     Err("not available on this system".into())
@@ -82,12 +134,19 @@ pub async fn capture_area() -> Result<Option<String>, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::to_data_url;
+    use super::{find_failure, to_data_url};
 
     #[test]
     fn recognises_an_image_from_its_content() {
         assert_eq!(to_data_url(&[0x89, b'P', b'N', b'G', 1]).unwrap(), "data:image/png;base64,iVBORwE=");
         assert!(to_data_url(b"<svg onload=alert(1)>").is_none());
         assert!(to_data_url(b"").is_none());
+    }
+
+    #[test]
+    fn tells_a_failed_capture_from_esc() {
+        assert_eq!(find_failure("could not create image from rect\n"), Some("could not create image from rect"));
+        assert_eq!(find_failure(""), None);
+        assert_eq!(find_failure("2026-12-31 12:27:01.123 screencapture[123:456] a remark of the system\n"), None);
     }
 }

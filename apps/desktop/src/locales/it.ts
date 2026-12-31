@@ -48,6 +48,14 @@ const it = {
   "shots.paste": "Incolla dagli appunti", "shots.kind.area": "Area", "shots.kind.visible": "Pagina visibile", "shots.kind.full": "Pagina intera", "shots.kind.image": "Immagine",
   "shots.linked": "Collegato alla pagina", "shots.notLinked": "Non collegato", "shots.open": "Apri", "shots.delete": "Elimina lo screenshot", "shots.loading": "Caricamento…",
   "shots.missing": "Non è su questo computer", "shots.tooMany": "Una nota può avere al massimo 20 screenshot", "shots.notValid": "Questa immagine non si può allegare",
+  "shots.added": "Immagine aggiunta a «{title}»", "shots.newNote": "Immagine in una nota nuova", "shots.newNoteText": "La nota di prima è stata eliminata nel frattempo.",
+  "shots.notSaved": "L’immagine non è stata salvata", "shots.notSavedText": "Controlla lo spazio sul disco e riprova.",
+  "shots.failed": "Cattura non riuscita", "shots.failedText": "Riprova. Oppure premi Control + Maiuscole + Command + 4, disegna l’area e scegli «Incolla dagli appunti».",
+  "capture.title": "Notefox non può catturare lo schermo", "capture.settings": "Apri le impostazioni",
+  "capture.text": "macOS chiede un permesso per catturare un’area dello schermo. Notefox lo usa solo quando scegli «Cattura un’area dello schermo», mai in altri momenti.",
+  "capture.open": "Apri Impostazioni di Sistema > Privacy e sicurezza > Registrazione schermo e audio di sistema.", "capture.allow": "Attiva Notefox.",
+  "capture.restart": "Esci da Notefox e riaprilo: prima il permesso non vale.",
+  "capture.without": "Puoi anche farne a meno: premi Control + Maiuscole + Command + 4, disegna l’area e poi scegli «{paste}» in Notefox.",
   "shots.empty": "Negli appunti non c’è un’immagine", "shots.deleteTitle": "Eliminare lo screenshot?", "shots.deleteText": "Sparisce anche dagli altri dispositivi. Il testo della nota resta com’è.",
 
   // Windows

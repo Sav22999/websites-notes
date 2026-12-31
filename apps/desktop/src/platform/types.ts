@@ -79,7 +79,13 @@ export interface Platform {
   openFile(): Promise<{ name: string; text: string } | null>;
   pickImage(): Promise<Blob | null>;
   /** Only where the system lets the user draw an area of the screen */
-  captureArea?: () => Promise<Blob | null>;
+  capture?: {
+    /** False without the permission of the system, which is asked at the same time */
+    isAllowed(): Promise<boolean>;
+    /** Null when the user gave up */
+    area(): Promise<Blob | null>;
+    openSettings(): Promise<void>;
+  };
 
   getAutostart(): Promise<boolean>;
   setAutostart(active: boolean): Promise<void>;
