@@ -25,7 +25,7 @@ function getPopupCurrentNote() {
     if (typeof currentUrl === "undefined" || !currentUrl[selected_tab]) return null;
     const note = getCurrentNote();
     if (!note) return null;
-    return {url: getUrlWithSupportedProtocol(currentUrl[selected_tab], websites_json), note: note, index: current_note_index};
+    return {url: getUrlWithSupportedProtocol(currentUrl[selected_tab], websites_json), note: note};
 }
 
 function getPopupActiveTab() {
@@ -46,7 +46,7 @@ function refreshPopupAttachments(editorVisible) {
     const strip = document.getElementById("attachments-strip");
     const current = editorVisible ? getPopupCurrentNote() : null;
     const attachments = current ? getNoteAttachments(current.note) : [];
-    const signature = JSON.stringify([current ? [current.url, current.index] : "", attachments.map((item) => [item.id, !!item.anchor])]);
+    const signature = JSON.stringify([current ? [current.url, current.note["note-id"]] : "", attachments.map((item) => [item.id, !!item.anchor])]);
     if (signature === popupAttachmentsSignature) return;
     popupAttachmentsSignature = signature;
     strip.hidden = current === null;
@@ -71,43 +71,20 @@ async function renderPopupAttachments(current, attachments) {
     const quota = attachments.length > 0 ? await browser.storage.local.get(ATTACHMENTS_QUOTA_FULL_KEY) : {};
     if (renderId !== popupAttachmentsRenderId) return;
 
-    const items = [];
-    const seen = new Set();
-    attachments.filter((attachment) => {
-        if (seen.has(attachment.id)) return false;
-        seen.add(attachment.id);
-        return true;
-    }).forEach((attachment, index, all) => {
-        const label = getString("open-screenshot-label").replace("{{index}}", index + 1);
-        const img = uiEl("img", {alt: ""});
-        const thumb = uiEl("button", {type: "button", class: "attachment-thumb", "aria-label": label, title: getAttachmentKindLabel(attachment), "data-attachment-id": attachment.id, onclick: () => openAttachmentViewer(current.url, all, index)}, img);
-        items.push(thumb);
-        loadAttachmentThumb(img, thumb, attachment.id);
-    });
+    const items = createAttachmentThumbs(attachments, (all, index) => openAttachmentViewer(all, index, {
+        confirmDelete: !isSettingOn(settings_json, "disable-confirmation-popup", false),
+        isMissing: (id) => popupAnchorResults[id] === false,
+        onshow: showPopupAttachmentOnPage,
+        onchange: async (id, action) => {
+            await changeNoteAttachment("websites", {url: current.url, id: current.note["note-id"]}, id, action);
+            sendTelemetry("screenshot-" + action, "popup-attachments.js");
+            await reloadPopupNotes();
+        }
+    }));
     items.push(uiIconButton("camera", getString("screenshot-button-title"), {filled: true, id: "screenshot-button", size: 19, onclick: openScreenshotDialog}));
     if (quota[ATTACHMENTS_QUOTA_FULL_KEY] === true) items.push(uiEl("span", {class: "attachments-notice", text: getString("screenshot-quota-full")}));
     strip.replaceChildren(...items);
     checkPopupAnchors(attachments);
-}
-
-async function loadAttachmentThumb(img, thumb, id) {
-    const data = await getPopupAttachmentImage(id);
-    if (data !== null) img.src = data;
-    else {
-        thumb.classList.add("attachment-thumb-missing");
-        thumb.title = getString("screenshot-only-on-device");
-    }
-}
-
-async function getPopupAttachmentImage(id) {
-    const local = await getAttachmentImage(id);
-    if (local !== null) return local;
-    const answer = await browser.runtime.sendMessage({from: "attachments", type: "fetch", id: id}).catch(() => null);
-    return answer && answer.ok ? answer.data : null;
-}
-
-function getAttachmentKindLabel(attachment) {
-    return getString("screenshot-kind-" + (["area", "element"].includes(attachment.kind) ? attachment.kind : "visible"));
 }
 
 /**
@@ -198,18 +175,15 @@ function showScreenshotError(error) {
  * The note must have its id saved: the background finds it by id, also after
  * the notes have changed in the meantime
  */
-async function ensurePopupNoteId(url, index) {
-    const result = await sync_local.get("websites");
-    const websites = result["websites"] || {};
-    migrateWebsites(websites);
-    const entry = websites[url];
-    if (!entry || !Array.isArray(entry["all-notes"]) || !entry["all-notes"][index]) return null;
-    if (!entry["all-notes"][index]["note-id"]) {
-        ensureNoteIds({[url]: entry});
-        await sync_local.set({"websites": websites});
-    }
-    websites_json = websites;
-    return entry["all-notes"][index]["note-id"];
+async function ensurePopupNoteId(current) {
+    await queueSave(async () => {
+        const result = await sync_local.get("websites");
+        const websites = migrateWebsites(result["websites"] || {});
+        if (ensureNoteIds(websites)) await sync_local.set({"websites": websites});
+        websites_json = websites;
+    });
+    const note = findNote(websites_json, current.url, current.note["note-id"]);
+    return note !== undefined ? note["note-id"] : null;
 }
 
 function getPickerStrings() {
@@ -232,7 +206,7 @@ async function startPopupScreenshot(mode, permission) {
     await saveQueue;
     const current = getPopupCurrentNote();
     const tab = await getPopupActiveTab();
-    const noteId = current ? await ensurePopupNoteId(current.url, current.index) : null;
+    const noteId = current ? await ensurePopupNoteId(current) : null;
     if (!tab || !noteId) {
         showScreenshotError("note-missing");
         return;
@@ -241,13 +215,13 @@ async function startPopupScreenshot(mode, permission) {
         await startPopupCrop(current.url, noteId, tab);
         return;
     }
-    if (mode !== "visible") showPopupMessage("screenshot", {icon: "camera", text: getString("screenshot-select-on-page")});
+    if (mode !== "visible") showPageMessage("screenshot", {icon: "camera", text: getString("screenshot-select-on-page")});
     const link = popupLinkToPage && popupPageInjectable;
     const answer = await browser.runtime.sendMessage({
         from: "attachments", type: "capture", mode: mode, link: link, url: current.url, noteId: noteId,
         tabId: tab.id, windowId: tab.windowId, pageUrl: tab.url, strings: getPickerStrings()
     }).catch(() => null);
-    if (mode === "visible" || !answer || !answer.ok) hidePopupMessage("screenshot");
+    if (mode === "visible" || !answer || !answer.ok) hidePageMessage("screenshot");
 
     if (answer && !answer.ok && answer.error === "restricted" && mode !== "visible") {
         //the page doesn't accept scripts after all
@@ -268,7 +242,7 @@ async function startPopupScreenshot(mode, permission) {
 
 async function reloadPopupNotes() {
     popupAttachmentsSignature = null;
-    hidePopupMessage("screenshot");
+    hidePageMessage("screenshot");
     await refreshFromStorage();
 }
 
@@ -334,52 +308,7 @@ async function startPopupCrop(url, noteId, tab) {
     });
 }
 
-/* Viewer */
-
-function openAttachmentViewer(url, attachments, first) {
-    let index = first;
-    const root = uiEl("div", {class: "screenshot-viewer"});
-    const dialog = uiDialog({title: "", width: 780, body: [root], back: () => dialog.close()});
-    const title = dialog.element.querySelector("h2");
-    const show = async () => {
-        const attachment = attachments[index];
-        title.textContent = getString("screenshot-count-text").replace("{{index}}", index + 1).replace("{{count}}", attachments.length);
-        const info = [getAttachmentKindLabel(attachment)];
-        if (attachment.created) info.push(datetimeToDisplay(attachment.created));
-        const img = uiEl("img", {alt: info.join(", ")});
-        const warning = uiEl("p", {hidden: true});
-        const move = (step) => {
-            index += step;
-            show();
-        };
-        root.replaceChildren(
-            uiEl("div", {class: "screenshot-viewer-head"}, uiEl("span", {text: info.join(", ")}),
-                attachments.length > 1 ? uiIconButton("back", getString("previous-label"), {filled: true, disabled: index === 0, onclick: () => move(-1)}) : null,
-                attachments.length > 1 ? uiIconButton("next", getString("next-label"), {filled: true, disabled: index === attachments.length - 1, onclick: () => move(1)}) : null),
-            uiEl("div", {class: "screenshot-picture"}, img), warning,
-            ...(attachment.anchor ? [uiButton(getString("screenshot-show-on-page"), {kind: "", icon: "eye", onclick: () => showPopupAttachmentOnPage(attachment)})] : []),
-            uiEl("div", {class: "screenshot-actions"},
-                attachment.anchor ? uiButton(getString("screenshot-unlink"), {icon: "link", onclick: () => changePopupAttachment(url, attachment.id, "unlink").then(() => dialog.close())}) : null,
-                uiButton(getString("screenshot-delete"), {kind: "danger-soft", icon: "trash", onclick: () => deletePopupAttachment(url, attachment.id, dialog)})),
-            ...(attachment.anchor ? [uiEl("small", {class: "ui-muted", text: getString("screenshot-unlink-detail")})] : []));
-        const data = await getPopupAttachmentImage(attachment.id);
-        if (attachments[index] !== attachment) return;
-        if (data !== null) img.src = data;
-        else img.hidden = true;
-        warning.textContent = data === null ? getString("screenshot-only-on-device") : (popupAnchorResults[attachment.id] === false ? getString("screenshot-element-missing") : "");
-        warning.hidden = warning.textContent === "";
-    };
-    show();
-}
-
-async function deletePopupAttachment(url, id, viewer) {
-    if (!isSettingOn(settings_json, "disable-confirmation-popup", false)) {
-        const answer = await uiConfirm({title: getString("screenshot-delete-confirmation"), body: getString("screenshot-delete-text"), confirm: getString("screenshot-delete"), danger: true});
-        if (answer !== "confirm") return;
-    }
-    viewer.close();
-    await changePopupAttachment(url, id, "delete");
-}
+/* Place on the page */
 
 async function showPopupAttachmentOnPage(attachment) {
     const samePage = popupActiveTab && withoutHash(popupActiveTab.url) === withoutHash(attachment.page);
@@ -395,33 +324,6 @@ async function showPopupAttachmentOnPage(attachment) {
         applyPopupAnchorResults();
         if (!isPopupSidebar()) window.close();
     }
-}
-
-/**
- * Remove the screenshot from the note (and its image), or only its link to the page
- */
-async function changePopupAttachment(url, attachmentId, action) {
-    await queueSave(async () => {
-        const websites = await readWebsites();
-        const notes = websites[url] && Array.isArray(websites[url]["all-notes"]) ? websites[url]["all-notes"] : [];
-        const target = notes.find((item) => getNoteAttachments(item).some((attachment) => attachment.id === attachmentId));
-        if (!target) return;
-        if (action === "delete") {
-            target["attachments"] = getNoteAttachments(target).filter((attachment) => attachment.id !== attachmentId);
-        } else {
-            target["attachments"] = getNoteAttachments(target).map((attachment) => {
-                if (attachment.id !== attachmentId) return attachment;
-                const copy = Object.assign({}, attachment);
-                delete copy.anchor;
-                return copy;
-            });
-        }
-        target["last-update"] = getDate();
-        await writeWebsites(websites);
-        if (action === "delete") await deleteAttachmentImages([attachmentId]);
-        sendTelemetry("screenshot-" + action, "popup-attachments.js");
-    });
-    await reloadPopupNotes();
 }
 
 //a screenshot chosen on the page while the sidebar is open

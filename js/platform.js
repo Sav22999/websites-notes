@@ -53,14 +53,16 @@ async function getPageText(tabId) {
 
 /**
  * Save a text file on the device.
- * NB: it must be called directly by a user action, because it can ask for the permission
- * @returns {Promise<boolean>} false when the person hasn't given the permission
+ * @returns {Promise<boolean>} false when it hasn't been saved
  */
 async function saveTextFile(text, filename, mime = "application/json") {
-    if (!(await browser.permissions.request({permissions: ["downloads"]}).catch(() => false))) return false;
-    const url = URL.createObjectURL(new Blob([text], {type: mime}));
-    await browser.downloads.download({url: url, filename: filename, saveAs: false});
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([text], {type: mime}));
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     return true;
 }
 

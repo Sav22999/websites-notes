@@ -178,6 +178,18 @@ function getString(key, fallback = "") {
  * @param code {number|string} - the code answered by the API
  * @returns {string}
  */
+let pluralRules = null;
+
+/**
+ * A text with a number: "key-one", "key-other" and, for the languages which need them,
+ * "key-zero", "key-two", "key-few" and "key-many"
+ */
+function getPlural(key, count) {
+    if (pluralRules === null) pluralRules = new Intl.PluralRules(languageToUse);
+    const text = getString(key + "-" + pluralRules.select(count)) || getString(key + "-other");
+    return text.replace("{{count}}", new Intl.NumberFormat(languageToUse).format(count));
+}
+
 function getAccountErrorString(code) {
     return getString("notefox-account-message-error-" + code, getString("notefox-account-message-error-499", "Unknown error."));
 }

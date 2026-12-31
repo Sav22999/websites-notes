@@ -104,15 +104,20 @@ async function openNoteFolder(anchor, current, onchoose) {
 /**
  * @param getCurrent {function(): string[]} - the labels of the note
  * @param onchange {function(string, boolean)} - the label and if it has been added or removed
+ * @param getPartial {function(string): boolean} - with more notes: only some of them have the label
  */
-async function openNoteLabels(anchor, getCurrent, onchange) {
+async function openNoteLabels(anchor, getCurrent, onchange, getPartial = null) {
     const {tags} = await getAllLabels();
     const names = tags.map((tag) => tag.name);
     const list = uiEl("div", {class: "note-labels-list"});
     const render = (filter = "") => {
         const current = getCurrent().map((label) => label.toLowerCase());
         const shown = names.filter((name) => name.includes(filter));
-        list.replaceChildren(...shown.map((name) => uiCheckbox(name, current.includes(name), (checked) => onchange(name, checked))));
+        list.replaceChildren(...shown.map((name) => {
+            const checkbox = uiCheckbox(name, current.includes(name), (checked) => onchange(name, checked));
+            if (getPartial !== null) checkbox.input.indeterminate = getPartial(name);
+            return checkbox;
+        }));
         list.hidden = shown.length === 0;
     };
     const field = createLabelField(getString("new-label-placeholder"), async (text) => {
@@ -127,6 +132,46 @@ async function openNoteLabels(anchor, getCurrent, onchange) {
     field.input.addEventListener("input", () => render(field.input.value.trim().toLowerCase()));
     render();
     uiPopover(anchor, uiEl("div", {class: "note-labels-panel"}, field, list), {title: getString("labels-title")});
+}
+
+/**
+ * The row with the colour, the folder and the labels of a note. It can be called again after
+ * every change: while the panel of the labels is open its button stays the same.
+ * @param getNote {function(): Object}
+ * @param options.oncolour {function(string)}
+ * @param options.onfolder {function(string)}
+ * @param options.onlabel {function(string, boolean)} - the label, true to add it and false to remove it
+ * @param options.removable {boolean} - every label has its button to remove it
+ */
+function renderNoteTags(root, getNote, options) {
+    const note = getNote();
+    const colour = getNoteColour(note);
+    const folder = getNoteFolder(note);
+    const labels = getNoteLabels(note);
+    const signature = JSON.stringify([colour, folder, labels]);
+    if (root.dataset.signature === signature) return;
+    root.dataset.signature = signature;
+
+    const chip = (content, title, onclick, className = "") => uiEl("button", {type: "button", class: "nf-tag" + className, "aria-haspopup": "true", "aria-expanded": "false", title: title, onclick: (event) => onclick(event.currentTarget)}, content);
+    const openLabels = (anchor) => openNoteLabels(anchor, () => getNoteLabels(getNote()), options.onlabel);
+    const labelChip = (label) => {
+        if (!options.removable) return chip([uiIcon("tag", 13), uiEl("span", {text: label})], getString("labels-title"), openLabels, " note-label");
+        const remove = getString("remove-label-button").replace("{{name}}", label);
+        return uiEl("span", {class: "nf-tag note-label"}, uiIcon("tag", 13), uiEl("span", {text: label}),
+            uiEl("button", {type: "button", class: "note-label-remove", title: remove, "aria-label": remove, onclick: () => options.onlabel(label, false)}, uiIcon("close", 11)));
+    };
+    const add = root.querySelector(".nf-tag--add");
+    if (add !== null && uiOpenPopover !== null && uiOpenPopover.anchor === add) {
+        root.querySelectorAll(".note-label").forEach((item) => item.remove());
+        labels.forEach((label) => add.before(labelChip(label)));
+        uiPlacePopover();
+        return;
+    }
+    root.replaceChildren(
+        chip([uiSwatch(colour), uiEl("span", {text: colour === "none" ? getString("colour-label") : getColourName(colour)}), uiIcon("chevron", 13)], getString("note-colour-label"), (anchor) => openNoteColours(anchor, colour, options.oncolour)),
+        chip([uiIcon("folder", 14), uiEl("span", {text: folder === "" ? getString("folder-label") : folder}), uiIcon("chevron", 13)], getString("folder-label"), (anchor) => openNoteFolder(anchor, folder, options.onfolder)),
+        ...labels.map(labelChip),
+        chip([uiIcon("plus", 13), uiEl("span", {text: getString("add-label-button")})], getString("labels-title"), openLabels, " nf-tag--add"));
 }
 
 /**
