@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { NfButton, NfChoiceList, NfDialog, NfField, NfNotice, NfProgress, uiText } from "@notefox/ui";
+import { NfButton, NfChoiceList, NfDialog, NfNotice, NfProgress, NfSelect, uiText } from "@notefox/ui";
 import { computed, ref } from "vue";
 import { useEngine } from "../app";
 import { useMain } from "../main-state";
@@ -56,7 +56,7 @@ const copy = () => during(async () => {
   <NfDialog :title="t('export.title')" :busy="busy" @close="emit('close')" @submit="save">
     <NfChoiceList v-model="scope" :label="t('export.title')" :options="options">
       <template #option="{ value }">
-        <NfField v-if="value === 'folder' && scope === 'folder'" v-model="folder" class="app-field--bare" :label="t('note.folder')" :options="folders.map(({ name, count }) => ({ value: name, label: `${name} (${count})` }))" />
+        <NfSelect v-if="value === 'folder' && scope === 'folder'" v-model="folder" class="app-select--wide" :label="t('note.folder')" :options="folders.map(({ name, count }) => ({ value: name, label: `${name} (${count})` }))" />
       </template>
     </NfChoiceList>
     <p class="app-small">{{ t("export.note") }}</p>

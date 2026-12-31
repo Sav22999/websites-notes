@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { NfButton, NfConnectedDevices, NfEmptyState, NfField, NfNotice, NfPopover, NfSettingRow, NfSettingsGroup, NfTextSize, NOTE_FONTS, STICKY_THEMES, formatNoteDate, uiText, type NoteFont, type StickyTheme } from "@notefox/ui";
+import { NfButton, NfConnectedDevices, NfEmptyState, NfNotice, NfPopover, NfSelect, NfSettingRow, NfSettingsGroup, NfTextSize, NOTE_FONTS, STICKY_THEMES, formatNoteDate, uiText, type NoteFont, type StickyTheme } from "@notefox/ui";
 import { computed, onMounted, ref, shallowRef, watch } from "vue";
 import { useEngine } from "../app";
 import { commandLabel, EDITOR_SHORTCUTS, GROUPS, SHORTCUTS, showShortcut, type CommandId } from "../commands";
@@ -81,8 +81,8 @@ const links: [icon: string, text: AppText, url: string][] = [
         <NfSettingRow v-model="confirm" icon="trash" :name="t('settings.confirm')" />
         <NfSettingRow v-model="spellcheck" icon="spellcheck" :name="t('settings.spellcheck')" />
         <NfSettingRow icon="website" :name="t('settings.language')">
-          <NfField
-            :model-value="language" class="app-field--bare app-field--row" :label="t('settings.language')" :options="[{ value: 'auto', label: t('settings.language.auto') }, { value: 'it', label: 'Italiano' }, { value: 'en', label: 'English' }]"
+          <NfSelect
+            :model-value="language" class="app-select--row" :label="t('settings.language')" :options="[{ value: 'auto', label: t('settings.language.auto') }, { value: 'it', label: 'Italiano' }, { value: 'en', label: 'English' }]"
             @update:model-value="set({ language: $event as AppSettings['language'] })"
           />
         </NfSettingRow>

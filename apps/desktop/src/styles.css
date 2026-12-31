@@ -170,8 +170,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: transparent;
 .nf .app-place__copied { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; font-size: var(--fs-caption); font-weight: 600; }
 /* The class is on the field inside the label, whose text stays only for the screen readers */
 .nf .nf-field:has(> .app-field--bare) { font-size: 0; gap: 0; }
-.nf .nf-field:has(> .app-field--row) { width: 190px; flex: none; }
-.nf .nf-field > .app-field--row { background-color: var(--background); }
+.nf .app-select--row { width: 190px; flex: none; }
+.nf .app-select--wide { display: flex; width: 100%; margin-top: var(--space-8); }
 
 /* Site */
 .app-site-page { display: grid; gap: var(--space-12); padding: 5px 28px 28px; }
