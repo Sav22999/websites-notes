@@ -5,11 +5,19 @@ import { compareByDate, getNoteText, type NoteItem } from "./store";
 
 export type NoteOrder = "newest" | "oldest" | "title";
 
+/** any: at least one of the terms with this rule is there. must: always there. not: never there */
+export type SearchMode = "any" | "must" | "not";
+/** note: title, text, address, labels and date. page: only the text of the web page saved with the note */
+export type SearchPlace = "all" | "note" | "page";
+/** Every word of the text counts, in any order, whatever its case and its accents */
+export interface SearchTerm { text: string; mode: SearchMode; where: SearchPlace }
+
 export interface NoteFilters {
-  /** Every word must be in the title, in the text, in the address or in the labels */
+  /** The text which is being written: it counts as one more term, also with + or - before it */
   query?: string;
-  /** Other searches like `query`: a note is found when at least one of them, or `query`, finds it */
-  terms?: string[];
+  terms?: readonly SearchTerm[];
+  /** false: a term without a place does not look in the saved page */
+  searchPages?: boolean;
   archived?: boolean;
   /** "" are the notes without a folder */
   folder?: string | null;
@@ -26,30 +34,68 @@ export function foldText(text: string): string {
   return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
-const folded = new WeakMap<NoteItem["note"], string>();
+const foldedNotes = new WeakMap<NoteItem["note"], string>();
+const foldedPages = new WeakMap<NoteItem["note"], string>();
 
 function getSearchText(item: NoteItem): string {
-  let text = folded.get(item.note);
+  const { note } = item;
+  let text = foldedNotes.get(note);
   if (text === undefined) {
-    const { note } = item;
-    text = foldText([note.title ?? "", getNoteText(note), getNoteFolder(note), ...getNoteTags(note)].join("\n"));
-    folded.set(note, text);
+    text = foldText([note.title ?? "", getNoteText(note), getNoteFolder(note), ...getNoteTags(note), note["last-update"] ?? ""].join("\n"));
+    foldedNotes.set(note, text);
   }
   return text + "\n" + foldText(item.kind === "global" ? "" : item.url);
 }
 
-const toWords = (text: string): string[] => foldText(text).split(/\s+/).filter((word) => word !== "");
+const getPageContent = (note: NoteItem["note"]): string => (typeof note.content === "string" ? note.content : "");
 
-/** The terms with one more. The same words in another case, with other accents or spaces are not a new term */
-export function addSearchTerm(terms: readonly string[], text: string): string[] {
-  const words = toWords(text).join(" ");
-  if (words === "" || terms.some((term) => toWords(term).join(" ") === words)) return [...terms];
-  return [...terms, text.trim().replace(/\s+/g, " ")];
+function getPageText(note: NoteItem["note"]): string {
+  let text = foldedPages.get(note);
+  if (text === undefined) foldedPages.set(note, (text = foldText(getPageContent(note))));
+  return text;
 }
 
-/** Where the words of one or more searches are in a text, as [start, end], in order and without overlaps: to mark them */
-export function findSearchWords(text: string, searches: string | readonly string[]): [number, number][] {
-  const words = [...new Set([searches].flat().flatMap(toWords))];
+/** Without a saved page there is nothing to look for in the pages */
+export const hasSavedPages = (items: readonly NoteItem[]): boolean => items.some(({ note }) => getPageContent(note).trim() !== "");
+
+const toWords = (text: string): string[] => foldText(text).split(/\s+/).filter((word) => word !== "");
+
+/** The signs which phones and word processors write in place of a minus are good too */
+const SIGNS = /^([+\-\u2010-\u2015\u2212\uff0b\uff0d])(?=\S)/;
+
+/** "+word" must be there, "-word" must not. A sign alone, or before a space, is normal text. null: nothing is written */
+export function readSearchTerm(text: string): SearchTerm | null {
+  const clean = text.trim().replace(/\s+/g, " ");
+  const sign = SIGNS.exec(clean)?.[1];
+  const words = sign ? clean.slice(1) : clean;
+  if (toWords(words).length === 0) return null;
+  return { text: words, mode: sign === undefined ? "any" : sign === "+" || sign === "\uff0b" ? "must" : "not", where: "all" };
+}
+
+/** The same words with another case, other accents or other spaces are the same term */
+export const isSameTerm = (a: string, b: string): boolean => toWords(a).join(" ") === toWords(b).join(" ");
+
+/** The terms with one more. A term which is already there takes the new rule and stays where it is */
+export function addSearchTerm(terms: readonly SearchTerm[], text: string): SearchTerm[] {
+  const added = readSearchTerm(text);
+  if (!added) return [...terms];
+  if (!terms.some((term) => isSameTerm(term.text, added.text))) return [...terms, added];
+  return terms.map((term) => (isSameTerm(term.text, added.text) ? { ...term, mode: added.mode } : term));
+}
+
+/** Everything which is searched: the terms and the text which is being written */
+export function joinSearch(terms: readonly SearchTerm[] = [], query = ""): SearchTerm[] {
+  const written = readSearchTerm(query);
+  return written ? [...terms, written] : [...terms];
+}
+
+/**
+ * Where the words of one or more searches are in the text of a note, as [start, end], in order and without overlaps: to mark them.
+ * What must not be there, or is searched only in the saved page, is not marked.
+ */
+export function findSearchWords(text: string, searches: string | readonly (string | SearchTerm)[]): [number, number][] {
+  const texts = [searches].flat().flatMap((search) => (typeof search === "string" ? search : search.mode === "not" || search.where === "page" ? [] : search.text));
+  const words = [...new Set(texts.flatMap(toWords))];
   if (words.length === 0) return [];
   // A letter can become more than one, or none: each one remembers its place in the text. Nearly every text does not need it
   let foldedText = foldText(text);
@@ -91,8 +137,50 @@ export function countFilters(filters: NoteFilters): number {
     + (filters.kinds?.length ? 1 : 0) + (filters.withScreenshots ? 1 : 0);
 }
 
+/** Tells if a note is found by the terms */
+function createSearch(terms: readonly SearchTerm[], searchPages: boolean): (item: NoteItem) => boolean {
+  const searches = terms.map(({ text, mode, where }) => ({ words: toWords(text), mode, where })).filter(({ words }) => words.length > 0);
+  if (searches.length === 0) return () => true;
+  const hasAny = searches.some(({ mode }) => mode === "any");
+  return (item) => {
+    const text = getSearchText(item);
+    const has = ({ words, where }: (typeof searches)[number]) => words.every((word) => (where !== "page" && text.includes(word))
+      || ((where === "page" || (where === "all" && searchPages)) && getPageText(item.note).includes(word)));
+    return searches.every((search) => search.mode === "any" || has(search) === (search.mode === "must"))
+      && (!hasAny || searches.some((search) => search.mode === "any" && has(search)));
+  };
+}
+
+const PHRASE = 140;
+/**
+ * When a word was found only in the saved page: the phrase of the page which has it, on one line. Otherwise null.
+ * Without it nobody would understand why the note is in the list.
+ */
+export function findPagePhrase(item: NoteItem, terms: readonly SearchTerm[], searchPages = true): string | null {
+  const text = getSearchText(item);
+  for (const term of terms) {
+    if (term.mode === "not" || term.where === "note" || (term.where === "all" && !searchPages)) continue;
+    const words = toWords(term.text);
+    if (!words.every((word) => getPageText(item.note).includes(word) || (term.where === "all" && text.includes(word)))) continue;
+    const word = words.find((word) => !text.includes(word));
+    if (word === undefined) continue;
+    const page = getPageContent(item.note);
+    const [start, end] = findSearchWords(page, word)[0] ?? [0, 0];
+    // From the end of the phrase before to the end of this one, and not more than a line or two
+    const before = page.slice(Math.max(0, start - PHRASE), start);
+    const from = start - (before.length - (/^[\s\S]*(?:[.!?。！？]\s|\n)/.exec(before)?.[0].length ?? 0));
+    const phrase = /^[\s\S]*?(?=[.!?。！？](?:\s|$)|\n|$)/.exec(page.slice(end))?.[0].length ?? 0;
+    const line = page.slice(from, end + phrase).replace(/\s+/g, " ").trim();
+    if (line.length <= PHRASE) return line;
+    const at = Math.max(0, findSearchWords(line, word)[0][0] - PHRASE / 3);
+    const cut = at === 0 ? 0 : line.indexOf(" ", at) + 1;
+    return (cut ? "…" : "") + line.slice(cut, cut + PHRASE).trim() + (cut + PHRASE < line.length ? "…" : "");
+  }
+  return null;
+}
+
 export function filterNotes(items: NoteItem[], filters: NoteFilters = {}): NoteItem[] {
-  const searches = [...(filters.terms ?? []), filters.query ?? ""].map(toWords).filter((words) => words.length > 0);
+  const isFound = createSearch(joinSearch(filters.terms, filters.query), filters.searchPages ?? true);
   const result = items.filter((item) => {
     const { note } = item;
     if (item.archived !== (filters.archived ?? false)) return false;
@@ -105,9 +193,7 @@ export function filterNotes(items: NoteItem[], filters: NoteFilters = {}): NoteI
       const tags = getNoteTags(note);
       if (!filters.tags.every((tag) => tags.includes(tag))) return false;
     }
-    if (searches.length === 0) return true;
-    const text = getSearchText(item);
-    return searches.some((words) => words.every((word) => text.includes(word)));
+    return isFound(item);
   });
   if (filters.order === "title") {
     const title = (item: NoteItem) => (item.note.title || getNoteText(item.note)).trim();

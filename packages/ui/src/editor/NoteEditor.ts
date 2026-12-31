@@ -2,6 +2,7 @@ import { shallowReactive } from "vue";
 import { TEXT_COLORS, cleanNoteHtml, type TextColor } from "@notefox/core";
 import { CARET_HOLDER, addFormat, closestFormat, createFormatElement, removeEmpty, removeFormat, takeTextNodes, unwrap, type InlineFormat } from "./inline";
 import { NoteHistory, caretToRange, readCaret } from "./history";
+import { NOTE_IMAGE_MAX_LENGTH, redrawImage, takePictures, toNoteImage } from "./images";
 
 export type SimpleFormat = "bold" | "italic" | "underline" | "strike" | "highlight";
 export const SIMPLE_FORMATS: readonly SimpleFormat[] = ["bold", "italic", "underline", "strike", "highlight"];
@@ -23,8 +24,14 @@ export interface EditorState {
   spellcheck: boolean;
 }
 
+/** Why a picture is not in the text: it cannot be read, there is no room for it, or another note was opened in the meantime */
+export type ImageProblem = "not-valid" | "too-large" | "gone";
+
 export interface NoteEditorOptions {
   onChange(html: string): void;
+  onImageProblem?(problem: ImageProblem): void;
+  /** Whether so many more characters can still be synchronised. Without it there is always room */
+  hasRoomFor?(length: number): boolean | Promise<boolean>;
   onOpenLink?(url: string): void;
   onLinkRequest?(): void;
 }
@@ -67,6 +74,9 @@ export class NoteEditor {
   private pending: ReturnType<typeof setTimeout> | null = null;
   private saved = "";
   private stop = new AbortController();
+  /** Grows with every text which is opened: a picture still being prepared never goes in another note */
+  private opened = 0;
+  private dragging = false;
 
   constructor(readonly root: HTMLElement, private options: NoteEditorOptions) {
     const { signal } = this.stop;
@@ -74,6 +84,11 @@ export class NoteEditor {
     root.addEventListener("input", (event) => this.onInput(event as InputEvent), { signal });
     root.addEventListener("keydown", (event) => this.onKeyDown(event), { signal });
     root.addEventListener("paste", (event) => this.onPaste(event), { signal });
+    root.addEventListener("dragstart", () => { this.dragging = true; }, { signal });
+    this.document.addEventListener("dragend", () => { this.dragging = false; }, { signal });
+    root.addEventListener("dragover", (event) => this.onDragOver(event), { signal });
+    root.addEventListener("dragleave", () => this.showDropPlace(null), { signal });
+    root.addEventListener("drop", (event) => this.onDrop(event), { signal });
     root.addEventListener("click", (event) => this.onClick(event), { signal });
     root.addEventListener("compositionstart", () => { this.composing = true; }, { signal });
     root.addEventListener("compositionend", () => { this.composing = false; this.commit(true); }, { signal });
@@ -94,6 +109,7 @@ export class NoteEditor {
   /** Show another text. The history starts again. */
   setHtml(html: string): void {
     this.cancelPending();
+    this.opened++;
     const clean = cleanNoteHtml(html);
     this.root.innerHTML = clean;
     this.saved = this.getHtml();
@@ -292,6 +308,18 @@ export class NoteEditor {
       const nodes = Array.from(link.childNodes);
       unwrap(link);
       this.selectNodes(nodes);
+    });
+  }
+
+  /** Put some pictures where the caret is. They are made small first, and the user can go on writing in the meantime */
+  insertImages(sources: readonly Blob[]): Promise<boolean> {
+    return this.insertLater(async () => {
+      const images: Node[] = [];
+      for (const source of sources) {
+        const address = await toNoteImage(source).catch(() => null);
+        if (address) images.push(this.imageOf(address));
+      }
+      return { nodes: images, isComplete: images.length === sources.length };
     });
   }
 
@@ -584,14 +612,21 @@ export class NoteEditor {
   private onPaste(event: ClipboardEvent): void {
     const data = event.clipboardData;
     if (!data) return;
+    const pictures = takePictures(data);
+    if (pictures.length > 0) {
+      event.preventDefault();
+      void this.insertImages(pictures);
+      return;
+    }
     const html = data.getData("text/html");
     const text = data.getData("text/plain");
     if (!html && !text) return;
     event.preventDefault();
+    if (html && this.pasteWithPictures(html)) return;
     this.change((range) => {
       const inCode = closestFormat(this.root, range.startContainer, "code") !== null;
       const holder = this.document.createElement("div");
-      if (html && !inCode) holder.innerHTML = cleanNoteHtml(html).replace(/^\s+|\s+$/g, "");
+      if (html && !inCode) holder.append(...this.readHtml(html));
       else {
         text.replace(/\r\n?/g, "\n").split("\n").forEach((line, index) => {
           if (index > 0) holder.append(this.document.createElement("br"));
@@ -603,12 +638,127 @@ export class NoteEditor {
         link.textContent = text.trim();
         holder.replaceChildren(link);
       }
-      const nodes = Array.from(holder.childNodes);
-      if (nodes.length === 0) return;
-      range.deleteContents();
-      range.insertNode(this.fragment(nodes));
-      this.caretAfter(nodes[nodes.length - 1]);
+      this.replaceWith(range, Array.from(holder.childNodes));
     });
+  }
+
+  private replaceWith(range: Range, nodes: Node[]): void {
+    if (nodes.length === 0) return;
+    range.deleteContents();
+    range.insertNode(this.fragment(nodes));
+    this.caretAfter(nodes[nodes.length - 1]);
+  }
+
+  /** Some HTML from another app, without what a note cannot contain */
+  private readHtml(html: string): Node[] {
+    const holder = this.document.createElement("div");
+    holder.innerHTML = cleanNoteHtml(html).replace(/^\s+|\s+$/g, "");
+    return Array.from(holder.childNodes);
+  }
+
+  /** Pages and documents with pictures which would not be shown, or which are too large. False when there are none */
+  private pasteWithPictures(html: string): boolean {
+    const { body } = new DOMParser().parseFromString(html, "text/html");
+    const isToRedraw = (address: string) => /^blob:/i.test(address) || (/^data:image\//i.test(address) && address.length > NOTE_IMAGE_MAX_LENGTH);
+    const images = Array.from(body.querySelectorAll("img")).filter((image) => isToRedraw(image.getAttribute("src") ?? ""));
+    if (images.length === 0) return false;
+    void this.insertLater(async () => {
+      let isComplete = true;
+      for (const image of images) {
+        const address = await redrawImage(image.getAttribute("src")!);
+        if (address) image.setAttribute("src", address);
+        else {
+          image.remove();
+          isComplete = false;
+        }
+      }
+      return { nodes: this.readHtml(body.innerHTML), isComplete };
+    });
+    return true;
+  }
+
+  private imageOf(address: string): HTMLImageElement {
+    const image = this.document.createElement("img");
+    image.src = address;
+    return image;
+  }
+
+  /** What needs some time goes where the caret was at the beginning. True when it is in the text */
+  private async insertLater(prepare: () => Promise<{ nodes: Node[]; isComplete: boolean }>): Promise<boolean> {
+    const { opened } = this;
+    // A range follows the changes made in the meantime
+    const place = this.range?.cloneRange();
+    const { nodes, isComplete } = await prepare();
+    const isGone = () => opened !== this.opened || this.stop.signal.aborted;
+    const report = (problem: ImageProblem) => { this.options.onImageProblem?.(problem); return false; };
+    if (isGone()) return report("gone");
+    if (nodes.length === 0) return report("not-valid");
+    const holder = this.document.createElement("div");
+    holder.append(...nodes);
+    if (!((await this.options.hasRoomFor?.(holder.innerHTML.length)) ?? true)) return report("too-large");
+    if (isGone()) return report("gone");
+    this.change((range) => {
+      const isKnown = place !== undefined && this.root.contains(place.startContainer) && this.root.contains(place.endContainer);
+      const target = isKnown ? place : range;
+      const hasMoved = isKnown && (range.startContainer !== place.startContainer || range.startOffset !== place.startOffset);
+      const code = closestFormat(this.root, target.startContainer, "code");
+      if (code) {
+        // A block of code has only text
+        target.setStartAfter(code);
+        target.collapse(true);
+      } else target.deleteContents();
+      target.insertNode(this.fragment(nodes));
+      if (hasMoved) this.select(range);
+      else this.caretAfter(nodes[nodes.length - 1]);
+    });
+    if (!isComplete) report("not-valid");
+    return true;
+  }
+
+  // ----- pictures from other apps
+
+  private onDragOver(event: DragEvent): void {
+    // What is moved inside the text is left to the web view
+    if (this.dragging || !this.root.isContentEditable || !event.dataTransfer?.types.includes("Files")) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+    this.showDropPlace(event);
+  }
+
+  private onDrop(event: DragEvent): void {
+    this.showDropPlace(null);
+    const isMoved = this.dragging;
+    this.dragging = false;
+    if (isMoved || !this.root.isContentEditable || !event.dataTransfer?.types.includes("Files")) return;
+    event.preventDefault();
+    const range = this.rangeAt(event);
+    if (range) this.select(range);
+    const pictures = takePictures(event.dataTransfer);
+    const html = event.dataTransfer.getData("text/html");
+    if (pictures.length > 0) void this.insertImages(pictures);
+    else if (!html) this.options.onImageProblem?.("not-valid");
+    else if (!this.pasteWithPictures(html)) this.change((place) => this.replaceWith(place, this.readHtml(html)));
+  }
+
+  private rangeAt({ clientX, clientY }: MouseEvent): Range | null {
+    const { document } = this;
+    let range = document.caretRangeFromPoint?.(clientX, clientY) ?? null;
+    const place = range ? null : document.caretPositionFromPoint?.(clientX, clientY);
+    if (place) {
+      range = document.createRange();
+      range.setStart(place.offsetNode, place.offset);
+    }
+    return range && this.root.contains(range.startContainer) ? range : null;
+  }
+
+  /** A line where the picture will go: the web view draws none for what comes from another app. See components.css */
+  private showDropPlace(event: MouseEvent | null): void {
+    const { root } = this;
+    root.toggleAttribute("data-drop", event !== null);
+    const place = event && this.rangeAt(event)?.getClientRects()[0];
+    const box = root.getBoundingClientRect();
+    if (place) root.style.cssText = `--drop-x: ${place.left - box.left}px; --drop-y: ${place.top - box.top}px; --drop-height: ${place.height}px`;
+    else root.removeAttribute("style");
   }
 
   private fragment(nodes: Node[]): DocumentFragment {

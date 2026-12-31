@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  Account, ScreenshotStore, addSearchTerm, applyBackup, findSearchWords, countFilters, createApi, createBackup, createMemorySecrets, createMemoryStore, filterNotes, getDisplayAddress, getNoteKind, getSiteName,
-  applyImport, groupBySite, planImport, readBackup, readSavAccountReturn, type HttpRequest,
+  Account, ScreenshotStore, addSearchTerm, applyBackup, findSearchWords, countFilters, createApi, createBackup, createMemorySecrets, createMemoryStore, filterNotes, findPagePhrase, getDisplayAddress, getNoteKind, getSiteName, hasSavedPages, joinSearch,
+  applyImport, groupBySite, planImport, readBackup, readSavAccountReturn, readSearchTerm, type HttpRequest, type SearchTerm,
 } from "../src";
 import { SESSION, createClock, createFakeServer, createStore, textsOf } from "./helpers";
 
 const PAGE = "https://www.example.com/a";
 const IMAGE = "data:image/png;base64,iVBORw0KGgo=";
+/** As a person writes them: "+vue", "-senior" */
+const toTerms = (...texts: string[]) => texts.reduce<SearchTerm[]>(addSearchTerm, []);
 
 describe("search and filters", () => {
   it("finds words, labels, colours and sites", async () => {
@@ -37,16 +39,71 @@ describe("search and filters", () => {
       clock.advance(1);
     }
     const find = (filters: Parameters<typeof filterNotes>[1]) => filterNotes(store.list(), { order: "oldest", ...filters }).map((item) => item.site[0]).join("");
-    expect(find({ terms: ["pane"] })).toBe("a");
-    expect(find({ terms: ["pane", "PERCHE"] })).toBe("ac");
-    // What is being written counts too
-    expect(find({ terms: ["pane"], query: "mandorla" })).toBe("ab");
-    expect(find({ terms: ["mandorla latte", "latte zucchero"] })).toBe("b");
-    // Nothing written: no search, also with empty terms
-    expect([find({}), find({ terms: [] }), find({ terms: [" "], query: "  " })]).toEqual(["abcd", "abcd", "abcd"]);
+    expect(find({ terms: toTerms("pane") })).toBe("a");
+    expect(find({ terms: toTerms("pane", "PERCHE") })).toBe("ac");
+    // What is being written counts too, with its sign
+    expect(find({ terms: toTerms("pane"), query: "mandorla" })).toBe("ab");
+    expect(find({ terms: toTerms("latte"), query: "-pane" })).toBe("b");
+    expect(find({ terms: toTerms("latte"), query: "+pane" })).toBe("a");
+    expect(find({ terms: toTerms("mandorla latte", "latte zucchero") })).toBe("b");
+    // Nothing written: no search
+    expect([find({}), find({ terms: [] }), find({ terms: [{ text: " ", mode: "must", where: "all" }], query: "  " })]).toEqual(["abcd", "abcd", "abcd"]);
     // The filters still apply to all of them
-    expect(find({ terms: ["pane", "latte"], site: "b.org" })).toBe("b");
-    expect(countFilters({ terms: ["pane"] })).toBe(0);
+    expect(find({ terms: toTerms("pane", "latte"), site: "b.org" })).toBe("b");
+    expect(countFilters({ terms: toTerms("pane") })).toBe(0);
+  });
+
+  /** The same six notes with which every Notefox client is tried */
+  async function createJobNotes() {
+    const { store, clock } = await createStore();
+    for (const [title, notes, content] of [
+      ["Sviluppatore front-end, Torino", "React e TypeScript, due giorni in ufficio. Chiedere dello stipendio.", "cerchiamo sviluppatore react, contratto indeterminato, lavoro ibrido"],
+      ["Sviluppatore web senior", "React da remoto, ma vogliono dieci anni di esperienza.", "senior react engineer, full remote"],
+      ["Grafica per app mobili", "Figma e un po’ di Vue. Azienda piccola, mi piace.", "designer figma e vue, lavoro da remoto"],
+      ["Sviluppatore full stack", "Vue e PHP, tutto da remoto. Rispondere entro il 10 gennaio.", "sviluppatore vue php, da remoto"],
+      ["Corso di Vue gratuito", "Dodici lezioni, utile per gli annunci che lo chiedono.", "corso vue online, componenti e stato"],
+      ["Tirocinio in redazione", "Scrittura e correzione di testi, niente programmazione.", "tirocinio sei mesi a Milano"],
+    ]) {
+      store.create(`https://annunci.example/${store.list().length}`, "page", { title, notes, content });
+      clock.advance(1);
+    }
+    return store.list();
+  }
+
+  it("follows the rule of every term", async () => {
+    const notes = await createJobNotes();
+    const count = (...texts: string[]) => filterNotes(notes, { terms: toTerms(...texts) }).length;
+    expect(notes).toHaveLength(6);
+    expect([count("vue", "react"), count("vue", "react", "-senior"), count("+vue", "+php"), count("-vue"), count("+tirocinio", "-milano")]).toEqual([5, 4, 1, 3, 0]);
+    expect(filterNotes(notes, { terms: toTerms("vue", "react", "+remoto", "-senior") }).map(({ note }) => note.title)).toEqual(["Sviluppatore full stack", "Grafica per app mobili"]);
+  });
+
+  it("looks for a term where it is told to", async () => {
+    const notes = await createJobNotes();
+    const count = (text: string, where: SearchTerm["where"], searchPages?: boolean) => filterNotes(notes, { terms: [{ text, mode: "any", where }], searchPages }).length;
+    expect([count("remoto", "all"), count("remoto", "note"), count("remoto", "page")]).toEqual([3, 2, 2]);
+    // Without the pages only who asks for them finds them
+    expect([count("remoto", "all", false), count("remoto", "page", false)]).toEqual([2, 2]);
+    // One word in the note, the other in the page
+    expect([count("figma designer", "all"), count("figma designer", "note"), count("grafica designer", "page")]).toEqual([1, 0, 0]);
+    expect([hasSavedPages(notes), hasSavedPages([])]).toEqual([true, false]);
+  });
+
+  it("shows the phrase of the page when a word is only there", async () => {
+    const notes = await createJobNotes();
+    const [first, designer] = ["Sviluppatore front-end, Torino", "Grafica per app mobili"].map((title) => notes.find(({ note }) => note.title === title)!);
+    expect(findPagePhrase(designer, toTerms("remoto"))).toBe("designer figma e vue, lavoro da remoto");
+    expect(findPagePhrase(designer, toTerms("vue"))).toBeNull();
+    expect(findPagePhrase(designer, toTerms("-remoto"))).toBeNull();
+    expect(findPagePhrase(designer, toTerms("remoto"), false)).toBeNull();
+    expect(findPagePhrase(designer, [{ text: "remoto", mode: "any", where: "note" }])).toBeNull();
+    expect(findPagePhrase(first, toTerms("remoto"))).toBeNull();
+    const phrase = (content: string, text = "zebra") => findPagePhrase({ ...first, note: { ...first.note, content } }, toTerms(text));
+    expect(phrase("Prima frase. Qui   c'è una\tZèbra strana! Altra frase.")).toBe("Qui c'è una Zèbra strana");
+    expect(phrase("Titolo\nzebra")).toBe("zebra");
+    const long = phrase(`${"parola ".repeat(60)}zebra ${"altro ".repeat(60)}`)!;
+    expect(long).toMatch(/^…parola .*zebra altro.*…$/);
+    expect(long.length).toBeLessThan(150);
   });
 
   it("marks the words of every term, as they are written in the text", () => {
@@ -59,13 +116,29 @@ describe("search and filters", () => {
     expect(mark("casale", ["casa", "sale"])).toEqual(["casale"]);
     expect(mark("a.b (c", ["(", "."])).toEqual([".", "("]);
     expect(findSearchWords("casa", "")).toEqual([]);
+    // Not what must not be there, nor what is searched only in the saved page
+    const terms: SearchTerm[] = [{ text: "pane", mode: "must", where: "note" }, { text: "latte", mode: "not", where: "all" }, { text: "uova", mode: "any", where: "page" }];
+    expect(findSearchWords("pane latte uova", terms)).toEqual([[0, 4]]);
+  });
+
+  it("reads the rule from the sign", () => {
+    const read = (text: string) => { const term = readSearchTerm(text); return term && `${term.mode} ${term.text}`; };
+    expect([" due   parole ", "+vue", "-senior", "\u2212senior", "\u2013senior", "\u2014senior", "+ vue"].map(read))
+      .toEqual(["any due parole", "must vue", "not senior", "not senior", "not senior", "not senior", "any + vue"]);
+    expect(["-", "+", "- senior", "front-end", "c++", "", "  "].map(read)).toEqual(["any -", "any +", "any - senior", "any front-end", "any c++", null, null]);
+    expect(joinSearch(toTerms("vue"), " -senior ")).toEqual([{ text: "vue", mode: "any", where: "all" }, { text: "senior", mode: "not", where: "all" }]);
   });
 
   it("adds a term only once", () => {
-    expect(addSearchTerm([], "  due   parole ")).toEqual(["due parole"]);
-    expect(addSearchTerm(["Perché no"], "perche  NO")).toEqual(["Perché no"]);
-    expect(addSearchTerm(["pane"], "  ")).toEqual(["pane"]);
-    expect(addSearchTerm(["pane"], "pan")).toEqual(["pane", "pan"]);
+    const terms = toTerms("Perché no", "pane");
+    expect(terms.map(({ text }) => text)).toEqual(["Perché no", "pane"]);
+    expect(addSearchTerm(terms, "perche  NO")).toEqual(terms);
+    expect(addSearchTerm(terms, "  ")).toEqual(terms);
+    expect(addSearchTerm(terms, "pan")).toHaveLength(3);
+    // Again with another rule: it changes, in its own place
+    const placed: SearchTerm[] = [{ ...terms[0], where: "note" }, terms[1]];
+    expect(addSearchTerm(placed, "-PERCHÉ no")).toEqual([{ text: "Perché no", mode: "not", where: "note" }, terms[1]]);
+    expect(addSearchTerm(addSearchTerm(terms, "+pane"), "pane")).toEqual(terms);
   });
 
   it("knows what an address is", () => {
