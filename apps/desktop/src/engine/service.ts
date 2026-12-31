@@ -3,7 +3,7 @@
  * the other windows ask it for the notes (see bridge.ts), so there is only one copy of them.
  */
 import {
-  API_MAX_DATA_SIZE, Account, NoteStore, ScreenshotStore, SyncEngine, applyBackup, compareByDate, createApi, createBackup, formatSnapshotDate, getBackupName, getDisplayAddress, getNoteText,
+  API_MAX_DATA_SIZE, Account, NoteStore, ScreenshotStore, ServerMessages, SyncEngine, applyBackup, compareByDate, createApi, createBackup, formatSnapshotDate, getBackupName, getDisplayAddress, getNoteText,
   isEmptyNote, mergeTwoNotes, planImport, prepareImage, readBackup, type ApiResult, type ImportChoice, type ImportPlan, type ImportStats, type NoteChanges,
   type NoteItem, type NoteRef, type NoteVersion, type SavAccountFlow, type SignInResult, type Snapshot, type SyncStatus,
 } from "@notefox/core";
@@ -58,6 +58,9 @@ export class Service {
   screenshots!: ScreenshotStore;
   account!: Account;
   sync!: SyncEngine;
+  messages!: ServerMessages;
+  /** When it is known if there is an account: later than the notes if the keychain waits for an answer */
+  accountLoaded!: Promise<void>;
   private scheduler!: SyncScheduler;
   private stickies: Sticky[] = [];
   private seenVersions = new Set<string>();
@@ -86,10 +89,12 @@ export class Service {
     });
     const api = createApi(platform.transport, this.options.apiUrl);
     this.account = new Account(api, platform.secrets, "desktop");
+    this.messages = new ServerMessages(api, platform.kv);
     this.screenshots = new ScreenshotStore(platform.kv, this.store, api, this.account);
     this.sync = new SyncEngine(api, this.account, this.store, { afterNotes: () => this.screenshots.sync() });
     // The keychain may be locked, refused, or waiting for an answer of the user: the notes on the computer must open all the same
     const loaded = this.account.load().catch((error) => { console.error("[keychain]", error); return null; });
+    this.accountLoaded = loaded.then(() => undefined);
     const isLate = await Promise.race([loaded.then(() => false), new Promise<boolean>((resolve) => { setTimeout(() => resolve(true), this.options.keychainTime ?? 1500); })]);
 
     this.state = {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { NfButton, NfEmptyState, NfIcon, NfNavigation, uiText, type Section } from "@notefox/ui";
+import { NfButton, NfEmptyState, NfIcon, NfMessageDialog, NfNavigation, uiText, type Section } from "@notefox/ui";
 import { computed, nextTick, onMounted, provide, ref, watch } from "vue";
 import { useEngine } from "../app";
 import { SHORTCUTS, showShortcut, type CommandId } from "../commands";
@@ -8,6 +8,7 @@ import Dialogs from "../dialogs/Dialogs.vue";
 import { TEXT_SIZES } from "../engine/settings";
 import { closeMainWindow } from "../desktop";
 import { createMainState, mainKey } from "../main-state";
+import { useServerMessages } from "../server-messages";
 import FolderList from "./FolderList.vue";
 import Messages from "../parts/Messages.vue";
 import NoteList from "../parts/NoteList.vue";
@@ -28,6 +29,8 @@ const { platform, state, notes, engine } = app;
 const main = createMainState(app);
 provide(mainKey, main);
 const { section, folder, site, archive, session, selected, selectedItems, showsNote, dialog, folders, sites, active } = main;
+
+const { notice, important, close: closeMessage } = useServerMessages(app);
 
 const width = useWindowWidth();
 const shape = computed(() => (width.value < 720 ? "narrow" : width.value < 1000 ? "medium" : "wide"));
@@ -155,7 +158,7 @@ const back = () => { showsNote.value = false; };
         <SiteList v-if="section === 'sites'" ref="list" :narrow="narrow" />
         <SettingsMenu v-else-if="section === 'settings'" ref="list" :narrow="narrow" />
         <FolderList v-else-if="showsFolders" :narrow="narrow" />
-        <NoteList v-else ref="list" :narrow="narrow" />
+        <NoteList v-else ref="list" :narrow="narrow" :notice="notice" @close-notice="notice && closeMessage(notice)" />
       </template>
 
       <main v-if="showsPane" class="app-main__pane">
@@ -194,6 +197,8 @@ const back = () => { showsNote.value = false; };
       <NfNavigation v-if="narrow && !showsNote" shape="tabs" :current="section" @select="select" />
     </div>
     <Dialogs />
+    <!-- Its id is already kept: closing it only takes it away -->
+    <NfMessageDialog v-if="important && !dialog" :message="important" @close="important = null" @open="platform.openUrl" />
     <Messages />
   </div>
 </template>

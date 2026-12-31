@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { findPagePhrase, hasSavedPages, type NoteItem, type NoteOrder } from "@notefox/core";
-import { NfButton, NfEmptyState, NfIcon, NfMenu, NfNoteCard, NfPopover, NfScopeSwitch, NfSearchBar, NfSearchSummary, uiText, type MenuItem } from "@notefox/ui";
+import { findPagePhrase, hasSavedPages, type NoteItem, type NoteOrder, type ReadableMessage } from "@notefox/core";
+import { NfButton, NfEmptyState, NfIcon, NfMenu, NfMessage, NfNoteCard, NfPopover, NfScopeSwitch, NfSearchBar, NfSearchSummary, uiText, type MenuItem } from "@notefox/ui";
 import { computed, nextTick, ref, watch } from "vue";
 import { useEngine } from "../app";
 import { SHORTCUTS, showShortcut } from "../commands";
@@ -11,7 +11,8 @@ import { t } from "../texts";
 import ContextMenu from "./ContextMenu.vue";
 import FilterPanel from "./FilterPanel.vue";
 
-const props = defineProps<{ narrow?: boolean }>();
+const props = defineProps<{ narrow?: boolean; notice?: ReadableMessage | null }>();
+defineEmits<{ "close-notice": [] }>();
 const { platform, state, notes, engine } = useEngine();
 const main = useMain();
 const { section, folder, folders, archive, archivedCount, filters, filterOpen, filterCount, list, searches, selected, currentKey, all } = main;
@@ -161,6 +162,7 @@ function runFolder(id: string) {
     </div>
 
     <div ref="scroller" class="app-list__scroll" @scroll.passive="onScroll" @keydown="onKey">
+      <NfMessage v-if="notice && section === 'notes' && !archive && !isFiltered" :message="notice" @close="$emit('close-notice')" @open="platform.openUrl" />
       <NfNoteCard
         v-for="(item, index) in shown" :key="item.key" v-bind="cardProps(item)" :current="isCurrent(item)" :query="searches" :page="findPagePhrase(item, searches)" @click="press($event, item, index)"
         @dblclick="notes.openNoteWindow(item)" @contextmenu.prevent="openMenu($event, item)"
