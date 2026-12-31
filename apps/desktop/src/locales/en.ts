@@ -54,6 +54,9 @@ const en: Record<AppText, string> = {
   "capture.open": "Open System Settings > Privacy & Security > Screen & System Audio Recording.", "capture.allow": "Turn on Notefox.",
   "capture.restart": "Quit Notefox and open it again: the permission does not work before.",
   "capture.without": "You can also do without: press Control + Shift + Command + 4, draw the area and then choose “{paste}” in Notefox.",
+  "images.tooLarge": "There is no room for the image", "images.tooLargeText": "The text of all the synced notes can take 1.5 MB. Use “Attach”: attachments do not count.",
+  "images.notValid": "Image not inserted", "images.notValidText": "Notefox cannot read it. Try with a PNG or JPEG file.",
+  "images.gone": "Image not inserted", "images.goneText": "Another note was opened in the meantime.",
   "shots.empty": "There is no image in the clipboard", "shots.deleteTitle": "Delete the screenshot?", "shots.deleteText": "It disappears from the other devices too. The text of the note does not change.",
 
   "delete.title": "Delete “{title}”?", "delete.many": "Delete {count} note?|Delete {count} notes?", "delete.text": "It disappears from the other devices too and cannot be undone.",
@@ -83,7 +86,7 @@ const en: Record<AppText, string> = {
   "sync.synced": "Synced", "sync.syncing": "Syncing…", "sync.syncingText": "Sending {count} note|Sending {count} notes", "sync.receiving": "Checking for changes",
   "sync.offline": "You are offline", "sync.offlineText": "The notes are sent as soon as the network is back", "sync.offlinePending": "{count} note waiting: it is sent by itself|{count} notes waiting: they are sent by themselves",
   "sync.unreachable": "Server not reachable", "sync.unreachableText": "The notes stay here and are synced later.", "sync.retry": "Try again", "sync.waiting": "Trying again soon", "sync.waitingText": "The server is busy: the notes stay here.",
-  "sync.expired": "Sign-in expired", "sync.expiredText": "Sign in again to sync.", "sync.tooLarge": "Too many notes for the account", "sync.tooLargeText": "Delete or export some notes, then try again.",
+  "sync.expired": "Sign-in expired", "sync.expiredText": "Sign in again to sync.", "sync.tooLarge": "Too many notes for the account", "sync.tooLargeText": "Remove some images from the text or delete some notes, then try again.",
   "sync.failed": "Sync did not work", "sync.failedText": "The notes are safe on this computer. Code {code}.", "sync.local": "Only on this computer", "sync.localText": "Sign in to sync",
   "sync.conflicts": "{count} note with two versions|{count} notes with two versions", "sync.conflictsText": "Choose which one to keep.", "sync.see": "See", "sync.now": "Sync now", "sync.never": "Not synced yet",
   "sync.justNow": "Just now", "sync.minutes": "{count} minute ago|{count} minutes ago", "sync.pending": "{count} note to send|{count} notes to send", "sync.pendingText": "Leaving in a few seconds", "sync.status": "Sync status",

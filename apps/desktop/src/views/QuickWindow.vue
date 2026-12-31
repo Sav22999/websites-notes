@@ -12,13 +12,17 @@ import { undoOrRedo, useCommands } from "../composables";
 import { completeAddress, getDisplayAddress, toPlace, type PlaceKind } from "../engine/place";
 import type { RecentNote } from "../engine/service";
 import FolderChoice from "../parts/FolderChoice.vue";
+import Messages from "../parts/Messages.vue";
+import { noteImages } from "../parts/note-images";
 import Popup from "../parts/Popup.vue";
 import TagInput from "../parts/TagInput.vue";
 import type { Rect } from "../platform";
 import { t } from "../texts";
 import { MESSAGES } from "../windows";
 
-const { platform, notes, state } = useApp();
+const app = useApp();
+const { platform, notes, state } = app;
+const images = noteImages(app);
 const editor = shallowRef<NoteEditor | null>(null);
 const text = ref<InstanceType<typeof NfNoteText>>();
 const draft = reactive({ id: 1, html: "", color: null as NoteColorName | null, folder: "", tags: [] as string[], kind: "global" as PlaceKind, address: "" });
@@ -120,7 +124,7 @@ useCommands(run);
       <NfTag v-if="copied && draft.address === copied" read>{{ t("quick.copied") }}</NfTag>
     </label>
     <div class="app-quick__text" @click.self="text?.focusText()">
-      <NfNoteText ref="text" hide-title :note-id="String(draft.id)" :html="draft.html" :spellcheck="state.settings.spellcheck" @ready="editor = $event" @open-link="platform.openUrl" @update:html="(html, id) => { if (id === String(draft.id)) draft.html = html; }" />
+      <NfNoteText ref="text" v-bind="images" hide-title :note-id="String(draft.id)" :html="draft.html" :spellcheck="state.settings.spellcheck" @ready="editor = $event" @open-link="platform.openUrl" @update:html="(html, id) => { if (id === String(draft.id)) draft.html = html; }" />
       <div class="app-sticky__color" @mousedown.prevent>
         <NfPopover v-model:open="colorOpen">
           <template #button="{ toggle }"><button type="button" :aria-label="uiText('format.color')" :title="uiText('format.color')" :aria-expanded="colorOpen" @click="toggle">A<i class="nf-ink-bar" :style="editor?.state.color ? { '--ink': `var(--ink-${editor.state.color})` } : {}" /></button></template>
@@ -149,5 +153,6 @@ useCommands(run);
       </button>
     </div>
     <NfButton variant="secondary" wide class="app-quick__open" @click="showMain()">{{ t("command.open-app") }}<kbd aria-hidden="true">{{ showShortcut("Mod+O", platform.os) }}</kbd></NfButton>
+    <Messages />
   </section>
 </template>

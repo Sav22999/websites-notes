@@ -40,10 +40,21 @@ function keepOnlyTextMenus(): void {
   });
 }
 
+/** The web view opens a file dropped where nobody takes it, in place of the app */
+function keepDroppedFilesOut(): void {
+  addEventListener("dragover", (event) => {
+    if (event.defaultPrevented || !event.dataTransfer?.types.includes("Files")) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "none";
+  });
+  addEventListener("drop", (event) => { if (event.dataTransfer?.types.includes("Files")) event.preventDefault(); });
+}
+
 async function start(): Promise<void> {
   const platform = await createPlatform();
   const context = await createContext(platform);
   if (platform.isNative) keepOnlyTextMenus();
+  keepDroppedFilesOut();
   followSettings(context.state);
   const root = document.getElementById("app")!;
   root.className = "nf";

@@ -3,7 +3,7 @@
  * the other windows ask it for the notes (see bridge.ts), so there is only one copy of them.
  */
 import {
-  Account, NoteStore, ScreenshotStore, SyncEngine, applyBackup, compareByDate, createApi, createBackup, formatSnapshotDate, getBackupName, getDisplayAddress, getNoteText,
+  API_MAX_DATA_SIZE, Account, NoteStore, ScreenshotStore, SyncEngine, applyBackup, compareByDate, createApi, createBackup, formatSnapshotDate, getBackupName, getDisplayAddress, getNoteText,
   isEmptyNote, mergeTwoNotes, planImport, prepareImage, readBackup, type ApiResult, type ImportChoice, type ImportPlan, type ImportStats, type NoteChanges,
   type NoteItem, type NoteRef, type NoteVersion, type SavAccountFlow, type SignInResult, type Snapshot, type SyncStatus,
 } from "@notefox/core";
@@ -45,6 +45,8 @@ const toData = ({ key, url, id, note, archived, kind, site }: NoteItem): NoteDat
 export interface RecentNote extends NoteRef { title: string; color: string | null; date: string }
 export interface AttachResult { result: "attached" | "too-many" | "note-missing" | "not-valid" }
 
+/** Pictures never take the last part of the room of an account: words must always be synchronised */
+const ROOM_FOR_WORDS = 50 * 1024;
 const SETTINGS_KEY = "app:settings";
 const STICKIES_KEY = "app:stickies";
 const SEEN_VERSIONS_KEY = "app:seen-versions";
@@ -231,6 +233,13 @@ export class Service {
     return this.store.list().filter((item) => !item.archived).sort(compareByDate).slice(0, count).map(({ url, id, note }) => ({
       url, id, title: getNoteTitle(note), color: note["tag-colour"] ?? null, date: note["last-update"] ?? "",
     }));
+  }
+
+  /** Characters which can still be added to the notes of the account. null: the notes are only here, there is no limit */
+  async getFreeSpace(): Promise<number | null> {
+    if (!this.account.session) return null;
+    const used = new TextEncoder().encode(JSON.stringify(this.store.buildSnapshot())).length;
+    return Math.max(0, API_MAX_DATA_SIZE - ROOM_FOR_WORDS - used);
   }
 
   // Two versions of a note

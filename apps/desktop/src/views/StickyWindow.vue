@@ -8,9 +8,13 @@ import type { CommandId } from "../commands";
 import { undoOrRedo, useCommands } from "../composables";
 import { STICKY_MIN, TAB_HEIGHT, TAB_WIDTH, keepOnScreen, type Sticky } from "../engine/stickies";
 import { NoteSession } from "../note-session";
+import Messages from "../parts/Messages.vue";
+import { noteImages } from "../parts/note-images";
 import { MESSAGES } from "../windows";
 
-const { platform, notes, state } = useApp();
+const app = useApp();
+const { platform, notes, state } = app;
+const images = noteImages(app);
 const { window: win, params } = platform;
 const note = { url: params.get("url") ?? "", id: params.get("id") ?? "" };
 const session = shallowRef<NoteSession | null>(null);
@@ -154,7 +158,7 @@ async function release(event: PointerEvent) {
       @update:opacity="update({ opacity: $event })" @update:pinned="win.setOnTop($event); update({ onTop: $event })" @open="session.save().then(() => notes.showNote(note))" @minimize="showTab()" @close="close"
     >
       <NfNoteText
-        ref="text" hide-title :note-id="session.id" :html="session.note.value.notes ?? ''" :spellcheck="state.settings.spellcheck" @ready="editor = $event" @open-link="platform.openUrl"
+        ref="text" v-bind="images" hide-title :note-id="session.id" :html="session.note.value.notes ?? ''" :spellcheck="state.settings.spellcheck" @ready="editor = $event" @open-link="platform.openUrl"
         @update:html="session.type({ notes: $event })"
       />
       <div v-if="focused" class="app-sticky__color" @mousedown.prevent>
@@ -166,5 +170,6 @@ async function release(event: PointerEvent) {
         </NfPopover>
       </div>
     </NfStickyNote>
+    <Messages v-if="!sticky.minimized" />
   </template>
 </template>

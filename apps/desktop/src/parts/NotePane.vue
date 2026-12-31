@@ -23,7 +23,8 @@ import FolderChoice from "./FolderChoice.vue";
 import NoteDetails from "./NoteDetails.vue";
 import PlaceEditor from "./PlaceEditor.vue";
 import Popup from "./Popup.vue";
-import { addShot, attachBlob, shotSources, type ShotSource } from "./screenshots";
+import { noteImages } from "./note-images";
+import { addShot, shotSources, type ShotSource } from "./screenshots";
 import Shot from "./Shot.vue";
 import TagInput from "./TagInput.vue";
 
@@ -41,6 +42,7 @@ const props = defineProps<{
 const emit = defineEmits<{ search: [tag: string]; deleted: []; open: [note: { url: string; id: string }] }>();
 const app = useApp();
 const { platform, notes, state } = app;
+const images = noteImages(app);
 
 const editor = shallowRef<NoteEditor | null>(null);
 const text = ref<InstanceType<typeof NfNoteText>>();
@@ -133,6 +135,7 @@ async function remove() {
 
 async function chooseShot(source: string) {
   shotMenu.value = false;
+  if (source === "in-text") return chooseImage();
   const { session } = props;
   const result = await addShot(app, session, source as ShotSource);
   if (result === "not-allowed") captureHelp.value = true;
@@ -144,14 +147,14 @@ async function showLastShot(session: NoteSession) {
   await nextTick();
   Array.from(scroller.value?.querySelectorAll(".app-shot:not(.app-shot--add)") ?? []).pop()?.scrollIntoView({ block: "nearest" });
 }
-/** An image pasted in the text becomes a screenshot of the note */
-function onPaste(event: ClipboardEvent) {
-  const file = Array.from(event.clipboardData?.files ?? []).find(({ type }) => type.startsWith("image/"));
-  if (!file || event.clipboardData?.types.includes("text/html")) return;
-  event.preventDefault();
-  event.stopPropagation();
+/** Next to the attachments: a picture among the words, where the caret is */
+const attachItems = computed(() => [...shotSources(app), { id: "in-text", label: uiText("format.image"), icon: "image", separated: true }]);
+async function chooseImage() {
   const { session } = props;
-  void attachBlob(app, session, file).then((isAttached) => { if (isAttached) void showLastShot(session); });
+  const blob = await platform.pickImage().catch(() => { images.onImageProblem("not-valid"); return null; });
+  if (!blob) return;
+  if (session !== props.session) return images.onImageProblem("gone");
+  await editor.value?.insertImages([blob]);
 }
 async function removeShot(id: string) {
   openShot.value = null;
@@ -220,8 +223,8 @@ onBeforeUnmount(() => {
       </div>
     </header>
 
-    <div v-if="!(covers && detailsOpen)" class="app-pane__main">
-      <div ref="scroller" class="app-pane__scroll" @paste.capture="onPaste">
+    <div v-if="!(covers && detailsOpen)" class="app-pane__main" @dragover="text?.allowBelow($event)" @drop="text?.dropBelow($event)">
+      <div ref="scroller" class="app-pane__scroll">
         <div class="app-pane__text" :class="alone && 'app-pane__text--alone'">
           <NfNotice v-if="archived" icon="archive" :title="t('note.archived')">
             {{ t("note.archivedText") }}
@@ -232,7 +235,7 @@ onBeforeUnmount(() => {
             <template #action><NfButton variant="secondary" @click="emit('open', other)">{{ t("note.existsOpen") }}</NfButton></template>
           </NfNotice>
           <NfNoteText
-            ref="text" :note-id="session.id" :title="note.title" :html="note.notes ?? ''" :spellcheck="state.settings.spellcheck" @ready="editor = $event" @link="linkOpen = true"
+            ref="text" v-bind="images" :note-id="session.id" :title="note.title" :html="note.notes ?? ''" :spellcheck="state.settings.spellcheck" @ready="editor = $event" @link="linkOpen = true"
             @open-link="platform.openUrl" @update:title="session.type({ title: $event })" @update:html="saveText"
           >
             <div v-if="!alone" class="app-meta">
@@ -264,14 +267,14 @@ onBeforeUnmount(() => {
             <button v-for="shot in shots" :key="shot.id" type="button" class="app-shot" :title="t('shots.open')" @click="openShot = shot"><Shot :id="shot.id" :alt="t('shots.title')" /></button>
             <NfPopover v-if="!alone">
               <template #button="{ toggle }"><button type="button" class="app-shot app-shot--add" @click="toggle"><NfIcon name="camera" :size="22" />{{ t("shots.attach") }}</button></template>
-              <template #default="{ close }"><NfMenu :items="shotSources(app)" :label="t('shots.attachLong')" @select="close(); chooseShot($event)" /></template>
+              <template #default="{ close }"><NfMenu :items="attachItems" :label="t('shots.attachLong')" @select="close(); chooseShot($event)" /></template>
             </NfPopover>
           </div>
         </div>
       </div>
       <div class="app-format">
         <NfPopover v-model:open="shotMenu">
-          <template #button><NfFormatBar :editor="editor" screenshot @link="linkOpen = true" @screenshot="shotMenu = true" @spellcheck="notes.changeSettings({ spellcheck: $event })" /></template>
+          <template #button><NfFormatBar :editor="editor" image screenshot @link="linkOpen = true" @image="chooseImage" @screenshot="shotMenu = true" @spellcheck="notes.changeSettings({ spellcheck: $event })" /></template>
           <NfMenu :items="shotSources(app)" :label="t('shots.attachLong')" @select="chooseShot" />
         </NfPopover>
       </div>
