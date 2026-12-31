@@ -39,6 +39,8 @@ VITE_TEST_STORE=1 npm run build > "$RESULTS/web.log"
 npx cap sync ios >> "$RESULTS/web.log"
 cd ios/App
 xcrun simctl uninstall "$DEVICE" eu.notefox.app || true
+# A new simulator explains how to write by sliding a finger, over the keys which the test needs
+xcrun simctl spawn "$DEVICE" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
 run build 60 build-for-testing
 if [ -z "$(find "$DATA/Build/Products" -path "*Notefox.app/PlugIns/Notefox Extension.appex/manifest.json")" ]; then
     echo "error: the Safari extension is not in the app" >&2
