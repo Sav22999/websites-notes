@@ -256,7 +256,8 @@ jobs:
       - name: Try it on an iPad
         run: apps/mobile/scripts/test-ios.sh "$(tools/ci/simulator.sh "iPad Pro 11-inch (M5)")" results/ipad
       - name: Try the subscription with the local store
-        # The store of a simulator often does not answer: it is a warning, not the reason to refuse the app
+        # Only when started by hand: on these machines the store of a simulator can hang until the time of the whole job is over
+        if: github.event_name == 'workflow_dispatch'
         continue-on-error: true
         timeout-minutes: 20
         run: apps/mobile/scripts/test-ios.sh "$(tools/ci/simulator.sh "iPhone 18 Pro")" results/iphone store
