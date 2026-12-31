@@ -57,8 +57,9 @@ export async function startDesktop(app: App & { engine: Service }): Promise<void
   const report = (error: unknown) => console.error("[desktop]", error);
   watch(locale, () => void platform.setMenu?.(buildMacMenu(), (id) => void runCommand(id)).catch(report), { immediate: true });
   watch([locale, () => state.settings.tray], ([, tray]) => {
-    void platform.setTray(tray ? buildTrayMenu() : null, "Notefox", (icon) => void openQuick(icon), (id) => void runCommand(id)).catch(report);
+    void platform.setTray(tray ? buildTrayMenu() : null, state.settings.trayIcon, "Notefox", (icon) => void openQuick(icon), (id) => void runCommand(id)).catch(report);
   }, { immediate: true });
+  watch(() => state.settings.trayIcon, (icon) => void platform.setTrayIcon(icon).catch(report));
   const registered = await platform.setGlobalShortcut(state.settings.quickNoteShortcut || null, () => void openQuick(null)).catch(() => false);
   if (!registered) console.warn("[desktop] the shortcut of the quick note is used by another app");
 

@@ -16,7 +16,7 @@ const search = ref<InstanceType<typeof NfSearchBar>>();
 defineExpose({ focusSearch: () => search.value?.focus() });
 /** What can be found in each page */
 const CONTENT: Record<SettingsPage, AppText[]> = {
-  general: ["settings.autostart", platform.os === "mac" ? "settings.tray.mac" : "settings.tray", "settings.quickShortcut", "settings.reopen", "settings.multiple", "settings.confirm", "settings.spellcheck", "settings.language"],
+  general: ["settings.autostart", platform.os === "mac" ? "settings.tray.mac" : "settings.tray", platform.os === "mac" ? "settings.trayIcon.mac" : "settings.trayIcon", "settings.quickShortcut", "settings.reopen", "settings.multiple", "settings.confirm", "settings.spellcheck", "settings.language"],
   look: ["settings.theme", "settings.font", "settings.size"],
   stickies: ["settings.stickyTheme", "settings.stickyOpacity", "settings.stickyOnTop"],
   shortcuts: ["settings.shortcuts"],

@@ -10,6 +10,7 @@ import { useMain } from "../main-state";
 import { showApiError } from "../errors";
 import { useDevices } from "../parts/devices";
 import ThemeChoice from "../parts/ThemeChoice.vue";
+import TrayIconList from "../parts/TrayIconList.vue";
 import { describeSync } from "../sync-view";
 import { t, type AppText } from "../texts";
 import { MESSAGES } from "../windows";
@@ -23,6 +24,7 @@ function setting<Key extends keyof AppSettings>(key: Key) {
   return computed({ get: () => state.settings[key], set: (value) => set({ [key]: value } as Partial<AppSettings>) });
 }
 const tray = setting("tray");
+const trayIcon = setting("trayIcon");
 const reopen = setting("reopenStickies");
 const multiple = setting("multipleNotes");
 const confirm = setting("confirmDelete");
@@ -75,6 +77,10 @@ const links: [icon: string, text: AppText, url: string][] = [
       <NfSettingsGroup :title="t('settings.general')">
         <NfSettingRow icon="laptop" :name="t('settings.autostart')" :help="t('settings.autostartText')" :model-value="autostart" @update:model-value="setAutostart" />
         <NfSettingRow v-model="tray" icon="page" :name="t(platform.os === 'mac' ? 'settings.tray.mac' : 'settings.tray')" :help="t('settings.trayText')" />
+        <div v-if="tray" class="app-tray-row">
+          <NfSettingRow icon="theme" :name="t(platform.os === 'mac' ? 'settings.trayIcon.mac' : 'settings.trayIcon')" :help="t(`settings.trayIconText.${platform.os}`)" />
+          <TrayIconList v-model="trayIcon" />
+        </div>
         <NfSettingRow icon="keyboard" :name="t('settings.quickShortcut')" :help="t('settings.quickShortcutText')" :value="showShortcut(state.settings.quickNoteShortcut, platform.os) || t('settings.shortcutOff')" opens @open="shortcutOpen = true" />
         <NfSettingRow v-model="reopen" icon="sticky-open" :name="t('settings.reopen')" :help="t('settings.reopenText')" />
         <NfSettingRow v-model="multiple" icon="all-notes" :name="t('settings.multiple')" :help="t('settings.multipleText')" />
