@@ -66,6 +66,8 @@ const en: Record<AppText, string> = {
   "new.addressError": "Write an address, for example notefox.eu", "new.empty": "Write a title or a text", "new.discard": "Leave this note?",
   "new.discardText": "What you have written is not saved.", "new.discardConfirm": "Do not save",
 
+  "picture.noRoom": "There is no room for the picture", "picture.noRoomText": "The text of all the synced notes can take 1.5 MB. Use “Attach” under the note: attachments do not count.",
+  "picture.notInserted": "Picture not inserted", "picture.notValidText": "Notefox cannot read it. Try another one.", "picture.goneText": "The note was closed before. Open it again and retry.",
   "image.count": "Screenshot {index} of {count}", "image.linked": "Linked to an element of the page", "image.detach": "Remove from the note",
   "image.detachText": "The screenshot is deleted from your other devices too.", "image.detachTitle": "Delete the screenshot?",
   "image.loading": "Downloading the screenshot…", "image.missing": "It is not on this device yet", "image.missingText": "It is downloaded when the connection is back.",

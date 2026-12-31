@@ -64,6 +64,8 @@ const it = {
   "new.addressError": "Scrivi un indirizzo, per esempio notefox.eu", "new.empty": "Scrivi un titolo o un testo", "new.discard": "Lasciare la nota?",
   "new.discardText": "Quello che hai scritto non viene salvato.", "new.discardConfirm": "Non salvare",
 
+  "picture.noRoom": "Non c’è posto per l’immagine", "picture.noRoomText": "Nel testo di tutte le note sincronizzate ci stanno 1,5 MB. Usa «Allega» sotto la nota: gli allegati non contano.",
+  "picture.notInserted": "Immagine non inserita", "picture.notValidText": "Notefox non riesce a leggerla. Prova con un’altra.", "picture.goneText": "La nota si è chiusa prima. Riaprila e riprova.",
   "image.count": "Screenshot {index} di {count}", "image.linked": "Collegato a un elemento della pagina", "image.detach": "Togli dalla nota",
   "image.detachText": "Lo screenshot si elimina anche dagli altri dispositivi.", "image.detachTitle": "Eliminare lo screenshot?",
   "image.loading": "Scarico lo screenshot…", "image.missing": "Non è ancora su questo dispositivo", "image.missingText": "Si scarica quando torna la connessione.",

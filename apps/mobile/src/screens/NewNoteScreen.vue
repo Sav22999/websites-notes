@@ -9,6 +9,7 @@ import AppSheet from "../components/AppSheet.vue";
 import TagEditor from "../components/TagEditor.vue";
 import { readAddress, textToHtml } from "../app/address";
 import { ask, showMessage } from "../app/messages";
+import { useNotePictures } from "../app/note-pictures";
 import { leavePage, openLayer, replace, type NewNote } from "../app/navigation";
 import { screenshots, store } from "../app/notefox";
 import { settings } from "../app/settings";
@@ -33,6 +34,7 @@ const scroller = ref<HTMLElement>();
 const input = ref<HTMLInputElement>();
 /** Pictures chosen before the note exists */
 const images = shallowRef<PreparedImage[]>([]);
+const { picker, hasRoomFor, onProblem, insert, choosePicture } = useNotePictures(() => editor.value);
 
 async function addImages(event: Event) {
   const field = event.target as HTMLInputElement;
@@ -100,7 +102,7 @@ onBeforeUnmount(() => release?.());
     <h1 class="m-page-title">{{ text("new.title") }}</h1>
     <AddressFields v-model:kind="kind" v-model:address="address" :error="error" @update:address="error = ''" @update:kind="error = ''" />
     <NfNoteText
-      note-id="new" :title="title" :html="html" :spellcheck="settings.spellcheck" @ready="editor = $event" @link="sheet = 'link'" @open-link="openAddress" @update:title="title = $event"
+      note-id="new" :title="title" :html="html" :spellcheck="settings.spellcheck" :has-room-for="hasRoomFor" @image-problem="onProblem" @ready="editor = $event" @link="sheet = 'link'" @open-link="openAddress" @update:title="title = $event"
       @update:html="html = $event"
     />
     <div class="m-tags">
@@ -112,7 +114,8 @@ onBeforeUnmount(() => release?.());
     <div v-if="images.length" class="m-images"><img v-for="(image, index) in images" :key="index" :src="image.data" alt="" class="m-images__waiting"></div>
   </div>
   <input ref="input" type="file" accept="image/*" multiple hidden @change="addImages">
-  <div class="m-format"><NfFormatBar :editor="editor" hide-history @link="sheet = 'link'" @spellcheck="settings.spellcheck = $event" /></div>
+  <input ref="picker" type="file" accept="image/*" multiple hidden @change="insert">
+  <div class="m-format"><NfFormatBar :editor="editor" hide-history image @link="sheet = 'link'" @image="choosePicture" @spellcheck="settings.spellcheck = $event" /></div>
   <ColorSheet v-if="sheet === 'color'" v-model="color" @close="sheet = null" />
   <FolderPicker v-if="sheet === 'folder'" v-model="folder" @close="sheet = null" />
   <AppSheet v-if="sheet === 'tags'" :title="text('tags.title')" @close="tagEditor?.finish(); sheet = null" @submit="tagEditor?.finish(); sheet = null">
