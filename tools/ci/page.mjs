@@ -111,14 +111,19 @@ class CdpPage extends Page {
 }
 
 /** @param {number} port where DevTools answers @param {number} [seconds] how long the app can take to start */
-export async function connectCdp(port, seconds = 90) {
-  const target = await waitFor(`the page of the app on port ${port}`, async () => {
+export function connectCdp(port, seconds = 90) {
+  return waitFor(`the page of the app on port ${port}`, async () => {
     const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-    return list.find(({ type, url, webSocketDebuggerUrl }) => type === "page" && webSocketDebuggerUrl && !url.startsWith("devtools:") && url !== "about:blank");
+    const target = list.find(({ type, url, webSocketDebuggerUrl }) => type === "page" && webSocketDebuggerUrl && !url.startsWith("devtools:") && url !== "about:blank");
+    if (!target) return null;
+    const socket = new WebSocket(target.webSocketDebuggerUrl.replace("localhost", "127.0.0.1"));
+    await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = () => reject(new Error("DevTools refused the connection")); });
+    const page = new CdpPage(socket);
+    // While the app is starting the page can move to another process: this connection would stay with the old one, which never answers
+    if (await Promise.race([page.evaluate("document.readyState === 'complete'").catch(() => false), sleep(5000)])) return page;
+    page.close();
+    return null;
   }, seconds);
-  const socket = new WebSocket(target.webSocketDebuggerUrl.replace("localhost", "127.0.0.1"));
-  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = () => reject(new Error("DevTools refused the connection")); });
-  return new CdpPage(socket);
 }
 
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
