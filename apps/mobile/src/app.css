@@ -99,6 +99,9 @@ html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: non
 /* Side navigation of the tablets */
 .m-app .m-side { flex: none; height: 100%; overflow-y: auto; border-radius: 0; padding-top: calc(var(--safe-top) + 12px); padding-bottom: calc(var(--safe-bottom) + 12px); padding-left: calc(var(--safe-left) + 10px); }
 .m-app .m-side.nf-sidebar { width: calc(248px + var(--safe-left)); display: flex; flex-direction: column; }
+/* Room for a finger */
+.m-app .m-side.nf-sidebar .nf-sidebar__folder { min-height: 44px; }
+.m-app .m-side.nf-sidebar .nf-sidebar__arrow { width: 44px; }
 .m-app .m-side.nf-rail { width: calc(96px + var(--safe-left)); }
 .m-side__logo { align-self: flex-start; margin: 2px 0 14px 8px; }
 .m-side__account { display: flex; align-items: center; gap: var(--space-8); margin-top: auto; padding: var(--space-12) 0 0 var(--space-8); }
