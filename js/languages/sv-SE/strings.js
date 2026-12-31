@@ -469,7 +469,6 @@ strings[lang] = {
     "formatting-bar-title": "Formateringsfält i popupfönstret",
     "formatting-bar-text": "Utan det fungerar kortkommandona ändå.",
     "formatting-buttons-title": "Knappar att visa",
-    "formatting-buttons-text": "Textfärg, överstrykningspenna, rubriker, listor och kod finns alltid med.",
     "more-group": "Mer",
     "confirm-delete-title": "Fråga före borttagning",
     "confirm-delete-text": "Även utan frågan kan du ångra direkt efteråt.",

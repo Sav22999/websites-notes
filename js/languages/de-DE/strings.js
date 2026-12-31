@@ -469,7 +469,6 @@ strings[lang] = {
     "formatting-bar-title": "Formatierungsleiste im Popup",
     "formatting-bar-text": "Ohne sie funktionieren die Tastenkürzel trotzdem.",
     "formatting-buttons-title": "Angezeigte Schaltflächen",
-    "formatting-buttons-text": "Textfarbe, Textmarker, Überschriften, Listen und Code sind immer da.",
     "more-group": "Mehr",
     "confirm-delete-title": "Vor dem Löschen nachfragen",
     "confirm-delete-text": "Auch ohne Nachfrage kannst du es direkt danach rückgängig machen.",

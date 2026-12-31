@@ -469,7 +469,6 @@ strings[lang] = {
     "formatting-bar-title": "Formateringslinje i popup-vinduet",
     "formatting-bar-text": "Uten den virker hurtigtastene fortsatt.",
     "formatting-buttons-title": "Knapper som vises",
-    "formatting-buttons-text": "Tekstfarge, markeringstusj, overskrifter, lister og kode er alltid med.",
     "more-group": "Mer",
     "confirm-delete-title": "Spør før sletting",
     "confirm-delete-text": "Selv uten spørsmålet kan du angre rett etterpå.",

@@ -469,7 +469,6 @@ strings[lang] = {
     "formatting-bar-title": "彈出式視窗中的格式列",
     "formatting-bar-text": "即使沒有它，鍵盤快速鍵仍然有效。",
     "formatting-buttons-title": "要顯示的按鈕",
-    "formatting-buttons-text": "文字顏色、螢光筆、標題、清單和程式碼一律顯示。",
     "more-group": "更多",
     "confirm-delete-title": "刪除前先詢問",
     "confirm-delete-text": "即使不詢問，刪除後也可以立即復原。",

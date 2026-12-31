@@ -469,7 +469,6 @@ strings[lang] = {
     "formatting-bar-title": "Formatting bar in the popup",
     "formatting-bar-text": "Without it, the keyboard shortcuts still work.",
     "formatting-buttons-title": "Buttons to show",
-    "formatting-buttons-text": "Text colour, highlighter, headings, lists and code are always there.",
     "more-group": "More",
     "confirm-delete-title": "Ask before deleting",
     "confirm-delete-text": "Even without the question, you can undo right after.",

@@ -478,7 +478,6 @@ strings[lang] = {
     "formatting-bar-title": "Barra de formatação no pop-up",
     "formatting-bar-text": "Sem ela, os atalhos de teclado continuam a funcionar.",
     "formatting-buttons-title": "Botões a mostrar",
-    "formatting-buttons-text": "Cor do texto, marcador, títulos, listas e código estão sempre presentes.",
     "more-group": "Mais",
     "confirm-delete-title": "Perguntar antes de eliminar",
     "confirm-delete-text": "Mesmo sem a pergunta, podes anular logo a seguir.",
