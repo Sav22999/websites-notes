@@ -307,14 +307,22 @@ export class NoteStore {
     this.commit({ versions: this.state.versions.filter((other) => other !== version) }, false);
   }
 
-  /** Replace all the notes (import): the caller has already merged them */
+  /** Replace all the notes (import): the caller has already merged them. The texts which change stay among the versions */
   replaceAll(changes: { websites: Websites; archive: Websites; labels: any; settings?: any }): void {
+    const before = this.list();
     this.commit({
       websites: reuseNotes(clean(changes.websites), this.state.websites),
       "websites-archive": reuseNotes(clean(changes.archive), this.state["websites-archive"]),
       "labels-registry": normalizeLabelsRegistry(changes.labels),
       settings: this.state.settings ?? changes.settings ?? null,
     });
+    const replaced = before.filter((item) => {
+      const now = this.get(item);
+      return now && now.note !== item.note && getNoteFingerprint(now.note) !== getNoteFingerprint(item.note);
+    });
+    if (replaced.length === 0) return;
+    const versions = replaced.map(({ url, id, note }): NoteVersion => ({ url, id, note, at: this.date(), reason: "replaced" }));
+    this.commit({ versions: [...versions, ...this.state.versions] }, false);
   }
 
   // Synchronisation

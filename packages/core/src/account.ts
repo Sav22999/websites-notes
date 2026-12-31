@@ -190,6 +190,36 @@ export class Account {
     return answer;
   }
 
+  /** Code by email at every sign-in. null: the server did not answer */
+  async getTwoFactor(): Promise<boolean | null> {
+    const { ok, data } = await this.call("otp/status");
+    return ok ? data?.["otp-enabled"] === true : null;
+  }
+
+  enableTwoFactor(password: string): Promise<ApiResult> {
+    return this.call("otp/enable", { password, email: this.current?.email });
+  }
+
+  /** Turning it off needs the password and a code sent by email */
+  requestTwoFactorOff(password: string): Promise<ApiResult> {
+    return this.call("otp/disable", { password, email: this.current?.email });
+  }
+
+  confirmTwoFactorOff(password: string, code: string): Promise<ApiResult> {
+    return this.call("otp/disable/verify", { password, email: this.current?.email, "verification-code": code.trim().toUpperCase() });
+  }
+
+  async isSavAccountLinked(): Promise<boolean | null> {
+    const { ok, data } = await this.call("savaccount/status");
+    return ok && data?.enabled === true ? data.linked === true : null;
+  }
+
+  /** Space of the screenshots in the account, in bytes */
+  async getScreenshotSpace(): Promise<{ used: number; quota: number } | null> {
+    const { ok, data } = await this.call("attachments/usage", { service: "notefox" });
+    return ok && typeof data?.used === "number" && data.quota > 0 ? { used: data.used, quota: data.quota } : null;
+  }
+
   requestDeletion(password: string): Promise<ApiResult> {
     return this.api.call("delete", { email: this.current?.email, password });
   }
