@@ -648,6 +648,14 @@
     }
 }
 
+/*
+ * Firefox for Android: a see-through sheet which cuts its icons at round corners can stop the drawing
+ * of the whole screen. There nothing is cut: the round corners are on the parts at the edges
+ */
+:is(#_, .notefox-sticky)[data-android] .notefox-sheet { overflow: visible !important; }
+:is(#_, .notefox-sticky)[data-android] .notefox-bar { border-radius: 15px 15px 0 0 !important; }
+:is(#_, .notefox-sticky)[data-android] .notefox-foot { border-radius: 0 0 15px 15px !important; }
+
 :is(#_, .notefox-sticky, .notefox-sticky-tab)[hidden], :is(#_, .notefox-sticky) [hidden] {
     display: none !important;
 }
