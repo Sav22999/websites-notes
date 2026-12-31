@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		7E57A0C1D2E3F4A5B6C7D806 /* NoteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E57A0C1D2E3F4A5B6C7D805 /* NoteTests.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
@@ -79,6 +80,8 @@
 		42DF9A89885EDC26293F28C5 /* Notefox Share */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Notefox Share.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		149CC202D1725C7D582FEC4C /* Notefox Extension */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Notefox Extension.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		6486FB8A9159633112AA29EA /* Notefox Tests */ = {isa = PBXFileReference; explicitFileType = "wrapper.cfbundle"; includeInIndex = 0; path = "Notefox Tests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		7E57A0C1D2E3F4A5B6C7D805 /* NoteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NoteTests.swift"; sourceTree = "<group>"; };
+		7E57A0C1D2E3F4A5B6C7D808 /* Notefox UI Tests */ = {isa = PBXFileReference; explicitFileType = "wrapper.cfbundle"; includeInIndex = 0; path = "Notefox UI Tests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -111,6 +114,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7E57A0C1D2E3F4A5B6C7D803 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -123,6 +133,7 @@
 				E74C6F88EE64DEEBAA76C21E,
 				8007386E4F87FE119D2CFF27,
 				687D87D88B908002C79D54F9,
+				7E57A0C1D2E3F4A5B6C7D809,
 				6C3FFC5292A1655628B30F84,
 				504EC3051FED79650016851F /* Products */,
 			);
@@ -199,6 +210,14 @@
 				9233AEBA57222918BB854E51,
 			);
 			path = "Tests";
+			sourceTree = "<group>";
+		};
+		7E57A0C1D2E3F4A5B6C7D809 /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				7E57A0C1D2E3F4A5B6C7D805 /* NoteTests.swift */,
+			);
+			path = "UITests";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -280,6 +299,24 @@
 			productReference = 6486FB8A9159633112AA29EA;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		7E57A0C1D2E3F4A5B6C7D801 /* Notefox UI Tests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7E57A0C1D2E3F4A5B6C7D80C;
+			buildPhases = (
+				7E57A0C1D2E3F4A5B6C7D802,
+				7E57A0C1D2E3F4A5B6C7D803,
+				7E57A0C1D2E3F4A5B6C7D804,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7E57A0C1D2E3F4A5B6C7D80A,
+			);
+			name = "Notefox UI Tests";
+			productName = "Notefox UI Tests";
+			productReference = 7E57A0C1D2E3F4A5B6C7D808;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -289,6 +326,10 @@
 				LastSwiftUpdateCheck = 2730;
 				LastUpgradeCheck = 2730;
 				TargetAttributes = {
+					7E57A0C1D2E3F4A5B6C7D801 = {
+						CreatedOnToolsVersion = 27.3;
+						TestTargetID = 504EC3031FED79650016851F;
+					};
 					D42290120FFA861D5C989CC8 = {
 						CreatedOnToolsVersion = 27.3;
 						TestTargetID = 504EC3031FED79650016851F;
@@ -321,6 +362,7 @@
 				ACBD52EC14C341EA772DD46C,
 				B773E28B98E2242776AACBE7,
 				D42290120FFA861D5C989CC8,
+				7E57A0C1D2E3F4A5B6C7D801,
 			);
 		};
 /* End PBXProject section */
@@ -365,6 +407,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				F2F8CC8148F4C8B3D4484300,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7E57A0C1D2E3F4A5B6C7D804 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -413,6 +462,14 @@
 			files = (
 				0112BD13084A395B055DDCFE,
 				1939EF80537E21C1904BA9C2,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7E57A0C1D2E3F4A5B6C7D802 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7E57A0C1D2E3F4A5B6C7D806,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -696,6 +753,28 @@
 			};
 			name = Release;
 		};
+		7E57A0C1D2E3F4A5B6C7D80D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = eu.notefox.app.UITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = App;
+			};
+			name = Debug;
+		};
+		7E57A0C1D2E3F4A5B6C7D80E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = eu.notefox.app.UITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = App;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -744,6 +823,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		7E57A0C1D2E3F4A5B6C7D80C = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7E57A0C1D2E3F4A5B6C7D80D,
+				7E57A0C1D2E3F4A5B6C7D80E,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin PBXShellScriptBuildPhase section */
@@ -765,6 +853,13 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXContainerItemProxy section */
+		7E57A0C1D2E3F4A5B6C7D80B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 504EC3031FED79650016851F;
+			remoteInfo = App;
+		};
 		AAA9BDB99ECA335E0265A705 = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 504EC2FC1FED79650016851F;
@@ -803,6 +898,11 @@
 			isa = PBXTargetDependency;
 			target = B773E28B98E2242776AACBE7;
 			targetProxy = DC8EA17EBB18A598FD75889B;
+		};
+		7E57A0C1D2E3F4A5B6C7D80A = {
+			isa = PBXTargetDependency;
+			target = 504EC3031FED79650016851F /* App */;
+			targetProxy = 7E57A0C1D2E3F4A5B6C7D80B /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
