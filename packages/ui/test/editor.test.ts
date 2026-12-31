@@ -209,6 +209,26 @@ describe("history and saving", () => {
     expect(saved).toEqual([]);
   });
 
+  it("does not lose what is being written when the note changes on another device", () => {
+    editor.setHtml("ciao");
+    caretAfter("ciao");
+    type(" mondo");
+    vi.advanceTimersByTime(100);
+    editor.updateHtml("ciao a tutti");
+    expect(editor.getHtml()).toBe("ciao mondo");
+    expect(saved).toEqual(["ciao mondo"]);
+    // Nothing is waiting now: the next change of the other device is shown
+    editor.updateHtml("ciao a tutti e due");
+    expect(editor.getHtml()).toBe("ciao a tutti e due");
+
+    root.dispatchEvent(new Event("compositionstart"));
+    caretAfter("due");
+    type("´");
+    editor.updateHtml("altro");
+    expect(editor.getHtml()).toBe("ciao a tutti e due´");
+    root.dispatchEvent(new Event("compositionend"));
+  });
+
   it("does not save an invisible character", () => {
     editor.setHtml("ciao");
     caretAfter("ciao");
