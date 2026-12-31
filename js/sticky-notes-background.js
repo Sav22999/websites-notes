@@ -121,6 +121,15 @@ async function answerStickyFont(name) {
     return btoa(text);
 }
 
+/**
+ * The style is added when the page asks for the notes the first time, and not together with the
+ * scripts: a page which changes in the meantime would have the notes without their style.
+ */
+async function answerStickyPage(message, tab) {
+    if (message.first === true) await addFilesToPage(tab.id, ["css/inject/sticky-notes.css"], []);
+    return answerStickyNotes(tab);
+}
+
 let stickyQueue = Promise.resolve();
 
 /**
@@ -183,7 +192,7 @@ async function refreshStickyNotes(websites = websites_json) {
         });
         if (known === true || !open || tab_id !== id || tab_url !== url) return;
         const texts = Array.from(new Set(["en", languageToUse])).map((language) => "js/languages/" + LANGUAGE_FOLDERS[language] + "/strings.js");
-        await addFilesToPage(id, ["css/inject/sticky-notes.css"],
+        await addFilesToPage(id, [],
             ["js/platform.js", "js/languages.js", ...texts, "js/ui-icons.js", "js/note-html.js", "js/note-typing.js", "js/inject/sticky-notes.js"]);
     } catch (e) {
         if (!isExpectedInjectionError(e)) {
@@ -208,7 +217,7 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
     if (message.from !== "sticky") return;
     let task;
-    if (message.ask === "notes") task = isUnlocked().then((unlocked) => unlocked ? answerStickyNotes(sender.tab) : {notes: []});
+    if (message.ask === "notes") task = isUnlocked().then((unlocked) => unlocked ? answerStickyPage(message, sender.tab) : {notes: []});
     else if (message.ask === "font") task = answerStickyFont(message.font);
     else if (message.open === true) task = openNoteInNotefox(message.note, sender.tab);
     else if (message.data !== undefined) task = saveStickyNote(message.note, message.data);

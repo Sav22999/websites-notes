@@ -10,6 +10,8 @@
         window.notefoxStickyNotes();
         return;
     }
+    //the page has changed while the files were being added: when it's ready they are added again
+    if (typeof uiIcon !== "function" || typeof getString !== "function" || typeof cleanNoteHtml !== "function" || typeof createNoteTyping !== "function" || strings["en"] === undefined) return;
 
     const THEMES = {yellow: "#fffd7d", lime: "#d4f7a6", cyan: "#b3f0ff", pink: "#ffccff", white: "#f5f5f5", black: "#333333"};
     const TYPES = ["global-label", "domain-label", "page-label", "subdomain-label"];
@@ -29,6 +31,7 @@
 
     let loading = false;
     let loadAgain = false;
+    let styled = false;
     let watched = null;
     let restored = 0;
     const fonts = {};
@@ -42,8 +45,11 @@
         }
         loading = true;
         try {
-            const answer = await browser.runtime.sendMessage({from: "sticky", ask: "notes"});
-            if (answer) show(answer);
+            const answer = await browser.runtime.sendMessage({from: "sticky", ask: "notes", first: !styled});
+            if (answer) {
+                styled = true;
+                show(answer);
+            }
         } catch (e) {
             //the add-on has been updated or removed
         }

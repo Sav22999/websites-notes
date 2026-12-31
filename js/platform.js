@@ -78,11 +78,18 @@ async function runInPage(tabId, func, ...args) {
 async function addFilesToPage(tabId, styles, scripts) {
     if (browser.scripting !== undefined && browser.scripting.executeScript !== undefined) {
         if (styles.length > 0) await browser.scripting.insertCSS({target: {tabId: tabId}, files: styles, origin: "USER"});
-        await browser.scripting.executeScript({target: {tabId: tabId}, files: scripts});
+        if (scripts.length > 0) await browser.scripting.executeScript({target: {tabId: tabId}, files: scripts});
         return;
     }
     for (const file of styles) await browser.tabs.insertCSS(tabId, {file: "/" + file, cssOrigin: "user"});
-    for (const file of scripts) await browser.tabs.executeScript(tabId, {file: "/" + file});
+    for (const file of scripts) {
+        try {
+            await browser.tabs.executeScript(tabId, {file: "/" + file});
+        } catch (e) {
+            //only some of the files were there: the ones which are already in the page don't run again
+            if (!/redeclaration/i.test(e.message)) throw e;
+        }
+    }
 }
 
 /**
