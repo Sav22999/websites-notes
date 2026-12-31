@@ -13,13 +13,16 @@ there. It starts with a push on the branch `apps`. Each job keeps for 7 days its
 
 The desktop packages which are tried are the ones to give to people: nothing is added to them.
 
+The test of iPhone and iPad also searches with two terms, with the keyboard of the system. The purchase is tried by itself with the local
+store of Xcode (`SubscriptionTests`): that store often does not answer in a simulator, so a failure is only a warning.
+
 ## Rules, because the repository is public
 
 - Nothing is signed and no secret is used. Permissions: only reading the code.
 - No `pull_request` or `pull_request_target`: only who can push starts the jobs.
 - Actions only from GitHub, each one fixed to a commit. To update one, change the commit and the version next to it.
-- Everybody can take the packages and read the logs. The Android app which is tried opens without a subscription (`VITE_TEST_STORE=1`):
-  it stays on the machine of the job and must never be among the packages.
+- Everybody can take the packages and read the logs. The Android, iPhone and iPad apps which are tried open without a subscription
+  (`VITE_TEST_STORE=1`): they stay on the machine of the job and must never be among the packages. The jobs check it.
 - `desktop.mjs`, `mac.mjs` and `linux.sh` use the real data folder of the app, so they refuse to start when `CI` is not set.
 
 ## The Safari extension
