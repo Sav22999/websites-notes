@@ -97,7 +97,7 @@ const it = {
 
   "settings.search": "Cerca nelle impostazioni…", "settings.signIn": "Accedi o registrati", "settings.signInText": "Facoltativo: ritrovi le note anche sugli altri dispositivi",
   "settings.subscription": "Abbonamento", "settings.look": "Aspetto", "settings.general": "Generale", "settings.data": "Dati", "settings.info": "Informazioni",
-  "settings.theme": "Tema", "settings.font": "Carattere delle note", "settings.textSize": "Dimensione del testo", "settings.language": "Lingua",
+  "settings.theme": "Tema", "settings.font": "Carattere delle note", "settings.textSize": "Dimensione del testo", "settings.formats": "Pulsanti della formattazione", "settings.language": "Lingua",
   "settings.tutorial": "Rivedi il tutorial", "settings.safari": "Estensione Safari", "settings.safariOn": "Attiva", "settings.safariOff": "Da attivare", "settings.safariUnknown": "Come si attiva",
   "settings.firefox": "Estensione per Firefox", "settings.firefoxText": "Le note mentre navighi con Firefox per Android",
   "settings.export": "Esporta dati…", "settings.import": "Importa dati…", "settings.about": "Informazioni su Notefox",

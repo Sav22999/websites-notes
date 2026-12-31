@@ -99,7 +99,7 @@ const en: Record<AppText, string> = {
 
   "settings.search": "Search the settings…", "settings.signIn": "Sign in or sign up", "settings.signInText": "Optional: find your notes on your other devices too",
   "settings.subscription": "Subscription", "settings.look": "Appearance", "settings.general": "General", "settings.data": "Data", "settings.info": "Information",
-  "settings.theme": "Theme", "settings.font": "Font of the notes", "settings.textSize": "Text size", "settings.language": "Language",
+  "settings.theme": "Theme", "settings.font": "Font of the notes", "settings.textSize": "Text size", "settings.formats": "Formatting buttons", "settings.language": "Language",
   "settings.tutorial": "See the tutorial again", "settings.safari": "Safari extension", "settings.safariOn": "On", "settings.safariOff": "To be turned on", "settings.safariUnknown": "How to turn it on",
   "settings.firefox": "Firefox extension", "settings.firefoxText": "Your notes while you browse with Firefox for Android",
   "settings.export": "Export data…", "settings.import": "Import data…", "settings.about": "About Notefox",

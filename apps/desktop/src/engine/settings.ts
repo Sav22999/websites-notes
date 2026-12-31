@@ -1,4 +1,4 @@
-import { NOTE_FONTS, STICKY_THEMES, toStickyTheme, toTheme, type NoteFont, type StickyTheme, type Theme } from "@notefox/ui";
+import { NOTE_FONTS, STICKY_THEMES, toHiddenFormats, toStickyTheme, toTheme, type FormatButton, type NoteFont, type StickyTheme, type Theme } from "@notefox/ui";
 import type { NoteOrder } from "@notefox/core";
 
 /** Colour of the icon in the menu bar or next to the clock. "auto" follows the bar */
@@ -19,6 +19,8 @@ export interface AppSettings {
   multipleNotes: boolean;
   confirmDelete: boolean;
   spellcheck: boolean;
+  /** The buttons taken out of the formatting bar */
+  hiddenFormats: FormatButton[];
   stickyTheme: StickyTheme;
   stickyOpacity: number;
   stickyOnTop: boolean;
@@ -33,7 +35,7 @@ export interface AppSettings {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   language: "auto", theme: "auto", noteFont: "Merienda", textSize: 1, tray: true, trayIcon: "auto", quickNoteShortcut: "Alt+CommandOrControl+N", reopenStickies: true,
-  multipleNotes: true, confirmDelete: true, spellcheck: true, stickyTheme: "yellow", stickyOpacity: 1, stickyOnTop: true, order: "newest",
+  multipleNotes: true, confirmDelete: true, spellcheck: true, hiddenFormats: [], stickyTheme: "yellow", stickyOpacity: 1, stickyOnTop: true, order: "newest",
   details: false, foldersOpen: false, welcomed: false,
 };
 
@@ -50,6 +52,7 @@ export function readSettings(saved: string | undefined): AppSettings {
   const result = settings as unknown as AppSettings;
   result.theme = toTheme(result.theme);
   result.stickyTheme = toStickyTheme(result.stickyTheme);
+  result.hiddenFormats = toHiddenFormats(result.hiddenFormats);
   if (!NOTE_FONTS.includes(result.noteFont)) result.noteFont = "Merienda";
   if (!TEXT_SIZES.includes(result.textSize)) result.textSize = 1;
   if (!TRAY_ICONS.includes(result.trayIcon)) result.trayIcon = "auto";

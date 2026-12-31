@@ -129,6 +129,7 @@ const en: Record<AppText, string> = {
   "settings.quickShortcut": "Shortcut for the quick note", "settings.quickShortcutText": "It works in every other app too",
   "settings.reopen": "Reopen the sticky notes at the start", "settings.reopenText": "They go back where you left them", "settings.multiple": "Several notes of each type", "settings.multipleText": "More than one note on the same page",
   "settings.confirm": "Ask before deleting a note", "settings.language": "Language", "settings.language.auto": "Same as the system", "settings.spellcheck": "Spell check",
+  "settings.formats": "Buttons of the formatting bar",
   "settings.theme": "Theme", "settings.allThemes": "All the themes", "settings.fewerThemes": "Fewer themes", "settings.font": "Font of the notes", "settings.fontText": "It changes the text of the notes, not the menus", "settings.size": "Text size",
   "size.0.85": "Small", "size.1": "Standard", "size.1.15": "Large", "size.1.3": "Very large", "size.1.5": "Largest",
   "theme.auto": "Same as the system", "theme.light": "Light", "theme.dark": "Dark", "theme.lighter": "Lighter", "theme.darker": "Darker", "theme.blue-light": "Light blue", "theme.blue-dark": "Dark blue",

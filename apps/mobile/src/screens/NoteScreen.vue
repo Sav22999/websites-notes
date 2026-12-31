@@ -110,7 +110,7 @@ function remove() {
       </div>
       <p class="m-hint">{{ text("note.updated", { date: updated }) }}</p>
     </div>
-    <div class="m-format"><NfFormatBar :editor="editor" hide-history image @link="sheet = 'link'" @image="choosePicture" @spellcheck="settings.spellcheck = $event" /></div>
+    <div class="m-format"><NfFormatBar :editor="editor" hide-history image :hidden="settings.hiddenFormats" @link="sheet = 'link'" @image="choosePicture" @spellcheck="settings.spellcheck = $event" /></div>
     <input ref="input" type="file" accept="image/*" multiple hidden @change="attach">
     <input ref="picker" type="file" accept="image/*" multiple hidden @change="insert">
     <NoteDetails

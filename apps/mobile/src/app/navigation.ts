@@ -3,7 +3,7 @@ import type { NoteRef } from "@notefox/core";
 import type { Section } from "@notefox/ui";
 
 export type SettingsPage =
-  | "account" | "sync" | "sign-in" | "sign-up" | "theme" | "font" | "text-size" | "language" | "safari" | "password" | "delete-account"
+  | "account" | "sync" | "sign-in" | "sign-up" | "theme" | "font" | "text-size" | "formats" | "language" | "safari" | "password" | "delete-account"
   | "two-factor" | "history" | "export" | "import" | "devices" | "about";
 
 /** What a new note starts from: the site which is open, or a page sent with Share */

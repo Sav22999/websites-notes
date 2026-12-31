@@ -1,5 +1,5 @@
 import { reactive, watch } from "vue";
-import { setLocale } from "@notefox/ui";
+import { setLocale, toHiddenFormats, type FormatButton } from "@notefox/ui";
 import type { NoteOrder } from "@notefox/core";
 import { keyValues } from "../native/platform";
 import { applyTheme } from "../native/system-bars";
@@ -17,6 +17,8 @@ export interface Settings {
   language: "system" | "it" | "en";
   order: NoteOrder;
   spellcheck: boolean;
+  /** The buttons taken out of the formatting bar */
+  hiddenFormats: FormatButton[];
   /** The folders are listed under their section in the sidebar */
   foldersOpen: boolean;
   /** The first start is over: tutorial, subscription and account have been shown */
@@ -25,7 +27,7 @@ export interface Settings {
 
 const KEY = "app-settings";
 export const settings = reactive<Settings>({
-  theme: "system", font: "Merienda", textSize: "standard", language: "system", order: "newest", spellcheck: true, foldersOpen: false, started: false,
+  theme: "system", font: "Merienda", textSize: "standard", language: "system", order: "newest", spellcheck: true, hiddenFormats: [], foldersOpen: false, started: false,
 });
 
 function applySettings(): void {
@@ -47,6 +49,7 @@ export async function loadSettings(): Promise<void> {
   } catch {
     // Not readable: the first values are good
   }
+  settings.hiddenFormats = toHiddenFormats(settings.hiddenFormats);
   applySettings();
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applySettings);
   watch(settings, () => {

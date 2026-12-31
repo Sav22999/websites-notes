@@ -10,7 +10,10 @@ let width = 2000;
 function mount(component: Component, props: Record<string, unknown>) {
   const state = reactive(props);
   app = createApp({ render: () => h(component, state) });
-  app.mount(document.body.appendChild(document.createElement("div")));
+  // the menus open inside .nf, the root of the design system
+  const root = document.body.appendChild(document.createElement("div"));
+  root.className = "nf";
+  app.mount(root.appendChild(document.createElement("div")));
   return state;
 }
 const buttons = () => [...document.querySelectorAll<HTMLElement>(".nf-format > div button")].map((button) => button.getAttribute("aria-label"));

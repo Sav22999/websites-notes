@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { NfButton, NfConnectedDevices, NfEmptyState, NfNotice, NfPopover, NfSelect, NfSettingRow, NfSettingsGroup, NfTextSize, NOTE_FONTS, STICKY_THEMES, formatNoteDate, uiText, type NoteFont, type StickyTheme } from "@notefox/ui";
+import { NfButton, NfConnectedDevices, NfEmptyState, NfFormatChoice, NfNotice, NfPopover, NfSelect, NfSettingRow, NfSettingsGroup, NfTextSize, NOTE_FONTS, STICKY_THEMES, formatNoteDate, uiText, type NoteFont, type StickyTheme } from "@notefox/ui";
 import { computed, onMounted, ref, shallowRef, watch } from "vue";
 import { useEngine } from "../app";
 import { commandLabel, EDITOR_SHORTCUTS, GROUPS, SHORTCUTS, showShortcut, type CommandId } from "../commands";
@@ -29,6 +29,7 @@ const reopen = setting("reopenStickies");
 const multiple = setting("multipleNotes");
 const confirm = setting("confirmDelete");
 const spellcheck = setting("spellcheck");
+const hiddenFormats = setting("hiddenFormats");
 const onTop = setting("stickyOnTop");
 const theme = setting("theme");
 const language = setting("language");
@@ -93,6 +94,7 @@ const links: [icon: string, text: AppText, url: string][] = [
           />
         </NfSettingRow>
       </NfSettingsGroup>
+      <NfSettingsGroup :title="t('settings.formats')"><NfFormatChoice v-model="hiddenFormats" /></NfSettingsGroup>
     </template>
 
     <template v-else-if="page === 'look'">

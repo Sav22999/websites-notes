@@ -277,7 +277,7 @@ onBeforeUnmount(() => {
       </div>
       <div class="app-format">
         <NfPopover v-model:open="shotMenu">
-          <template #button><NfFormatBar :editor="editor" image screenshot @link="linkOpen = true" @image="chooseImage" @screenshot="shotMenu = true" @spellcheck="notes.changeSettings({ spellcheck: $event })" /></template>
+          <template #button><NfFormatBar :editor="editor" image screenshot :hidden="state.settings.hiddenFormats" @link="linkOpen = true" @image="chooseImage" @screenshot="shotMenu = true" @spellcheck="notes.changeSettings({ spellcheck: $event })" /></template>
           <NfMenu :items="shotSources(app)" :label="t('shots.attachLong')" @select="chooseShot" />
         </NfPopover>
       </div>

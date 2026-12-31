@@ -59,6 +59,7 @@ const groups = computed<{ title?: string; rows: Row[] }[]>(() => [
       { icon: "theme", name: text("settings.theme"), value: text(`theme.${settings.theme}`), press: go("theme") },
       { icon: "italic", name: text("settings.font"), value: settings.font, press: go("font") },
       { icon: "heading", name: text("settings.textSize"), value: text(`size.${settings.textSize}`), press: go("text-size") },
+      { icon: "bold", name: text("settings.formats"), press: go("formats") },
       { icon: "website", name: text("settings.language"), value: text(`language.${settings.language}`), press: go("language") },
     ],
   },

@@ -135,6 +135,7 @@ const it = {
   "settings.quickShortcut": "Scorciatoia per la nota rapida", "settings.quickShortcutText": "Funziona anche quando usi un’altra app",
   "settings.reopen": "Riapri le note adesive all’avvio", "settings.reopenText": "Tornano dove le avevi lasciate", "settings.multiple": "Note multiple per tipo", "settings.multipleText": "Più note sulla stessa pagina",
   "settings.confirm": "Chiedi conferma prima di eliminare una nota", "settings.language": "Lingua", "settings.language.auto": "Come il sistema", "settings.spellcheck": "Controllo ortografico",
+  "settings.formats": "Pulsanti della barra di formattazione",
   "settings.theme": "Tema", "settings.allThemes": "Tutti i temi", "settings.fewerThemes": "Meno temi", "settings.font": "Carattere delle note", "settings.fontText": "Cambia il testo delle note, non i menu", "settings.size": "Dimensione del testo",
   "size.0.85": "Piccola", "size.1": "Standard", "size.1.15": "Grande", "size.1.3": "Molto grande", "size.1.5": "Massima",
   "theme.auto": "Come il sistema", "theme.light": "Chiaro", "theme.dark": "Scuro", "theme.lighter": "Più chiaro", "theme.darker": "Più scuro", "theme.blue-light": "Blu chiaro", "theme.blue-dark": "Blu scuro",

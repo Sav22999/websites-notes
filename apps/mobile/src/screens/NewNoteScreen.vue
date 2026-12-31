@@ -115,7 +115,7 @@ onBeforeUnmount(() => release?.());
   </div>
   <input ref="input" type="file" accept="image/*" multiple hidden @change="addImages">
   <input ref="picker" type="file" accept="image/*" multiple hidden @change="insert">
-  <div class="m-format"><NfFormatBar :editor="editor" hide-history image @link="sheet = 'link'" @image="choosePicture" @spellcheck="settings.spellcheck = $event" /></div>
+  <div class="m-format"><NfFormatBar :editor="editor" hide-history image :hidden="settings.hiddenFormats" @link="sheet = 'link'" @image="choosePicture" @spellcheck="settings.spellcheck = $event" /></div>
   <ColorSheet v-if="sheet === 'color'" v-model="color" @close="sheet = null" />
   <FolderPicker v-if="sheet === 'folder'" v-model="folder" @close="sheet = null" />
   <AppSheet v-if="sheet === 'tags'" :title="text('tags.title')" @close="tagEditor?.finish(); sheet = null" @submit="tagEditor?.finish(); sheet = null">

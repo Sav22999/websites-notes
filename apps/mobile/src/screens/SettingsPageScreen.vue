@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { NfChoiceList, NfSettingRow, NfSettingsGroup, NfThemeChoice, setLocale } from "@notefox/ui";
+import { NfChoiceList, NfFormatChoice, NfSettingRow, NfSettingsGroup, NfThemeChoice, setLocale } from "@notefox/ui";
 import { NOTEFOX_VERSION } from "@notefox/core";
 import AccountPage from "./settings/AccountPage.vue";
 import DeleteAccountPage from "./settings/DeleteAccountPage.vue";
@@ -57,6 +57,10 @@ const LINKS = [
   <template v-else-if="page === 'theme'">
     <ScreenHeader :title="text('settings.theme')" back />
     <NfThemeChoice v-model="theme" :label="text('settings.theme')" :options="themes" />
+  </template>
+  <template v-else-if="page === 'formats'">
+    <ScreenHeader :title="text('settings.formats')" back />
+    <NfFormatChoice v-model="settings.hiddenFormats" :without="['history', 'screenshot']" />
   </template>
   <template v-else-if="choice">
     <ScreenHeader :title="choice.title" back />

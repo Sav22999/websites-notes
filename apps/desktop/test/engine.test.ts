@@ -220,6 +220,7 @@ describe("addresses, settings and shortcuts", () => {
   it("reads the settings also when they are damaged", () => {
     expect(readSettings("{no")).toMatchObject({ theme: "auto", tray: true, trayIcon: "auto" });
     expect([readSettings('{"trayIcon":"green"}').trayIcon, readSettings('{"trayIcon":"red"}').trayIcon]).toEqual(["green", "auto"]);
+    expect([readSettings("{}").hiddenFormats, readSettings('{"hiddenFormats":["code","later","color"]}').hiddenFormats, readSettings('{"hiddenFormats":{}}').hiddenFormats]).toEqual([[], ["color", "code"], []]);
     expect(readSettings('{"theme":"blue-dark","textSize":7,"tray":"yes","stickyOpacity":0}')).toMatchObject({ theme: "blue-dark", textSize: 1, tray: true, stickyOpacity: 0.2 });
   });
 
