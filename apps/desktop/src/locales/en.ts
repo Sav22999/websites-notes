@@ -14,7 +14,7 @@ const en: Record<AppText, string> = {
 
   "list.count": "{count} note|{count} notes", "list.archive": "Archive ({count})", "list.back": "All notes", "list.archiveTitle": "Archive",
   "list.order.newest": "Last update", "list.order.oldest": "Oldest first", "list.order.title": "Title: A-Z", "list.order": "Sort by",
-  "list.results": "Results for: {query}", "list.clearFilters": "Remove the filters", "list.selected": "{count} note selected|{count} notes selected",
+  "list.clearFilters": "Remove the filters", "list.selected": "{count} note selected|{count} notes selected",
   "list.selectedText": "You can archive, delete or export them together.", "list.unselect": "Clear the selection", "list.exportSelected": "Export",
   "filter.kind": "Type", "filter.color": "Colour", "filter.folder": "Folder", "filter.tags": "Labels", "filter.screenshots": "Only notes with screenshots",
   "filter.moreColors": "More…", "filter.moreTags": "More…", "filter.noFolder": "No folder",
@@ -23,6 +23,7 @@ const en: Record<AppText, string> = {
   "empty.archive": "The archive is empty", "empty.archiveText": "Archived notes stay here, out of the way of the others.",
   "empty.folder": "No notes in “{name}”", "empty.folderText": "Open a note and choose this folder to put it here.",
   "empty.folders": "No folders yet", "empty.foldersText": "Folders keep the notes about one subject together, even from different websites.",
+  "empty.first": "Write your first note", "empty.firstText": "If you already have notes in a file exported from Notefox, you can import them.",
   "empty.choose": "Choose a note", "empty.chooseText": "Or write a new one.", "empty.sites": "No websites yet", "empty.sitesText": "The websites where you have written a note are listed here.",
 
   "sites.search": "Search the websites…", "sites.count": "{count} website|{count} websites", "sites.global": "Global notes", "sites.globalText": "visible on every website",

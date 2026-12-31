@@ -63,6 +63,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: transparent;
 .app-list > .nf-scope { flex: none; }
 .app-list__info { display: flex; align-items: center; gap: 5px; flex: none; min-height: 24px; font-size: var(--fs-small); white-space: nowrap; }
 .app-list__info > strong { overflow: hidden; text-overflow: ellipsis; }
+/* The sentence of the search can be long */
+.app-list__info > .nf-search-summary { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .app-list__info--first { min-height: 40px; font-size: var(--fs-body); }
 .nf .app-list__right { margin-left: auto; }
 .app-order { display: flex; align-items: center; gap: var(--space-6); padding: 2px; border: 0; border-radius: 4px; background: transparent; color: var(--text); font: inherit; font-size: var(--fs-small); font-weight: 600; }
