@@ -492,6 +492,8 @@ export class NoteEditor {
       return;
     }
     const mark = this.document.createElement("span");
+    // One without a width is taken for a line without a height, and the last line would stay out
+    mark.textContent = "|";
     (node as ChildNode).after(mark);
     mark.scrollIntoView?.({ block: "nearest" });
     mark.remove();
