@@ -50,16 +50,31 @@
 
 /* Field */
 .nf .nf-field { display: grid; gap: var(--space-6); font-size: var(--fs-body); font-weight: 700; }
-.nf .nf-field input, .nf .nf-field select { width: 100%; height: var(--control); padding: 0 var(--space-16); border: 2px solid transparent; border-radius: var(--radius); background: var(--section); color: var(--text); font-size: var(--fs-field); font-weight: 400; }
+.nf .nf-field input { width: 100%; height: var(--control); padding: 0 var(--space-16); border: 2px solid transparent; border-radius: var(--radius); background: var(--section); color: var(--text); font-size: var(--fs-field); font-weight: 400; }
 .nf .nf-field ::placeholder { color: var(--text-muted); opacity: 1; }
 .nf .nf-field small { display: flex; align-items: center; gap: var(--space-6); font-size: var(--fs-small); font-weight: 400; color: var(--text-muted); }
-.nf .nf-field--error input { border-color: var(--danger); }
+.nf .nf-field--error :is(input, .nf-select) { border-color: var(--danger); }
 .nf .nf-field--error small { color: var(--danger); font-weight: 600; }
 
 /* SearchBar */
-.nf .nf-search { display: flex; align-items: center; gap: var(--space-8); }
-.nf .nf-search label { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-8); height: var(--control); padding: 0 var(--space-12); border-radius: var(--radius); background: var(--section); color: var(--icon-accent); }
-.nf .nf-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; color: var(--text); font-size: var(--fs-field); }
+.nf .nf-search { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-8); }
+.nf .nf-search label { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-8); min-height: var(--control); padding: 0 var(--space-12); border-radius: var(--radius); background: var(--section); color: var(--icon-accent); }
+.nf .nf-search input { flex: 1; min-width: 0; height: var(--control); padding: 0; border: 0; background: transparent; color: var(--text); font-size: var(--fs-field); }
+.nf .nf-search__terms { flex: 1; min-width: 0; display: flex; align-items: center; column-gap: var(--space-6); }
+/* The terms go on more lines, up to three: then they scroll. The icon and the button stay next to the first one */
+.nf .nf-search--some { --line: calc(var(--tag) + 8px); }
+.nf .nf-search--some .nf-search__terms { flex-wrap: wrap; max-height: calc(var(--control) + 2 * var(--line)); overflow-y: auto; padding: calc((var(--control) - var(--line)) / 2) 0; }
+.nf .nf-search--some label { align-items: flex-start; }
+.nf .nf-search--some label > svg { margin-top: calc((var(--control) - 20px) / 2); }
+.nf .nf-search--some label > .nf-search__clear { margin-top: calc((var(--control) - 28px) / 2); }
+.nf .nf-search .nf-tag { max-width: 100%; margin: 4px 0; }
+.nf .nf-search__term { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.nf .nf-search--some input { min-width: 24px; height: var(--line); }
+/* What is written goes on its own line rather than in a corner */
+.nf .nf-search--some.nf-search--writing input { min-width: min(14ch, 100%); }
+.nf .nf-search__hint { flex-basis: 100%; margin: 0; padding: 0 var(--space-12); color: var(--text-muted); font-size: var(--fs-small); }
+.nf .nf-search__hint[hidden] { display: none; }
+.nf .nf-search__message { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .nf .nf-search ::placeholder { color: var(--text-muted); opacity: 1; }
 .nf .nf-search .nf-icon-button { width: var(--control); height: var(--control); border-radius: var(--radius); }
 
@@ -68,8 +83,8 @@
 .nf .nf-choice { display: flex; align-items: flex-start; gap: var(--space-12); padding: var(--space-12); border: 2px solid transparent; border-radius: var(--radius); background: var(--background); }
 .nf .nf-choice:has(input:checked) { border-color: var(--primary); }
 .nf .nf-choice input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
-.nf .nf-choice strong, .nf .nf-choice span span { display: block; }
-.nf .nf-choice span span { font-size: var(--fs-small); color: var(--text-muted); }
+.nf .nf-choice strong, .nf .nf-choice__text > span { display: block; }
+.nf .nf-choice__text > span { font-size: var(--fs-small); color: var(--text-muted); }
 
 /* Tag */
 .nf .nf-tag { display: inline-flex; align-items: center; gap: var(--space-6); min-height: var(--tag); padding: 0 var(--space-10); border: 1px solid transparent; border-radius: var(--radius-pill); background: var(--tint); color: var(--text); font-size: var(--fs-tag); font-weight: 600; white-space: nowrap; }
@@ -160,8 +175,6 @@
 .nf .nf-sticky-tab::before { content: ""; box-sizing: border-box; align-self: stretch; flex: none; width: 18px; border-right: 2px solid var(--on-sticky-tab); background: var(--note, transparent); }
 .nf .nf-sticky-tab svg { margin: 0 auto; }
 .nf .nf-sticky-tab:hover, .nf .nf-sticky-tab:focus-visible, .nf .nf-sticky-tab--open { width: 52px; background: var(--sticky-tab); }
-.nf .nf-sticky-tab--titled, .nf .nf-sticky-tab--titled:hover, .nf .nf-sticky-tab--titled:focus-visible { width: auto; height: 42px; gap: var(--space-8); padding-right: var(--space-12); background: var(--sticky-tab); font-size: 14px; font-weight: 700; }
-.nf .nf-sticky-tab--titled svg { margin: 0; }
 .nf .nf-sticky-tab:not([style*="--note"])::before { width: 6px; border: 0; }
 
 /* Dialog */
@@ -204,7 +217,7 @@
 .nf .nf-group { display: grid; gap: var(--space-8); }
 .nf .nf-group > h2 { margin: 0; padding: 0 var(--space-4); font-size: var(--fs-section); line-height: 1.4; font-weight: 700; color: var(--accent); }
 .nf .nf-rows { border-radius: var(--radius); background: var(--section); overflow: hidden; }
-.nf .nf-row { display: flex; align-items: center; gap: var(--space-12); width: 100%; min-height: calc(var(--item) + 14px); padding: var(--space-8) 14px; border: 0; background: transparent; color: var(--text); font-weight: 600; text-align: left; }
+.nf .nf-row { display: flex; align-items: center; gap: var(--space-12); width: 100%; min-height: calc(var(--item) + 14px); padding: var(--space-8) 14px; border: 0; background: transparent; color: var(--text); font-weight: 600; text-align: start; }
 .nf .nf-row + .nf-row { border-top: 1px solid var(--border); }
 .nf .nf-row > svg:first-child { color: var(--icon-accent); }
 .nf .nf-row > span:first-of-type { flex: 1; min-width: 0; }
@@ -218,7 +231,7 @@
 .nf .nf-sidebar .nf-button { justify-content: flex-start; margin-bottom: var(--space-8); }
 .nf .nf-sidebar a { display: flex; align-items: center; gap: var(--space-10); min-height: 38px; padding: 0 var(--space-12); border-radius: var(--radius-inner); color: var(--text); font-weight: 600; text-decoration: none; }
 .nf .nf-sidebar a svg { color: var(--icon-accent); }
-.nf .nf-sidebar a small { margin-left: auto; font-size: var(--fs-caption); font-weight: 400; color: var(--text-muted); }
+.nf .nf-sidebar a small { margin-inline-start: auto; font-size: var(--fs-caption); font-weight: 400; color: var(--text-muted); }
 .nf .nf-sidebar a[aria-current="page"] { background: var(--nav-current); font-weight: 700; }
 .nf .nf-sidebar a[aria-current="page"] svg, .nf .nf-sidebar a[aria-current="page"] small { color: var(--text); }
 .nf .nf-tabs { display: grid; grid-template-columns: repeat(4, 1fr); padding: var(--space-6); width: 100%; max-width: 390px; background: var(--section); border-radius: var(--radius); }
@@ -240,6 +253,7 @@
 .nf .nf-link:disabled { color: var(--text-muted); }
 @media (prefers-reduced-motion: no-preference) {
   .nf .nf-button, .nf .nf-icon-button, .nf .nf-toggle, .nf .nf-row { transition: background-color 0.12s, color 0.12s; }
+  .nf .nf-sidebar__arrow svg { transition: transform 0.12s; }
 }
 
 /* IconButton: something active, with its number */
@@ -248,8 +262,7 @@
 .nf .nf-icon-button--count, .nf .nf-search .nf-icon-button--count { width: auto; min-width: var(--control); gap: var(--space-6); padding: 0 var(--space-12); font-weight: 700; }
 
 /* Field on a `section` panel */
-.nf .nf-panel .nf-field input, .nf .nf-panel .nf-field select, .nf .nf-panel .nf-search label, .nf .nf-panel .nf-search .nf-icon-button--filled:not(.nf-icon-button--active) { background: var(--background); }
-.nf .nf-field select { appearance: none; -webkit-appearance: none; padding-right: 36px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%); background-position: right 19px center, right 14px center; background-size: 5px 5px; background-repeat: no-repeat; }
+.nf .nf-panel .nf-field input, .nf .nf-panel .nf-search label, .nf .nf-panel .nf-search .nf-icon-button--filled:not(.nf-icon-button--active) { background: var(--background); }
 
 /* SearchBar */
 .nf .nf-search input { outline: 0; }
@@ -268,10 +281,14 @@
 .nf .nf-tag[aria-pressed="true"] > svg, .nf .nf-tag--add > svg { color: inherit; }
 .nf .nf-tag[aria-pressed] { font-size: max(14px, var(--fs-tag)); }
 .nf .nf-tag__remove { display: inline-flex; padding: 4px; border: 0; border-radius: 50%; margin-right: -6px; background: transparent; }
+.nf .nf-search .nf-tag__remove { position: relative; flex: none; }
+.nf[data-density="touch"] .nf-search .nf-tag__remove, .nf [data-density="touch"] .nf-search .nf-tag__remove { padding: 10px; margin-inline-end: -10px; }
+/* As large as a finger: 44 px */
+.nf[data-density="touch"] .nf-search .nf-tag__remove::before, .nf [data-density="touch"] .nf-search .nf-tag__remove::before { content: ""; position: absolute; inset: -6px; }
 
 /* NoteCard as a button */
 .nf .nf-cards, .nf .nf-note-card { grid-template-columns: minmax(0, 1fr); }
-.nf button.nf-note-card { width: 100%; border: 0; font: inherit; text-align: left; align-content: start; }
+.nf button.nf-note-card { width: 100%; border: 0; font: inherit; text-align: start; align-content: start; }
 .nf .nf-note-card__where span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nf .nf-note-card__labels { display: flex; gap: var(--space-6); min-width: 0; overflow: hidden; }
 .nf .nf-note-card__foot time { white-space: nowrap; }
@@ -315,10 +332,10 @@
 
 /* Floating panels and menus */
 .nf .nf-anchor { display: inline-flex; }
-.nf .nf-floating { position: fixed; z-index: 50; max-width: calc(100vw - 16px); overflow: auto; border-radius: var(--radius); box-shadow: var(--shadow-popover); }
+.nf .nf-floating { position: fixed; z-index: 50; width: max-content; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; border-radius: var(--radius); box-shadow: var(--shadow-popover); }
 .nf .nf-floating .nf-popover { box-shadow: none; max-width: none; }
 .nf .nf-menu { gap: 2px; min-width: 220px; padding: var(--space-6); }
-.nf .nf-menu button { display: flex; align-items: center; gap: var(--space-10); min-height: calc(var(--item) + 2px); padding: 0 var(--space-12); border: 0; border-radius: var(--radius-inner); background: transparent; font-size: var(--fs-body); text-align: left; white-space: nowrap; }
+.nf .nf-menu button { display: flex; align-items: center; gap: var(--space-10); min-height: calc(var(--item) + 2px); padding: 0 var(--space-12); border: 0; border-radius: var(--radius-inner); background: transparent; font-size: var(--fs-body); text-align: start; white-space: nowrap; }
 .nf .nf-menu button > span { flex: 1; }
 .nf .nf-menu button > svg:first-child { color: var(--icon-accent); }
 .nf .nf-menu button:hover:not(:disabled), .nf .nf-inks button:hover { background: var(--tint); }
@@ -328,13 +345,12 @@
 .nf .nf-menu .nf-menu--separated::before { content: ""; position: absolute; left: var(--space-12); right: var(--space-12); margin-top: calc(-1 * var(--item) - 8px); height: 1px; background: var(--border); }
 
 /* NoteColor to choose */
-.nf .nf-colors button { display: flex; align-items: center; gap: var(--space-8); min-height: var(--item); padding: 0 var(--space-6); border: 2px solid transparent; border-radius: var(--radius-inner); background: transparent; font-size: var(--fs-small); text-align: left; white-space: nowrap; }
+.nf .nf-colors button { display: flex; align-items: center; gap: var(--space-8); min-height: var(--item); padding: 0 var(--space-6); border: 2px solid transparent; border-radius: var(--radius-inner); background: transparent; font-size: var(--fs-small); text-align: start; white-space: nowrap; }
 .nf .nf-colors button:hover { background: var(--tint); }
 .nf .nf-colors button[aria-pressed="true"] { border-color: var(--primary); font-weight: 700; }
 .nf .nf-swatch--none { background: linear-gradient(135deg, transparent 46%, var(--danger) 46%, var(--danger) 54%, transparent 54%); }
 
 /* StickyTab */
-.nf .nf-sticky-tab__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Dialog over the whole window */
 .nf .nf-backdrop--screen { position: fixed; inset: 0; z-index: 40; border-radius: 0; overflow: auto; }
@@ -351,7 +367,16 @@
 
 /* Navigation: sidebar with folders, rail for narrow windows */
 .nf .nf-sidebar a { min-height: max(38px, var(--icon)); }
-.nf .nf-sidebar .nf-sidebar__folder { min-height: 34px; padding-left: 40px; font-size: var(--fs-small); }
+.nf .nf-section { display: contents; }
+.nf .nf-section--folders { display: grid; gap: 2px; position: relative; }
+.nf .nf-section--folders > a { padding-inline-end: 44px; }
+.nf .nf-sidebar__arrow { position: absolute; top: 0; inset-inline-end: 0; display: grid; place-items: center; width: 40px; height: max(38px, var(--icon)); padding: 0; border: 0; border-radius: var(--radius-inner); background: transparent; color: var(--text-muted); }
+.nf .nf-sidebar__arrow:hover, .nf a[aria-current] + .nf-sidebar__arrow { color: var(--text); }
+.nf .nf-sidebar__arrow[aria-expanded="true"] svg { transform: rotate(90deg); }
+:is([dir="rtl"] .nf, .nf[dir="rtl"]) .nf-sidebar__arrow[aria-expanded="false"] svg { transform: rotate(180deg); }
+.nf .nf-sidebar__folders { display: grid; gap: 2px; }
+.nf .nf-sidebar .nf-sidebar__folder { min-height: 34px; padding-inline-start: 40px; font-size: var(--fs-small); }
+.nf .nf-sidebar__folder span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nf .nf-sidebar a:hover:not([aria-current]), .nf .nf-rail a:hover:not([aria-current]) { background: var(--selected); }
 .nf .nf-rail { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); width: 96px; padding: var(--space-12) 7px; background: var(--side); }
 .nf .nf-rail a { display: grid; justify-items: center; align-content: center; gap: 4px; width: 100%; min-height: 58px; border-radius: var(--radius-inner); color: var(--text); font-size: 12px; font-weight: 600; text-decoration: none; text-align: center; }
@@ -362,7 +387,7 @@
 
 /* SignIn */
 .nf .nf-sign-in__links { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6) var(--space-24); font-size: var(--fs-small); }
-.nf .nf-sign-in .nf-sign-in__text { font-size: var(--fs-body); text-align: left; color: var(--text-muted); }
+.nf .nf-sign-in .nf-sign-in__text { font-size: var(--fs-body); text-align: start; color: var(--text-muted); }
 .nf .nf-later { display: flex; align-items: center; gap: var(--space-16); padding: var(--space-16); border-radius: var(--radius); background: var(--section); font-size: var(--fs-small); color: var(--text-muted); }
 .nf .nf-later .nf-button, .nf .nf-row .nf-button, .nf .nf-notice .nf-button { flex: none; white-space: nowrap; }
 .nf .nf-later strong { display: block; font-size: var(--fs-body); color: var(--text); }
@@ -376,3 +401,25 @@
 .nf .nf-sizes button[aria-checked="true"] { border-color: var(--primary); font-weight: 700; }
 .nf .nf-sizes__sample { display: flex; align-items: center; height: 58px; margin: var(--space-10) 0 0; padding: 0 14px; border-radius: var(--radius-inner); background: var(--background); font-family: var(--font-note); font-size: calc(17.5px * var(--size)); line-height: 1.35; }
 .nf .nf-sizes__sample span { min-width: 0; padding-block: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Choice in a list: the button looks like a field, the list like the other panels */
+.nf .nf-select { display: inline-flex; align-items: center; gap: var(--space-8); max-width: 100%; min-width: 0; height: var(--control); padding: 0 12px 0 var(--space-16); border: 2px solid transparent; border-radius: var(--radius); background: var(--section); color: var(--text); font: 400 var(--fs-field)/1.3 var(--font-ui); text-align: start; }
+.nf .nf-select > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nf .nf-select > svg { flex: none; transition: transform 0.12s; }
+.nf .nf-select[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.nf .nf-select:hover { background: var(--tint); }
+.nf .nf-select:focus-visible, .nf .nf-select[aria-expanded="true"] { border-color: var(--primary); outline: none; }
+.nf .nf-select:disabled { opacity: 0.55; }
+.nf .nf-field .nf-select { display: flex; width: 100%; }
+.nf :is(.nf-panel, .nf-row) .nf-select:not(:hover) { background: var(--background); }
+.nf .nf-select-list { max-width: min(420px, calc(100vw - 16px)); box-sizing: border-box; overscroll-behavior: contain; padding: var(--space-6); background: var(--popover); color: var(--text); font: 400 var(--fs-body)/1.3 var(--font-ui); }
+.nf .nf-select-list [role="option"] { display: flex; align-items: center; gap: var(--space-8); min-height: 36px; box-sizing: border-box; padding: var(--space-6) var(--space-10); border-radius: var(--radius-inner); overflow-wrap: anywhere; }
+.nf .nf-select-list [role="option"] > span { flex: 1; min-width: 0; }
+.nf .nf-select-list [role="option"] > svg { flex: none; color: var(--accent); visibility: hidden; }
+.nf .nf-select-list [aria-selected="true"] { font-weight: 700; }
+.nf .nf-select-list [aria-selected="true"] > svg { visibility: visible; }
+.nf .nf-select-list .nf-select--active { background: var(--tint); }
+.nf .nf-select-list [aria-disabled="true"] { opacity: 0.55; }
+@media (pointer: coarse) { .nf .nf-select-list [role="option"] { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .nf .nf-select > svg { transition: none; } }
+@media (forced-colors: active) { .nf .nf-select, .nf .nf-select-list { border: 1px solid; } .nf .nf-select-list .nf-select--active { outline: 2px solid; } }

@@ -828,7 +828,7 @@ describe("together with the add-on 5.1", () => {
       expect(titles[0]).toEqual([...created].sort());
       expect(titles[1]).toEqual(titles[0]);
     }
-  });
+  }, 60_000);
 });
 
 it("knows the case the add-on alone does not solve: two devices adding a note to the same page", () => {

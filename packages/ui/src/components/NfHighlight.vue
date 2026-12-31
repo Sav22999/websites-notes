@@ -1,14 +1,20 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { findSearchWords } from "@notefox/core";
 
-const props = defineProps<{ text: string; query?: string }>();
+const props = defineProps<{ text: string; query?: string | string[] }>();
 
 /** The words found by the search, marked in the text */
 const parts = computed(() => {
-  const query = props.query?.trim();
-  if (!query) return [{ text: props.text, found: false }];
-  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return props.text.split(new RegExp(`(${escaped})`, "gi")).filter(Boolean).map((text) => ({ text, found: text.toLowerCase() === query.toLowerCase() }));
+  const result: { text: string; found: boolean }[] = [];
+  let place = 0;
+  for (const [start, end] of findSearchWords(props.text, props.query ?? "")) {
+    if (start > place) result.push({ text: props.text.slice(place, start), found: false });
+    result.push({ text: props.text.slice(start, end), found: true });
+    place = end;
+  }
+  if (place < props.text.length) result.push({ text: props.text.slice(place), found: false });
+  return result;
 });
 </script>
 

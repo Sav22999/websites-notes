@@ -13,4 +13,6 @@ find "$WEB" -name "* [0-9].*" -delete
 cp "$SOURCE/safari/Extension/SafariWebExtensionHandler.swift" "$APP/SafariExtension/"
 cp "$SOURCE/safari/Shared/Subscription.swift" "$APP/Shared/"
 git -C "$SOURCE" log -1 --format="%H %cs %s" > "$WEB/SOURCE"
+# In the repository, unlike the files above: which commit the machines of GitHub have to take (see tools/ci/README.md)
+git -C "$SOURCE" log -1 --format="%H" > "$APP/../../safari-extension.txt"
 cat "$WEB/SOURCE"

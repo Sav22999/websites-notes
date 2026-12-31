@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  Account, ScreenshotStore, applyBackup, countFilters, createApi, createBackup, createMemorySecrets, createMemoryStore, filterNotes, getDisplayAddress, getNoteKind, getSiteName,
+  Account, ScreenshotStore, addSearchTerm, applyBackup, findSearchWords, countFilters, createApi, createBackup, createMemorySecrets, createMemoryStore, filterNotes, getDisplayAddress, getNoteKind, getSiteName,
   applyImport, groupBySite, planImport, readBackup, readSavAccountReturn, type HttpRequest,
 } from "../src";
 import { SESSION, createClock, createFakeServer, createStore, textsOf } from "./helpers";
@@ -28,6 +28,44 @@ describe("search and filters", () => {
     expect(find({ archived: true })).toEqual([]);
     expect(countFilters({ query: "x", folder: "", tags: ["casa"], colours: [] })).toBe(2);
     expect(groupBySite(store.list()).map((group) => group.site)).toEqual(["", "example.com", "other.org"]);
+  });
+
+  it("finds the notes with at least one of the terms, each one with all its words", async () => {
+    const { store, clock } = await createStore();
+    for (const [url, notes] of [["https://a.org", "Pane e latte"], ["https://b.org", "Latte di mandorla"], ["https://c.org", "Perché no"], ["https://d.org", "Altro"]]) {
+      store.create(url, "domain", { notes });
+      clock.advance(1);
+    }
+    const find = (filters: Parameters<typeof filterNotes>[1]) => filterNotes(store.list(), { order: "oldest", ...filters }).map((item) => item.site[0]).join("");
+    expect(find({ terms: ["pane"] })).toBe("a");
+    expect(find({ terms: ["pane", "PERCHE"] })).toBe("ac");
+    // What is being written counts too
+    expect(find({ terms: ["pane"], query: "mandorla" })).toBe("ab");
+    expect(find({ terms: ["mandorla latte", "latte zucchero"] })).toBe("b");
+    // Nothing written: no search, also with empty terms
+    expect([find({}), find({ terms: [] }), find({ terms: [" "], query: "  " })]).toEqual(["abcd", "abcd", "abcd"]);
+    // The filters still apply to all of them
+    expect(find({ terms: ["pane", "latte"], site: "b.org" })).toBe("b");
+    expect(countFilters({ terms: ["pane"] })).toBe(0);
+  });
+
+  it("marks the words of every term, as they are written in the text", () => {
+    const mark = (text: string, searches: string | string[]) => findSearchWords(text, searches).map(([start, end]) => text.slice(start, end));
+    expect(mark("Perché il latte e il LATTE", "latte PERCHE")).toEqual(["Perché", "latte", "LATTE"]);
+    expect(mark("Pane, latte", ["pane", "uova", " "])).toEqual(["Pane"]);
+    expect(mark("Perche\u0301 🦊 perché", "perche")).toEqual(["Perche\u0301", "perché"]);
+    expect(mark("각하 가", "하")).toEqual(["하"]);
+    // One inside the other, or side by side
+    expect(mark("casale", ["casa", "sale"])).toEqual(["casale"]);
+    expect(mark("a.b (c", ["(", "."])).toEqual([".", "("]);
+    expect(findSearchWords("casa", "")).toEqual([]);
+  });
+
+  it("adds a term only once", () => {
+    expect(addSearchTerm([], "  due   parole ")).toEqual(["due parole"]);
+    expect(addSearchTerm(["Perché no"], "perche  NO")).toEqual(["Perché no"]);
+    expect(addSearchTerm(["pane"], "  ")).toEqual(["pane"]);
+    expect(addSearchTerm(["pane"], "pan")).toEqual(["pane", "pan"]);
   });
 
   it("knows what an address is", () => {

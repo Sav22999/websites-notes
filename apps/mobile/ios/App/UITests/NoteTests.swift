@@ -1,0 +1,82 @@
+import XCTest
+
+/// The app as a person finds it: first start, a note, the note still there after closing the app, then found with a search.
+/// scripts/test-ios.sh prepares the simulator with an app which was never opened, built with VITE_TEST_STORE=1: the local StoreKit
+/// configuration only answers to the tests which run inside the app, so the real purchase is tried there (SubscriptionTests).
+@MainActor
+final class NoteTests: XCTestCase {
+    private let title = "Note of the test"
+    private let text = "Written on a simulator"
+
+    func testTheNoteIsStillThereAfterClosingTheApp() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        press(app.buttons["Skip"], picture: "1 first start")
+        press(app.buttons["Start the free trial"], picture: "2 subscription")
+        press(app.buttons["Later"], picture: "3 account")
+        press(app.buttons["New note"].firstMatch, picture: "4 no notes")
+        press(app.descendants(matching: .any)["Global"].firstMatch)
+        write(title, in: app.textViews["Title"])
+        write(text, in: app.textViews["Text of the note"])
+        press(app.buttons["Save"], picture: "5 new note")
+        XCTAssertTrue(app.staticTexts["Saved"].waitForExistence(timeout: 20), "The note was not saved")
+        take("6 saved note")
+
+        app.terminate()
+        app.launch()
+        let note = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 60), "The note is not there anymore")
+        take("7 opened again")
+        note.tap()
+        let saved = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)).firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout: 20), "The text of the note is not there anymore")
+        take("8 note opened again")
+        search(in: app, for: note)
+    }
+
+    /// More than one term with the keyboard of the system: its Return adds a term, its Delete takes the last one away
+    private func search(in app: XCUIApplication, for note: XCUIElement) {
+        let back = app.buttons["Back"].firstMatch
+        if back.exists { back.tap() }
+        let field = app.searchFields["Search the notes"].firstMatch
+        press(field)
+        // A word which the system would like to correct
+        for letter in ["t", "e", "h"] { press(app.keyboards.keys.matching(NSPredicate(format: "label ==[c] %@", letter)).firstMatch) }
+        take("9 first term")
+        press(app.keyboards.buttons.matching(NSPredicate(format: "label ==[c] 'return'")).firstMatch)
+        XCTAssertTrue(app.buttons["Take away teh"].waitForExistence(timeout: 20), "Return did not add the term as it was written")
+        XCTAssertFalse(note.exists, "The note does not have this word")
+        field.typeText("simulator\n")
+        XCTAssertTrue(app.buttons["Take away simulator"].waitForExistence(timeout: 20), "Return did not add the second term")
+        press(note, picture: "10 two terms")
+        if back.waitForExistence(timeout: 5) { back.tap() }
+        XCTAssertTrue(app.buttons["Take away simulator"].waitForExistence(timeout: 20), "The terms are not there anymore after opening a note")
+        press(field)
+        press(app.keyboards.keys.matching(NSPredicate(format: "label ==[c] 'delete'")).firstMatch)
+        XCTAssertTrue(app.buttons["Take away simulator"].waitForNonExistence(timeout: 20), "Delete did not take the last term away")
+        XCTAssertTrue(app.buttons["Take away teh"].exists)
+        press(app.buttons["Take away teh"], picture: "11 one term")
+        XCTAssertTrue(note.waitForExistence(timeout: 20), "Without terms every note is in the list")
+    }
+
+    /// The first start is slow on a machine with a lot to do: a minute, not a few seconds
+    private func press(_ element: XCUIElement, picture: String? = nil) {
+        XCTAssertTrue(element.waitForExistence(timeout: 60), "Not found: \(element)")
+        if let picture { take(picture) }
+        element.tap()
+    }
+
+    private func write(_ text: String, in field: XCUIElement) {
+        press(field)
+        field.typeText(text)
+    }
+
+    private func take(_ name: String) {
+        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+}

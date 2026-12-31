@@ -22,6 +22,7 @@ const size = ref(1);
 const on = ref(true);
 const off = ref(false);
 const search = ref("");
+const searchTerms = ref<string[]>(["griglia", "tessera biblioteca"]);
 const choice = ref("all");
 const color = ref<NoteColorName | null>("teal");
 const theme = ref<StickyTheme>("yellow");
@@ -62,18 +63,19 @@ defineExpose({ html });
       <h6>TextSize</h6><NfTextSize v-model="size" label="Dimensione del testo" :sizes="[{ value: 0.85, label: 'Piccola' }, { value: 1, label: 'Standard' }, { value: 1.15, label: 'Grande' }, { value: 1.3, label: 'Molto grande' }, { value: 1.5, label: 'Massima' }]" />
       <h6>ScopeSwitch, Toggle</h6><NfScopeSwitch v-model="scope" all /><div class="g-row" style="margin-top: 8px"><NfToggle v-model="on" label="Acceso" /><NfToggle v-model="off" label="Spento" /></div>
       <h6>SearchBar</h6><NfSearchBar v-model="search" filterable :filters="search ? 2 : 0" shortcut="⌘F" />
+      <div style="margin-top: 8px"><NfSearchBar v-model="search" v-model:terms="searchTerms" filterable shortcut="⌘F" :found="searchTerms.length" /></div>
     </section>
     <section><h6>NoteCard</h6>
       <div class="nf-panel"><div class="nf-cards">
-        <NfNoteCard title="Griglia CSS: esempi da riusare" text="Per la pagina dei progetti uso auto-fit con una larghezza minima: le schede vanno a capo senza media query." scope="page" address="developer.mozilla.org/it/docs/Web/CSS/CSS_grid_layout" color="teal" :labels="['css', 'layout']" :date="today" current :query="search" />
-        <NfNoteCard title="Da fare questa settimana" text="Rinnovare la tessera della biblioteca, chiamare l’idraulico, mandare la fattura." scope="global" color="yellow" :labels="['promemoria']" :date="today" :query="search" />
-        <NfNoteCard text="Nota senza titolo e senza colore: la prima riga fa da titolo" scope="domain" address="github.com" date="2026-12-12 10:00:00" :query="search" />
+        <NfNoteCard title="Griglia CSS: esempi da riusare" text="Per la pagina dei progetti uso auto-fit con una larghezza minima: le schede vanno a capo senza media query." scope="page" address="developer.mozilla.org/it/docs/Web/CSS/CSS_grid_layout" color="teal" :labels="['css', 'layout']" :date="today" current :query="[...searchTerms, search]" />
+        <NfNoteCard title="Da fare questa settimana" text="Rinnovare la tessera della biblioteca, chiamare l’idraulico, mandare la fattura." scope="global" color="yellow" :labels="['promemoria']" :date="today" :query="[...searchTerms, search]" />
+        <NfNoteCard text="Nota senza titolo e senza colore: la prima riga fa da titolo" scope="domain" address="github.com" date="2026-12-12 10:00:00" :query="[...searchTerms, search]" />
       </div></div>
     </section>
     <section><h6>Tag</h6><div class="g-row"><NfTag color="teal">Verde acqua</NfTag><NfTag icon="folder">Lavoro</NfTag><NfTag icon="tag">css</NfTag><NfTag add /><NfTag removable="css">css</NfTag><NfTag :pressed="pressed" @click="pressed = !pressed">Dominio</NfTag><NfTag :pressed="!pressed" color="orange" @click="pressed = !pressed">Arancione</NfTag></div>
       <h6>NoteColor</h6><NfNoteColor v-model="color" /></section>
     <section><h6>StickyNote, StickyTab</h6><div class="g-row"><NfStickyNote title="Focaccia con le olive" :theme="theme" :opacity="opacity" active v-model:pinned="pinned" style="width: 400px; height: 260px" @update:theme="theme = $event" @update:opacity="opacity = $event"><NfNoteText note-id="s" hide-title :html="html" /></NfStickyNote><NfStickyNote title="Da fare questa settimana" theme="cyan" style="width: 220px; height: 150px"><p>chiamare l’idraulico</p></NfStickyNote></div>
-      <div class="g-row"><NfStickyTab title="Treni per Matera" color="orange" titled /><NfStickyTab title="Misure" titled /><NfStickyTab title="Lasagne" color="green" /></div></section>
+      <div class="g-row"><NfStickyTab title="Treni per Matera" color="orange" /><NfStickyTab title="Misure" /><NfStickyTab title="Lasagne" color="green" /></div></section>
     <section><h6>ChoiceList</h6><NfChoiceList v-model="choice" label="Cosa esportare" :options="[{ value: 'all', title: 'Tutte le note', text: '34 note e 12 screenshot' }, { value: 'sel', title: 'Solo la selezione', text: '2 note' }, { value: 'no', title: 'Solo una cartella', text: 'Nessuna cartella', disabled: true }]" />
       <h6>Field</h6><div style="display: grid; gap: 12px"><NfField label="Email" type="email" help="La usi per accedere" /><NfField label="Password" type="password" error="Scrivi la password" /><NfField label="Cartella" model-value="a" :options="[{ value: 'a', label: 'Lavoro' }, { value: 'b', label: 'Casa' }]" /></div></section>
     <section><h6>Notice, Progress</h6><div style="display: grid; gap: 8px"><NfNotice kind="success" title="Sincronizzato">2 minuti fa</NfNotice><NfNotice title="2 note con due versioni">Scegli quale tenere.<template #action><NfButton>Vedi</NfButton></template></NfNotice><NfNotice kind="warning" title="Server non raggiungibile">Le note restano qui.<template #action><NfButton>Riprova</NfButton></template></NfNotice><NfNotice kind="danger" title="Accesso scaduto">Accedi di nuovo.</NfNotice><NfProgress label="Importazione" :value="12" :max="34" note="Puoi continuare a usare Notefox" /></div>
@@ -81,7 +83,7 @@ defineExpose({ html });
     <section><h6>SettingsGroup</h6><NfSettingsGroup title="Generale"><NfSettingRow v-model="on" icon="laptop" name="Apri all’accensione" help="Parte in silenzio" /><NfSettingRow icon="keyboard" name="Scorciatoia" value="⌥ ⌘ N" opens /><NfSettingRow icon="trash" name="Elimina i dati" opens danger /></NfSettingsGroup>
       <h6>ConnectedDevices</h6><NfConnectedDevices :devices="devices" /></section>
     <section><h6>SignIn</h6><NfSignIn :step="step" later email="giulia.rossi@example.com" @login="step = 'code'" @back="step = 'login'" /></section>
-    <section><h6>Navigation</h6><div class="g-row" style="align-items: flex-start"><NfNavigation :current="section" :counts="{ notes: 148, sites: 37 }" shortcut="⌘N" @select="section = $event" /><NfNavigation shape="rail" :current="section" @select="section = $event" /></div><NfNavigation shape="tabs" :current="section" style="margin-top: 12px" @select="section = $event" /></section>
+    <section><h6>Navigation</h6><div class="g-row" style="align-items: flex-start"><NfNavigation :current="section" :counts="{ notes: 148, sites: 37 }" shortcut="⌘N" :folders="[{ name: 'Casa', count: 2 }, { name: 'Lavoro', count: 4 }]" @select="section = $event" /><NfNavigation shape="rail" :current="section" @select="section = $event" /></div><NfNavigation shape="tabs" :current="section" style="margin-top: 12px" @select="section = $event" /></section>
     <section class="g-wide"><h6>Icon</h6><div class="g-row"><span v-for="name in names" :key="name" class="g-icon"><NfIcon :name="name" :size="24" />{{ name }}</span></div></section>
   </main>
   <NfDialog v-if="dialog" title="Eliminare «Treni per Matera»?" @close="dialog = false" @submit="dialog = false">

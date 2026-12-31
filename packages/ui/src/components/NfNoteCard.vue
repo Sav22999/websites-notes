@@ -18,8 +18,8 @@ const props = defineProps<{
   labels?: string[];
   date?: string | number | Date;
   current?: boolean;
-  /** Text searched by the user */
-  query?: string;
+  /** Text searched by the user, or its terms: every word is marked */
+  query?: string | string[];
   /** Hide the address where it is already written, for example in the page of a website */
   hideAddress?: boolean;
 }>();

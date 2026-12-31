@@ -20,7 +20,7 @@ check_copies() { if [ -n "$1" ]; then echo "error: the package has copies made b
 if env | grep -q "^VITE_"; then echo "error: a VITE_ variable of the tests is set" >&2; exit 1; fi
 npm run build
 remove_copies dist
-if grep -rqE "127\.0\.0\.1|localhost:|unsafe-eval" dist; then echo "error: the build has test addresses" >&2; exit 1; fi
+if grep -rqE "127\.0\.0\.1|localhost:|unsafe-eval|notefox\.test-store" dist; then echo "error: the build has something of the tests" >&2; exit 1; fi
 
 case "${1:-}" in
 android)
