@@ -9,7 +9,7 @@ import { formatSnapshotDate, parseSnapshotDate } from "./dates";
 import { DELETED_NOTES_KEY, ensureNoteIds, getDeletedNoteKey, getNoteIds, hashNoteText, getNoteFingerprint, pruneDeletedNotes } from "./identity";
 import { createId } from "./ids";
 import { cleanLabel, countLabels, getNoteFolder, getNoteTags, normalizeLabelsRegistry, setLabel, type LabelKind } from "./labels";
-import { getEntryLastUpdate, migrateWebsites } from "./model";
+import { migrateWebsites } from "./model";
 import { cleanNoteHtml, noteHtmlToText } from "./note-html";
 import { createEntry, getNoteKind, getSiteName, type NoteKind } from "./page-address";
 import { getNoteScreenshots } from "./screenshot-model";
@@ -75,8 +75,9 @@ const noteKey = (ref: NoteRef) => getDeletedNoteKey(ref.url, ref.id);
 
 /** What changes when a note is edited, moved or archived */
 export function getNoteState(note: Note, archived: boolean): string {
-  const text = hashNoteText(getNoteFingerprint({ ...note, "last-update": "" }));
-  return `${text}@${String(note["last-update"] || "").replaceAll(":", ".")}:${Number(note["move-count"]) || 0}${archived ? ":a" : ""}`;
+  // What somebody has written apart from the rest: the merge can date again a note which nobody has changed
+  const text = hashNoteText(JSON.stringify([note.title || "", note.notes || ""]));
+  return `${text}@${hashNoteText(getNoteFingerprint(note))}:${Number(note["move-count"]) || 0}${archived ? ":a" : ""}`;
 }
 
 /** Text and date, without the moves */
@@ -229,7 +230,7 @@ export class NoteStore {
     if (!item) return undefined;
     const cleaned = this.cleanChanges(changes);
     if (Object.entries(cleaned).every(([field, value]) => JSON.stringify(item.note[field] ?? "") === JSON.stringify(value ?? ""))) return item;
-    const note = { ...item.note, ...cleaned, "last-update": this.dateAfter(getEntryLastUpdate(item.entry), this.isShared(item)) };
+    const note = { ...item.note, ...cleaned, "last-update": this.dateAfter(newestDate(item.entry), this.isShared(item)) };
     this.commit({ ...this.replace(item, note), "labels-registry": this.registerLabels(note) });
     return this.get(ref);
   }
@@ -279,11 +280,11 @@ export class NoteStore {
     if (from === "" || from === to) return;
     const date = this.date();
     const change = (websites: Websites) => mapNotes(websites, (note, entry) => {
-      if (kind === "folder") return getNoteFolder(note) === from ? { ...note, "tag-folder": to, "last-update": this.dateAfter(getEntryLastUpdate(entry)) } : note;
+      if (kind === "folder") return getNoteFolder(note) === from ? { ...note, "tag-folder": to, "last-update": this.dateAfter(newestDate(entry)) } : note;
       const tags = getNoteTags(note);
       if (!tags.includes(from)) return note;
       const renamed = tags.map((tag) => (tag === from ? to : tag)).filter((tag) => tag !== "");
-      return { ...note, "tags-text": Array.from(new Set(renamed)), "last-update": this.dateAfter(getEntryLastUpdate(entry)) };
+      return { ...note, "tags-text": Array.from(new Set(renamed)), "last-update": this.dateAfter(newestDate(entry)) };
     });
     let registry = setLabel(this.state["labels-registry"], kind, from, false, date);
     if (to !== "") registry = setLabel(registry, kind, to, true, date);
@@ -297,7 +298,7 @@ export class NoteStore {
     if (item) {
       versions.unshift({ url: item.url, id: item.id, note: item.note, at: this.date(), reason: "replaced" });
       const kept = { "note-id": item.id, "moved-at": item.note["moved-at"], "move-count": item.note["move-count"] };
-      this.commit({ ...this.replace(item, { ...version.note, ...kept, "last-update": this.dateAfter(getEntryLastUpdate(item.entry)) }), versions });
+      this.commit({ ...this.replace(item, { ...version.note, ...kept, "last-update": this.dateAfter(newestDate(item.entry)) }), versions });
     } else {
       const { url, id } = version;
       const deleted = { ...this.state["deleted-notes"] };
@@ -417,7 +418,7 @@ export class NoteStore {
 
   /** Date of a note which enters an address: new, restored or moved there */
   private dateOnPage(url: string): string {
-    return this.dateAfter(getEntryLastUpdate(this.state.websites[url]));
+    return this.dateAfter(newestDate(this.state.websites[url]));
   }
 
   /** The other devices know the note with this date. While somebody is writing only the first change needs a newer one */
@@ -547,6 +548,11 @@ function reuseNotes(websites: Websites, previous: Websites): Websites {
     });
   }
   return websites;
+}
+
+/** Newest date of the notes of an address, also the one of their last move: the merge compares the newest of the two */
+function newestDate(entry: WebsiteEntry | undefined): number {
+  return Math.max(0, ...(entry?.["all-notes"] ?? []).flatMap((note) => [parseSnapshotDate(note["last-update"]), parseSnapshotDate(note["moved-at"])]));
 }
 
 function mapNotes(websites: Websites, change: (note: Note, entry: WebsiteEntry) => Note): Websites {

@@ -251,6 +251,167 @@ describe("SyncEngine", () => {
       expect([a, b].map(({ store }) => store.list().map(({ note }) => note.notes))).toEqual([["changed there"], ["changed there"]]);
     });
 
+    it.each([[0, false], [0, true], [3600, false], [3600, true]])("keeps a change to an archived note made %i seconds behind, with another change on the server: %s", async (behind, isServerChanged) => {
+      const server = createFakeServer();
+      const [clock, late] = [createClock(), createClock()];
+      const [a, b] = [await createDevice(server, clock), await createDevice(server, late)];
+      const note = a.store.create(PAGE, "page", { notes: "first" });
+      for (const { engine } of [a, b]) await engine.sync();
+      [clock, late].forEach((item) => item.advance(60));
+      a.store.setArchived([note], true);
+      for (const { engine } of [a, b]) await engine.sync();
+      clock.advance(10);
+      late.advance(10 - behind);
+      if (isServerChanged) a.store.create("https://example.com/other", "page", { notes: "other" });
+      await a.engine.sync();
+      b.store.update(note, { notes: "changed" });
+      for (const { engine } of [b, a, b, a]) await engine.sync();
+      expect([a, b].map(({ store }) => textsOf(store, true))).toEqual([["changed"], ["changed"]]);
+      expect(b.store.versions()).toEqual([]);
+    });
+
+    describe("a new text against the one of the last synchronisation", () => {
+      const prepare = async () => {
+        const server = createFakeServer();
+        const clock = createClock();
+        const [a, b] = [await createDevice(server, clock), await createDevice(server, clock)];
+        const syncAll = async () => { for (const { engine } of [b, a, b, a]) await engine.sync(); };
+        await b.engine.sync();
+        const note = a.store.create(PAGE, "page", { notes: "old text" });
+        await a.engine.sync();
+        clock.advance(60);
+        return { server, clock, a, b, note, syncAll };
+      };
+
+      it("wins when the other device has only put the note back in its page", async () => {
+        const { clock, a, b, note, syncAll } = await prepare();
+        b.store.create(PAGE, "page", { notes: "note of B" });
+        clock.advance(60);
+        a.store.update(note, { notes: "NEW TEXT" });
+        clock.advance(60);
+        await syncAll();
+        expect([a, b].map(({ store }) => textsOf(store))).toEqual([["NEW TEXT", "note of B"], ["NEW TEXT", "note of B"]]);
+        expect([a, b].map(({ store }) => store.versions())).toEqual([[], []]);
+      });
+
+      it("wins also when it is written after the other device has put the note back", async () => {
+        const { clock, a, b, note, syncAll } = await prepare();
+        b.store.create(PAGE, "page", { notes: "note of B" });
+        clock.advance(60);
+        await b.engine.sync();
+        a.store.update(note, { notes: "NEW TEXT" });
+        await syncAll();
+        expect([a, b].map(({ store }) => textsOf(store))).toEqual([["NEW TEXT", "note of B"], ["NEW TEXT", "note of B"]]);
+        expect([a, b].map(({ store }) => store.versions())).toEqual([[], []]);
+      });
+
+      it("wins when it comes from the web page, which writes the snapshot of the server", async () => {
+        const { server, clock, a, b, syncAll } = await prepare();
+        b.store.create(PAGE, "page", { notes: "note of B" });
+        clock.advance(60);
+        const snapshot = JSON.parse(server.data!);
+        Object.assign(snapshot.websites[PAGE]["all-notes"][0], { notes: "from the web", "last-update": formatSnapshotDate(clock.now()) });
+        Object.assign(server, { data: JSON.stringify({ ...snapshot, "last-update": formatSnapshotDate(clock.now()) }), revision: server.revision + 1 });
+        clock.advance(60);
+        await syncAll();
+        expect([a, b].map(({ store }) => textsOf(store))).toEqual([["from the web", "note of B"], ["from the web", "note of B"]]);
+      });
+
+      it("wins when the other device has changed only the colour, later", async () => {
+        const { server, clock, a, b, note, syncAll } = await prepare();
+        await syncAll();
+        a.store.update(note, { notes: "NEW TEXT" });
+        clock.advance(60);
+        b.store.update(note, { "tag-colour": "red" });
+        await syncAll();
+        expect([a, b].map(({ store }) => textsOf(store))).toEqual([["NEW TEXT"], ["NEW TEXT"]]);
+        // The copy with the other colour has the known text: nothing has been lost
+        expect([a, b].map(({ store }) => store.versions())).toEqual([[], []]);
+        const { revision } = server;
+        await syncAll();
+        expect(server.revision).toBe(revision);
+      });
+
+      const cases = [false, true].flatMap((withColour) => [false, true].flatMap((isWrittenAfter) => [false, true].flatMap((isWriterFirst) => [false, true].map((withOther) => ({ withColour, isWrittenAfter, isWriterFirst, withOther })))));
+      it.each(cases)("wins when the other device has archived the note: %o", async ({ withColour, isWrittenAfter, isWriterFirst, withOther }) => {
+        const { server, clock, a, b, note, syncAll } = await prepare();
+        if (withOther) a.store.create(PAGE, "page", { notes: "other" });
+        for (let i = 0; i < 2; i++) await syncAll();
+        clock.advance(60);
+        if (!isWrittenAfter) b.store.update(note, { notes: "NEW TEXT" });
+        clock.advance(60);
+        if (withColour) a.store.update(note, { "tag-colour": "red" });
+        clock.advance(5);
+        a.store.setArchived([note], true);
+        clock.advance(60);
+        if (isWrittenAfter) b.store.update(note, { notes: "NEW TEXT" });
+        if (!isWriterFirst) await a.engine.sync();
+        for (let i = 0; i < 3; i++) await syncAll();
+        // It stays where the newest of its versions is
+        const expected = isWrittenAfter ? [["NEW TEXT", ...(withOther ? ["other"] : [])], []] : [withOther ? ["other"] : [], ["NEW TEXT"]];
+        expect([a, b].map(({ store }) => [textsOf(store), textsOf(store, true)])).toEqual([expected, expected]);
+        expect([a, b].map(({ store }) => store.versions())).toEqual([[], []]);
+        const { revision } = server;
+        await syncAll();
+        expect(server.revision).toBe(revision);
+      });
+
+      const archivedHere = [false, true].flatMap((isArchivedFirst) => [false, true].flatMap((isOtherFirst) => [false, true].map((isOtherLast) => ({ isArchivedFirst, isOtherFirst, isOtherLast }))));
+      it.each(archivedHere)("wins from the archive when the other device has put the note back in its page: %o", async ({ isArchivedFirst, isOtherFirst, isOtherLast }) => {
+        const { server, clock, a, b, note, syncAll } = await prepare();
+        if (!isOtherLast) b.store.create(PAGE, "page", { notes: "note of B" });
+        clock.advance(60);
+        if (isArchivedFirst) a.store.setArchived([note], true);
+        clock.advance(5);
+        a.store.update(note, { notes: "NEW TEXT" });
+        clock.advance(5);
+        if (!isArchivedFirst) a.store.setArchived([note], true);
+        clock.advance(60);
+        if (isOtherLast) b.store.create(PAGE, "page", { notes: "note of B" });
+        if (!isOtherFirst) await a.engine.sync();
+        for (let i = 0; i < 3; i++) await syncAll();
+        // Who synchronises first decides where the note stays, never its text
+        const expected = isOtherFirst ? [["NEW TEXT", "note of B"], []] : [["note of B"], ["NEW TEXT"]];
+        expect([a, b].map(({ store }) => [textsOf(store), textsOf(store, true)])).toEqual([expected, expected]);
+        expect([a, b].map(({ store }) => store.versions())).toEqual([[], []]);
+        const { revision } = server;
+        await syncAll();
+        expect(server.revision).toBe(revision);
+      });
+
+      it.each([["first", true], ["last", false]])("wins when both devices have archived the note and the one which has written synchronises %s", async (_, isWriterFirst) => {
+        const { server, clock, a, b, note, syncAll } = await prepare();
+        await syncAll();
+        a.store.update(note, { notes: "NEW TEXT" });
+        clock.advance(5);
+        a.store.setArchived([note], true);
+        clock.advance(60);
+        b.store.setArchived([note], true);
+        if (isWriterFirst) await a.engine.sync();
+        for (let i = 0; i < 2; i++) await syncAll();
+        expect([a, b].map(({ store }) => [textsOf(store), textsOf(store, true)])).toEqual([[[], ["NEW TEXT"]], [[], ["NEW TEXT"]]]);
+        expect([a, b].map(({ store }) => store.versions())).toEqual([[], []]);
+        const { revision } = server;
+        await syncAll();
+        expect(server.revision).toBe(revision);
+      });
+
+      it("does not win when both devices have written: the newest one stays, the other one is among the versions", async () => {
+        const { clock, a, b, note, syncAll } = await prepare();
+        await syncAll();
+        a.store.update(note, { notes: "from A" });
+        clock.advance(60);
+        b.store.update(note, { notes: "from B" });
+        await syncAll();
+        expect([a, b].map(({ store }) => textsOf(store))).toEqual([["from B"], ["from B"]]);
+        expect(a.store.versions().map((version) => version.note.notes)).toEqual(["from A"]);
+      });
+
+      // For 6.0.1, together with the add-on: A creates a note and synchronises; B, which does not have it yet, writes in the same page
+      // and the merge puts the note of A back with a newer date; A deletes the note before it receives that merge
+      it.todo("a deleted note which nobody else has touched does not come back");
+    });
+
     it("does not run ahead of the clock while somebody is writing", async () => {
       const server = createFakeServer();
       const clock = createClock();
