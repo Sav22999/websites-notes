@@ -243,20 +243,29 @@ jobs:
       - name: The notes are merged by the app and by the extension with the same rules
         env: { NOTEFOX_ADDON_DIR: "${{ github.workspace }}/safari-extension" }
         run: npx vitest run packages/core/test/addon-parity.test.ts
-      - name: Web files
+      - name: Put it in the app
         run: |
           apps/mobile/scripts/update-safari-extension.sh safari-extension
           git diff --exit-code -- apps/mobile
-          cd apps/mobile
-          npm run build
-          npx cap sync ios
       - name: Try it on an iPhone
         run: apps/mobile/scripts/test-ios.sh "$(tools/ci/simulator.sh "iPhone 18 Pro")" results/iphone
       - name: Try it on an iPad
         run: apps/mobile/scripts/test-ios.sh "$(tools/ci/simulator.sh "iPad Pro 11-inch (M5)")" results/ipad
-      - name: Package for the simulators
+      - name: Try the subscription with the local store
+        # The store of a simulator often does not answer: it is a warning, not the reason to refuse the app
+        continue-on-error: true
+        timeout-minutes: 20
+        run: apps/mobile/scripts/test-ios.sh "$(tools/ci/simulator.sh "iPhone 18 Pro")" results/iphone store
+      - name: Build the package for the simulators, without anything of the test
         run: |
           mkdir packages
+          cd apps/mobile
+          npm run build
+          npx cap sync ios
+          xcodebuild build -quiet -project ios/App/App.xcodeproj -scheme App -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$NOTEFOX_XCODE_DATA" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+          cd "$GITHUB_WORKSPACE"
+          if grep -rq "notefox.test-store" "$NOTEFOX_XCODE_DATA/Build/Products/Debug-iphonesimulator/Notefox.app/public"; then echo "::error::This package opens without a subscription"; exit 1; fi
           ditto -c -k --keepParent "$NOTEFOX_XCODE_DATA/Build/Products/Debug-iphonesimulator/Notefox.app" packages/notefox-simulator.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: ios-simulator, path: packages, if-no-files-found: error, retention-days: 7 }
