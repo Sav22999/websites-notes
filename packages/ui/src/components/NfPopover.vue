@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { useArrowKeys } from "../composables/arrow-keys";
 import { useFloating } from "../composables/floating";
 
 /** Small panel next to its button: text colour, other formats, menus */
@@ -8,6 +9,7 @@ const anchor = ref<HTMLElement>();
 const floating = ref<HTMLElement>();
 const close = () => { open.value = false; };
 const { position, place } = useFloating(open, anchor, floating, close);
+useArrowKeys(open, floating);
 defineExpose({ place });
 </script>
 

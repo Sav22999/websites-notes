@@ -55,9 +55,12 @@ export function useFloating(
     };
   }
 
+  const focusButton = () => anchor.value?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+
   watch(open, async (isOpen) => {
     stop?.abort();
-    if (!isOpen) return;
+    // The panel is still there: the focus goes back to the button instead of being lost with it
+    if (!isOpen) return void (floating.value?.contains(document.activeElement) && focusButton());
     stop = new AbortController();
     const { signal } = stop;
     await nextTick();
@@ -79,8 +82,9 @@ export function useFloating(
       if (event.key !== "Escape") return;
       event.stopPropagation();
       event.preventDefault();
+      // Who is writing keeps the caret in the text
+      if (!document.activeElement || document.activeElement === document.body) focusButton();
       close();
-      anchor.value?.querySelector<HTMLElement>("button")?.focus();
     }, { signal, capture: true });
   }, { immediate: true });
   onBeforeUnmount(() => stop?.abort());
