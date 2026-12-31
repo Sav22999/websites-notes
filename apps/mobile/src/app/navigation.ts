@@ -24,6 +24,8 @@ export const page = computed(() => stack.value[stack.value.length - 1]);
 /** With two columns: the list on the left, what is open on the right */
 export const listPage = computed(() => stack.value.filter(({ name }) => !DETAILS.includes(name)).at(-1)!);
 export const detailPage = computed(() => (DETAILS.includes(page.value.name) ? page.value : null));
+/** Opened from the list: with three columns there is nothing to go back to */
+export const isFirstDetail = computed(() => stack.value.filter(({ name }) => DETAILS.includes(name)).length === 1);
 
 /** Something open above the screens (a panel, a window) which the back gesture closes first */
 const closers: (() => void)[] = [];

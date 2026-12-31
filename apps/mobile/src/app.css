@@ -27,6 +27,10 @@ html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: non
 .m-app--1 .m-list__content { padding-bottom: calc(var(--safe-bottom) + 108px); }
 .m-app:not(.m-app--1) .m-list__content { padding-left: 16px; }
 .m-detail:has(> .m-detail__content)::before { content: ""; flex: none; height: var(--safe-top); }
+.m-app--3 .m-detail--first > .m-detail__content > .m-header { display: none; }
+.m-app--3 .m-detail--first > .m-detail__content > .m-page-title { display: flex; align-items: center; min-height: 52px; }
+/* The iPad has it at the bottom of the side bar */
+.m-app--ios:not(.m-app--1) .m-list .m-sync { display: none; }
 .m-app .m-detail__content { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: calc(var(--safe-bottom) + 24px); }
 .m-app:not(.m-app--1) .m-detail__content > * { width: 100%; max-width: 640px; margin-inline: auto; }
 .m-app--2 .m-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }

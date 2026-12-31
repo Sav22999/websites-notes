@@ -21,7 +21,7 @@ import TutorialScreen from "./screens/TutorialScreen.vue";
 import VersionsScreen from "./screens/VersionsScreen.vue";
 import { columns, navigationShape } from "./app/layout";
 import { hideMessage, message, question } from "./app/messages";
-import { detailPage, listPage, open, page, section, selectSection, type Page } from "./app/navigation";
+import { detailPage, isFirstDetail, listPage, open, page, section, selectSection, type Page } from "./app/navigation";
 import { allNotes, notes, session, store } from "./app/notefox";
 import { settings } from "./app/settings";
 import { startUp, startState } from "./app/start";
@@ -115,7 +115,7 @@ function confirm() {
           <SettingsScreen v-else-if="shownList.name === 'settings'" />
         </div>
       </main>
-      <section v-if="detailPage" :key="detailKey" class="m-detail">
+      <section v-if="detailPage" :key="detailKey" class="m-detail" :class="{ 'm-detail--first': isFirstDetail }">
         <NoteScreen v-if="detailPage.name === 'note'" :note="detailPage.note" />
         <NewNoteScreen v-else-if="detailPage.name === 'new-note'" :from="detailPage.from" />
         <div v-else class="m-list__content m-detail__content">
