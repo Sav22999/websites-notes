@@ -37,6 +37,8 @@ const message = ref("");
 async function change(terms: string[], what: "search.added" | "search.removed", name: string) {
   emit("update:terms", terms);
   await nextTick();
+  // With many terms the field scrolls: the place to write stays in sight
+  if (what === "search.added") input.value?.parentElement?.scrollTo?.(0, 9999);
   message.value = uiText(what, { name }) + (props.found === undefined ? "" : ` ${uiText("search.found", { count: props.found })}`);
 }
 function addTerm(event: KeyboardEvent) {
@@ -61,10 +63,10 @@ defineExpose({ focus });
 </script>
 
 <template>
-  <div class="nf-search" role="search">
+  <div class="nf-search" :class="{ 'nf-search--some': terms?.length, 'nf-search--writing': modelValue }" role="search">
     <label>
       <NfIcon name="search" :size="20" />
-      <span class="nf-search__terms" :class="{ 'nf-search__terms--writing': modelValue }" @mousedown="($event.target as Element).closest('.nf-tag') && $event.preventDefault()">
+      <span class="nf-search__terms" @mousedown="($event.target as Element).closest('.nf-tag') && $event.preventDefault()">
         <NfTag v-for="term in terms" :key="term" :removable="term" @remove="removeTerm(term)"><span class="nf-search__term">{{ term }}</span></NfTag>
         <input
           ref="input" type="search" :value="modelValue" :placeholder="terms?.length ? undefined : placeholder ?? uiText('search.placeholder')"
