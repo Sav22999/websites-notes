@@ -35,7 +35,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: non
 .m-header { display: flex; align-items: center; gap: var(--space-8); min-height: 52px; }
 .m-header h1, .m-page-title, .m-title h1 { font-size: 28px; line-height: 1.25; font-weight: 800; color: var(--title); }
 .m-header h1 { flex: 1; min-width: 0; }
-.m-header__actions { display: flex; gap: var(--space-6); margin-left: auto; }
+.m-header__actions { display: flex; align-items: center; gap: var(--space-6); margin-left: auto; }
 .m-page-title { overflow-wrap: anywhere; text-wrap: balance; }
 .m-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8) var(--space-12); }
 .m-title h1 { flex: 1 1 12ch; min-width: 0; font-size: 24px; overflow-wrap: anywhere; }

@@ -10,7 +10,10 @@ import { online } from "./notefox";
  */
 const KEY = "subscription";
 /** Without a connection the store cannot say that the subscription was renewed: the user is not locked out for that */
-const OFFLINE_GRACE = 14 * 24 * 60 * 60 * 1000;
+const DAY = 24 * 60 * 60 * 1000;
+const OFFLINE_GRACE = 14 * DAY;
+/** The store may take long, or never answer: the app does not wait for it more than this */
+const START_WAIT = 4000;
 
 export const subscription = shallowRef<NativeSubscription | null>(null);
 /** Last answer in which the subscription was active. Google Play does not give the expiry: then it is the day of that answer */
@@ -33,8 +36,11 @@ export async function loadSubscription(): Promise<void> {
     lastActive = null;
   }
   wasActive.value = lastActive !== null;
-  await checkSubscription();
   onSubscriptionChange(() => void checkSubscription());
+  const answer = checkSubscription();
+  // It was active until today: the app opens at once and the answer comes later
+  if (lastActive && Date.now() < lastActive.expires + DAY) return;
+  await Promise.race([answer, new Promise((resolve) => setTimeout(resolve, START_WAIT))]);
 }
 
 async function setSubscription(state: NativeSubscription): Promise<void> {

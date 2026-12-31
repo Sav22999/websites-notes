@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Notefox</string>
+    <string name="title_activity_main">Notefox</string>
+    <string name="share_label">New note</string>
+    <string name="package_name">eu.notefox.app</string>
+    <string name="custom_url_scheme">eu.notefox.app</string>
+</resources>
