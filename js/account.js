@@ -18,7 +18,7 @@ const ACCOUNT_LOCAL_DATA_KEYS = [
     "last-sync", "last-update", "opened-by-shortcut", "settings", "sticky-notes", "websites", "websites-archive", "labels-registry", DELETED_NOTES_KEY,
     "sticky-notes-coords", "sticky-notes-sizes", "sticky-notes-opacity"
 ];
-const SYNC_LOCAL_KEYS = ["sync-revision", "sync-status", "sync-last-error", "sync-last-attempt", "sync-last-success", "sync-last-update"];
+const SYNC_LOCAL_KEYS = ["sync-revision", "sync-base", "sync-status", "sync-last-error", "sync-last-attempt", "sync-last-success", "sync-last-update"];
 
 /**
  * @returns {Promise<Object|null>} - the session, null without an account
