@@ -15,7 +15,8 @@ function type(root: HTMLElement, text: string) {
 }
 const change = (store: NoteStore, notes: string) => store.update(store.list()[0]!, { notes });
 
-it("does not lose the words written without a pause while the note arrives changed from another device", async () => {
+/** The same note on this phone, open as in NoteScreen.vue, and on another device */
+async function openNote() {
   const server = createFakeServer();
   const clock = createClock();
   const { store: other } = await createStore(clock);
@@ -24,16 +25,23 @@ it("does not lose the words written without a pause while the note arrives chang
   other.create(PAGE, "page", { notes: "shopping" });
   await otherEngine.sync();
 
-  // As in NoteScreen.vue
   const root = document.createElement("div");
   root.contentEditable = "true";
   document.body.append(root);
-  const editor = new NoteEditor(root, { onChange: (html) => void change(store, html) });
+  const ref = { url: PAGE, id: other.list()[0]!.id };
+  const editor = new NoteEditor(root, { onChange: (html) => void store.update(ref, { notes: html }) });
   const engine = new SyncEngine(server.api, { session: SESSION }, store, { now: clock.now, beforeMerge: () => editor.flush() });
   await engine.sync();
-  editor.setHtml((store.list()[0] as NoteItem).note.notes!);
-  store.subscribe(() => editor.updateHtml(store.list()[0]!.note.notes!));
+  editor.setHtml(store.get(ref)!.note.notes!);
+  store.subscribe(() => {
+    const item = store.get(ref);
+    if (item) editor.updateHtml(item.note.notes!);
+  });
+  return { clock, other, otherEngine, store, engine, root, editor };
+}
 
+it("does not lose the words written without a pause while the note arrives changed from another device", async () => {
+  const { clock, other, otherEngine, store, engine, root, editor } = await openNote();
   clock.advance(60);
   change(other, "shopping on saturday");
   await otherEngine.sync();
@@ -50,5 +58,36 @@ it("does not lose the words written without a pause while the note arrives chang
   expect(root.textContent).toBe("shopping eggs milk bread");
   expect(textsOf(store)).toEqual(["shopping eggs milk bread"]);
   expect(store.versions().map((version) => version.note.notes)).toContain("shopping on saturday");
+  editor.destroy();
+});
+
+it.each([["without a pause", 100], ["and already saved", 1000]])("keeps a note deleted on another device while it is being written here, %s", async (_, pause) => {
+  const { clock, other, otherEngine, store, engine, root, editor } = await openNote();
+  clock.advance(60);
+  other.remove(other.list());
+  await otherEngine.sync();
+  clock.advance(1);
+  type(root, " eggs milk");
+  vi.advanceTimersByTime(pause);
+  await engine.sync();
+  expect(textsOf(store)).toEqual(["shopping eggs milk"]);
+  // It comes back on the other device too
+  await otherEngine.sync();
+  expect(textsOf(other)).toEqual(["shopping eggs milk"]);
+  editor.destroy();
+});
+
+it("does not lose a letter whose accent is still to be chosen", async () => {
+  const { clock, other, otherEngine, store, engine, root, editor } = await openNote();
+  clock.advance(60);
+  change(other, "shopping on saturday");
+  await otherEngine.sync();
+  clock.advance(1);
+  root.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+  (root.firstChild as Text).appendData(" caffè");
+  root.dispatchEvent(new InputEvent("input", { inputType: "insertCompositionText", bubbles: true, isComposing: true }));
+  await engine.sync();
+  expect(textsOf(store)).toEqual(["shopping caffè"]);
+  expect(root.textContent).toBe("shopping caffè");
   editor.destroy();
 });
