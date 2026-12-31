@@ -16,6 +16,8 @@ npm test
 npm run typecheck
 ```
 
+`NOTEFOX_ADDON_DIR=<folder of the extension> npm test` also compares `packages/core` with the code of the extension.
+
 Read [docs/DATA-FORMAT.md](docs/DATA-FORMAT.md) before touching what is saved, and
 [docs/WORKING-TOGETHER.md](docs/WORKING-TOGETHER.md) before starting a branch.
 
