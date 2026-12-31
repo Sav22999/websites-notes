@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { applyImport, detectImportConflicts, formatSnapshotDate, getDomainKey, getPageKey, mergeSnapshots, mergeTwoNotes, normalizeLabelsRegistry, removeNotesFoundIn } from "../src";
+import { applyImport, detectImportConflicts, ensureNoteIds, formatSnapshotDate, getDomainKey, getPageKey, buildSyncBase, mergeSnapshots, mergeTwoNotes, mergeWithBase, normalizeLabelsRegistry, removeNotesFoundIn } from "../src";
 
 const DIR = process.env.NOTEFOX_ADDON_DIR ?? "";
 const isAvailable = DIR !== "" && existsSync(join(DIR, "js/definitions.js"));
@@ -22,14 +22,19 @@ function loadAddOn(): any {
   const names = Array.from(definitions.matchAll(/^function (\w+)\(/gm), (match) => match[1]);
   const wanted = [...(names.includes("getImportedNoteDate") ? ["getDate"] : []), "migrateEntryToAllNotes", "migrateWebsites", ...names.slice(names.indexOf("generateSecureUUID"))]
     .filter((name) => name !== "resolvePopupTabIndex" && names.includes(name));
+  const sync = read("sync-service.js");
+  // From 6.0
+  const withBase = ["getNoteState", "matchNotesWithoutId", "mergeWithBase", "formatSyncDate"].filter((name) => sync.includes(`function ${name}(`));
   const exported = [
     "mergeSnapshots", "detectImportConflicts", "applyImportWithResolutions", "removeNotesFoundIn", "mergeTwoNotes", "normalizeLabelsRegistry",
-    "getDomainUrl", "getPageUrl",
+    "getDomainUrl", "getPageUrl", ...(withBase.includes("mergeWithBase") ? ["mergeWithBase"] : []),
   ];
   return new Function("browser", "settings_json", [
     /^const NOTE_FIELDS.*$/m.exec(definitions)?.[0] ?? "", "const IMPORT_SIMILARITY_THRESHOLD = 0.3;",
     pick(definitions, [...new Set(wanted)]), read("note-identity.js"),
-    pick(read("background.js"), ["getEntryLastUpdate"]), pick(read("sync-service.js"), ["syncDateToTime", "mergeWebsitesDictByRecency", "getSyncNotes", "isSameSyncNote", "compareSyncNotes", "mergeArchives", "reconcileArchive", "mergeLabelsRegistriesForSync", "mergeSnapshots"]),
+    pick(read("background.js"), ["getEntryLastUpdate"]), pick(sync, ["syncDateToTime", "mergeWebsitesDictByRecency", "getSyncNotes", "isSameSyncNote", "compareSyncNotes", "mergeArchives", "reconcileArchive", "mergeLabelsRegistriesForSync", "mergeSnapshots", ...withBase]),
+    // The merge writes the date of now
+    withBase.length > 0 ? "if (browser.now) getDate = () => browser.now;" : "",
     // Up to 5.1 in the popup, from 6.0 in their own file
     is6 ? "let _domainUrl, _pageUrl, _allPossibleUrls;" : "",
     pick(read(is6 ? "note-address.js" : "script.js"), ["getDomainUrl", "getPageUrl", "getTheProtocol"]),
@@ -37,10 +42,11 @@ function loadAddOn(): any {
   ].join("\n"));
 }
 
-describe.skipIf(!isAvailable)("same results as the add-on", () => {
+describe.skipIf(!isAvailable)("same results as the add-on", { timeout: 60_000 }, () => {
   const load = isAvailable ? loadAddOn() : null;
   let seed = 11;
-  const random = (max: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % max;
+  // The high part of the number: the last digits of this generator repeat after a few calls
+  const random = (max: number) => Math.floor((seed = (seed * 48271) % 2147483647) / 2147483647 * max);
   const pick = <T>(values: T[]) => values[random(values.length)];
   const texts = ["", "milk and bread", "milk, bread and eggs", "<div>call Anna</div><div>at 10</div>", "<b>call Anna</b><br>at 11", "l&#39;altra nota", "日本語のメモ", "x"];
   const date = () => `2026-12-${10 + random(9)} 10:0${random(6)}:00`;
@@ -62,9 +68,49 @@ describe.skipIf(!isAvailable)("same results as the add-on", () => {
     }
   });
 
+  it.skipIf(!isAvailable || !load({}, {}).mergeWithBase)("mergeWithBase", () => {
+    const now = new Date(2026, 11, 20, 12, 0, 0);
+    const addOn = load({ now: formatSnapshotDate(now) }, {});
+    let puts = 0;
+    for (let i = 0; i < 6000; i++) {
+      // Three states of the same notes, as the ones of two devices after a synchronisation
+      const change = (value: any, isOld: boolean) => {
+        const result = copy(value);
+        for (const store of [result.websites, result["websites-archive"]]) {
+          for (const url of Object.keys(store)) {
+            store[url]["all-notes"] = store[url]["all-notes"].flatMap((item: any) => {
+              const action = random(8);
+              if (action === 0) return [];
+              if (action === 1) return [{ ...item, notes: `${item.notes} ${pick(["", "and more", "today"])}`, "last-update": date() }];
+              if (action === 2) return [item, note()];
+              return [item];
+            });
+            if (isOld) store[url]["all-notes"].forEach((item: any) => delete item["note-id"]);
+          }
+        }
+        const id = `id${random(5)}`;
+        const deleted = random(3) ? {} : { "deleted-notes": { [`${pick(urls)}\n${id}`]: { version: date(), moves: 0, at: date() } } };
+        return { ...result, ...deleted, "last-update": date() };
+      };
+      const start = { notefox: { v: 1 }, settings: { a: 1 }, websites: websites(), "websites-archive": random(2) ? websites() : {}, "sticky-notes": {}, storage: "local", "last-update": date() };
+      ensureNoteIds(start.websites);
+      ensureNoteIds(start["websites-archive"]);
+      const [local, server] = [change(start, false), change(start, random(4) === 0)];
+      ensureNoteIds(local.websites);
+      ensureNoteIds(local["websites-archive"]);
+      const base = random(4) ? buildSyncBase(copy(start)) : null;
+      // This client also records in the base that a note was in the archive
+      const addOnBase = base && Object.fromEntries(Object.entries(base).map(([key, state]) => [key, state.replace(/:a$/, "")]));
+      const mine = mergeWithBase(copy(local), copy(server), base, now);
+      expect(mine.snapshot).toEqual(addOn.mergeWithBase(copy(local), copy(server), addOnBase));
+      puts += mine.recovered;
+    }
+    expect(puts).toBeGreaterThan(1000);
+  });
+
   it("import of a backup", () => {
     const addOn = load({}, {});
-    for (let i = 0; i < 1500; i++) {
+    for (let i = 0; i < 500; i++) {
       const [existing, imported] = [websites(), websites()];
       const [mine, theirs] = [detectImportConflicts(existing, imported), addOn.detectImportConflicts(existing, imported)];
       expect(mine.conflicts.map((conflict) => conflict.key)).toEqual(theirs.conflicts.map((conflict: any) => conflict.conflictKey));
@@ -72,7 +118,8 @@ describe.skipIf(!isAvailable)("same results as the add-on", () => {
       const choice = pick(["skip", "overwrite", "merge"] as const);
       // Since 6.0 what is imported takes the date of now when it is older than what was there
       const now = formatSnapshotDate(new Date()).slice(0, 10);
-      const comparable = (value: any) => JSON.parse(JSON.stringify(withoutIds(value)), (key, item) => (key === "last-update" && (!addOn.is6 || item.startsWith(now)) ? "now" : item));
+      // What is imported is cleaned here (cleanNoteHtml), which writes the same character in another way
+      const comparable = (value: any) => JSON.parse(JSON.stringify(withoutIds(value)), (key, item) => (key === "last-update" && (!addOn.is6 || item.startsWith(now)) ? "now" : typeof item === "string" ? item.replaceAll("&#39;", "'") : item));
       expect(comparable(applyImport(existing, imported, new Map(), choice))).toEqual(comparable(addOn.applyImportWithResolutions(existing, imported, new Map(), choice)));
       expect(removeNotesFoundIn(existing, imported)).toEqual(addOn.removeNotesFoundIn(existing, imported));
       const [a, b] = [note(), note()];

@@ -44,12 +44,18 @@ export function isSameSnapshot(a: Snapshot, b: Snapshot): boolean {
   return text(a) === text(b);
 }
 
-export function parseServerSnapshot(value: unknown): { snapshot: Snapshot | null } | null {
-  if (value === undefined || value === null || value === "") return { snapshot: null };
+/**
+ * null when it can't be read, for example because the server could not decrypt it. It must never be taken for an account
+ * without notes: the ones of this device would be written over the ones of the other devices.
+ */
+export function parseServerSnapshot(value: unknown): { snapshot: Snapshot } | null {
   try {
     const snapshot = typeof value === "string" ? JSON.parse(value) : value;
-    if (snapshot === null) return { snapshot: null };
-    return typeof snapshot === "object" && !Array.isArray(snapshot) ? { snapshot } : null;
+    const isObject = (item: unknown) => typeof item === "object" && item !== null && !Array.isArray(item);
+    if (!isObject(snapshot) || Object.keys(snapshot).length === 0) return null;
+    // Without notes PHP may write {} as []
+    const { websites } = snapshot;
+    return websites === undefined || websites === null || isObject(websites) || (Array.isArray(websites) && websites.length === 0) ? { snapshot } : null;
   } catch {
     return null;
   }
@@ -150,9 +156,9 @@ export class SyncEngine {
     current = await this.api.call("data/get", credentials);
     if (!this.isStillSignedIn(session)) return false;
     if (current.code === API_CODE.noData) {
-      // The server starts again from nothing (the account was deleted and created again): the revision known here would be refused forever
-      if (revision) this.store.applySync({ revision: null, base: {} });
-      return this.push(session, 0);
+      // The server starts again from nothing (the account was deleted and created again): the revision known here would be
+      // refused forever. It is forgotten only when the server accepts the notes
+      return this.push(session, 0, 0);
     }
     if (!current.ok || !current.data) return this.fail(current), false;
     return this.receive(session, current.data, 0);
@@ -164,30 +170,31 @@ export class SyncEngine {
 
   /** Merge what the server has with what is here, then send it back when the merge added something */
   private async receive(session: Session, data: any, attempt: number): Promise<boolean> {
-    const parsed = parseServerSnapshot(data?.data);
+    const server = parseServerSnapshot(data?.data)?.snapshot;
     const revision = Number.parseInt(data?.revision, 10);
-    // Never write over something this version cannot read
-    if (!parsed?.snapshot || Number.isNaN(revision)) return this.setState("failed", API_CODE.internalError), false;
+    // Never merge or write over something which cannot be read: nothing changes here, and it is asked again later
+    if (!server || Number.isNaN(revision)) return this.setState("failed", API_CODE.internalError), false;
 
     // From here to applySync() nothing waits: no change of the user can happen in the middle
-    const server = parsed.snapshot;
-    const { snapshot, versions, recovered } = mergeWithBase(this.store.buildSnapshot(), server, this.store.syncState.base, this.now());
+    const known = this.store.syncState;
+    const { snapshot, versions, recovered } = mergeWithBase(this.store.buildSnapshot(), server, known.revision === null ? null : known.base, this.now());
     const isSame = isSameSnapshot(snapshot, server);
     this.store.applySync({ snapshot, versions, revision, base: buildSyncBase(server), pending: !isSame });
     this.options.onReport?.({ received: true, conflicts: versions.filter((version) => version.reason === "conflict"), recovered });
     return isSame ? true : this.push(session, attempt);
   }
 
-  private async push(session: Session, attempt: number): Promise<boolean> {
-    const { revision, lastUpdate } = this.store.syncState;
+  /** @param revision what this device knows of the server. 0: nothing, and the server refuses the write if it has some data */
+  private async push(session: Session, attempt: number, revision = this.store.syncState.revision ?? 0): Promise<boolean> {
+    const { lastUpdate } = this.store.syncState;
     const { changes } = this.store;
     const snapshot = this.store.buildSnapshot();
     const body = {
       ...credentialsOf(session), service: "notefox", data: JSON.stringify(snapshot),
       // Only informative, and the server refuses it when it is too far in the future
       "updated-locally": formatSnapshotDate(new Date(Math.min(parseSnapshotDate(lastUpdate) || this.now().getTime(), this.now().getTime()))),
-      // 0: this device has never seen anything. Without it the server would accept the write over any data
-      "base-revision": revision ?? 0,
+      // Without it the server would accept the write over any data
+      "base-revision": revision,
     };
     const answer = await this.api.call("data/insert", body);
     if (!this.isStillSignedIn(session)) return false;
@@ -199,7 +206,7 @@ export class SyncEngine {
     if (answer.code !== API_CODE.ok) return this.fail(answer), false;
 
     const isUnchanged = changes === this.store.changes;
-    this.store.applySync({ revision: Number.parseInt(answer.data?.revision, 10) || revision, base: buildSyncBase(snapshot), pending: !isUnchanged });
+    this.store.applySync({ revision: Number.parseInt(answer.data?.revision, 10) || revision || null, base: buildSyncBase(snapshot), pending: !isUnchanged });
     if (!isUnchanged) this.again = true;
     return true;
   }
