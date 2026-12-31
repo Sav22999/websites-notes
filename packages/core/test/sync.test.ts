@@ -181,6 +181,19 @@ describe("SyncEngine", () => {
     expect([server.data, server.revision, textsOf(device.store)]).toEqual(["{broken", 3, ["a"]]);
   });
 
+  it("sends everything again when the server has nothing anymore", async () => {
+    const server = createFakeServer();
+    const a = await createDevice(server, createClock());
+    a.store.create(PAGE, "page", { notes: "one" });
+    await a.engine.sync();
+    a.store.create(PAGE, "page", { notes: "two" });
+    await a.engine.sync();
+    Object.assign(server, { data: null, revision: 0 });
+    expect((await a.engine.sync()).status).toBe("synced");
+    expect(textsOf(a.store).sort()).toEqual(["one", "two"]);
+    expect(texts(JSON.parse(server.data!))).toEqual(["one", "two"]);
+  });
+
   it("never replaces the settings of the add-on", async () => {
     const server = createFakeServer();
     const clock = createClock();
