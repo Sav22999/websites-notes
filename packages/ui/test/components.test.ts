@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { createApp, h, nextTick, reactive, type App, type Component } from "vue";
+import { createApp, h, nextTick, reactive, type App, type Component, type VNode } from "vue";
+import NfDialog from "../src/components/NfDialog.vue";
 import NfMenu from "../src/components/NfMenu.vue";
 import NfNavigation from "../src/components/NfNavigation.vue";
 import NfPopover from "../src/components/NfPopover.vue";
@@ -136,5 +137,28 @@ describe("NfPopover: a menu opened with a click, where the click does not focus 
     await press(field, "Escape");
     expect(menu()).toBeNull();
     expect(document.activeElement).toBe(field);
+  });
+});
+
+describe("Esc with a panel open in a window", () => {
+  const settle = () => new Promise((resolve) => setTimeout(resolve));
+  const options = [{ value: "a", label: "Casa" }, { value: "b", label: "Lavoro" }];
+  const contents: Record<string, () => VNode> = {
+    NfSelect: () => h(NfSelect, { id: "opener", modelValue: "a", options, label: "Cartella" }),
+    NfPopover: () => h(NfPopover, null, { button: ({ toggle }: { toggle: () => void }) => h("button", { type: "button", id: "opener", onClick: toggle }, "Apri"), default: () => h(NfMenu, { items: [{ id: "a", label: "Area" }], label: "Apri" }) }),
+  };
+
+  it.each(Object.keys(contents))("closes the panel first and the window after: %s", async (name) => {
+    let closed = 0;
+    mount({ render: () => h(NfDialog, { title: "Esporta", onClose: () => closed++ }, { default: contents[name] }) }, {});
+    const dialog = $("[role='dialog']")!;
+    (dialog.querySelector<HTMLElement>("[role='combobox']") ?? $("#opener"))!.click();
+    await settle();
+    expect($(".nf-floating")).not.toBeNull();
+    await press(document.activeElement as HTMLElement, "Escape");
+    expect([$(".nf-floating"), closed]).toEqual([null, 0]);
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    await press(document.activeElement as HTMLElement, "Escape");
+    expect(closed).toBe(1);
   });
 });
