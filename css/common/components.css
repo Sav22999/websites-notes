@@ -80,9 +80,9 @@
 
 /* NoteCard */
 .nf .nf-cards { display: grid; gap: var(--space-8); }
-.nf .nf-note-card { position: relative; display: grid; gap: var(--space-4); padding: var(--space-10) var(--space-12) var(--space-10) 28px; border-radius: var(--radius); background: var(--section); color: var(--text); text-decoration: none; --card-tag: var(--background); }
-.nf .nf-note-card::before { content: ""; position: absolute; left: 8px; top: 8px; bottom: 8px; width: 10px; border-radius: var(--radius-band); background: var(--note, transparent); box-shadow: inset 0 0 0 1px var(--swatch-edge); }
-.nf .nf-note-card--no-color { padding-left: var(--space-12); }
+.nf .nf-note-card { position: relative; display: grid; gap: var(--space-4); padding: var(--space-10) var(--space-12); padding-inline-start: 28px; border-radius: var(--radius); background: var(--section); color: var(--text); text-decoration: none; --card-tag: var(--background); }
+.nf .nf-note-card::before { content: ""; position: absolute; inset-inline-start: 8px; top: 8px; bottom: 8px; width: 10px; border-radius: var(--radius-band); background: var(--note, transparent); box-shadow: inset 0 0 0 1px var(--swatch-edge); }
+.nf .nf-note-card--no-color { padding-inline-start: var(--space-12); }
 .nf .nf-note-card--no-color::before { display: none; }
 .nf .nf-note-card[aria-current="true"] { background: var(--selected); }
 .nf .nf-panel .nf-note-card:not([aria-current="true"]) { background: var(--background); --card-tag: var(--tint); }
