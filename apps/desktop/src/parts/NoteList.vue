@@ -14,7 +14,7 @@ import FilterPanel from "./FilterPanel.vue";
 const props = defineProps<{ narrow?: boolean }>();
 const { platform, state, notes, engine } = useEngine();
 const main = useMain();
-const { section, folder, folders, archive, archivedCount, filters, filterOpen, filterCount, list, selected, currentKey, all } = main;
+const { section, folder, folders, archive, archivedCount, filters, filterOpen, filterCount, list, searches, selected, currentKey, all } = main;
 const search = ref<InstanceType<typeof NfSearchBar>>();
 const scroller = ref<HTMLElement>();
 defineExpose({ focusSearch: () => search.value?.focus() });
@@ -27,7 +27,7 @@ function onScroll() {
   const { scrollTop, scrollHeight, clientHeight } = scroller.value!;
   if (scrollHeight - scrollTop - clientHeight < 800 && limit.value < list.value.length) limit.value += STEP;
 }
-watch(() => [section.value, folder.value, archive.value, filters.query, filters.kinds.length, filters.tags.length, filters.colours.length, filters.folder, state.settings.order], () => {
+watch(() => [section.value, folder.value, archive.value, searches.value.join("\n"), filters.kinds.length, filters.tags.length, filters.colours.length, filters.folder, state.settings.order], () => {
   limit.value = STEP;
   scroller.value?.scrollTo(0, 0);
 });
@@ -35,7 +35,7 @@ watch(() => [section.value, folder.value, archive.value, filters.query, filters.
 const kind = computed(() => (filters.kinds.length === 1 ? filters.kinds[0] : "all"));
 const setKind = (value: string) => { filters.kinds = value === "all" ? [] : [value as NoteItem["kind"]]; };
 const orders = computed(() => (["newest", "oldest", "title"] as const).map((id) => ({ id, label: t(`list.order.${id}`), checked: state.settings.order === id })));
-const isFiltered = computed(() => filters.query.trim() !== "" || filterCount.value > 0 || filters.kinds.length > 0);
+const isFiltered = computed(() => searches.value.length > 0 || filterCount.value > 0 || filters.kinds.length > 0);
 
 let anchor = 0;
 function press(event: MouseEvent, item: NoteItem, index: number) {
@@ -128,7 +128,7 @@ function runFolder(id: string) {
   <section class="app-list" :class="!narrow && 'nf-panel'" :aria-label="t('list.label')">
     <div class="app-list__top" data-tauri-drag-region>
       <NfSearchBar
-        ref="search" v-model="filters.query" filterable :filters="filterCount" :filter-open="filterOpen" :shortcut="showShortcut(SHORTCUTS.find, platform.os)" @filter="filterOpen = !filterOpen"
+        ref="search" v-model="filters.query" v-model:terms="filters.terms" :found="list.length" filterable :filters="filterCount" :filter-open="filterOpen" :shortcut="showShortcut(SHORTCUTS.find, platform.os)" @filter="filterOpen = !filterOpen"
       />
     </div>
     <div v-if="section === 'folders'" class="app-list__folder">
@@ -146,7 +146,9 @@ function runFolder(id: string) {
     <FilterPanel v-if="filterOpen" />
 
     <div class="app-list__info">
-      <template v-if="filters.query.trim()"><strong>{{ t("list.results", { query: filters.query.trim() }) }}</strong> · {{ t("list.count", { count: list.length }) }}</template>
+      <!-- The terms are already written in the field -->
+      <template v-if="filters.terms.length"><strong>{{ t("list.count", { count: list.length }) }}</strong></template>
+      <template v-else-if="filters.query.trim()"><strong>{{ t("list.results", { query: filters.query.trim() }) }}</strong> · {{ t("list.count", { count: list.length }) }}</template>
       <template v-else-if="archive"><strong>{{ t("list.archive", { count: archivedCount }) }}</strong> · <button type="button" class="nf-link" @click="main.goTo('notes')">{{ t("list.back") }}</button></template>
       <template v-else>
         <strong>{{ t("list.count", { count: list.length }) }}</strong>
@@ -161,7 +163,7 @@ function runFolder(id: string) {
 
     <div ref="scroller" class="app-list__scroll" @scroll.passive="onScroll" @keydown="onKey">
       <NfNoteCard
-        v-for="(item, index) in shown" :key="item.key" v-bind="cardProps(item)" :current="isCurrent(item)" :query="filters.query" @click="press($event, item, index)"
+        v-for="(item, index) in shown" :key="item.key" v-bind="cardProps(item)" :current="isCurrent(item)" :query="searches" @click="press($event, item, index)"
         @dblclick="notes.openNoteWindow(item)" @contextmenu.prevent="openMenu($event, item)"
       />
       <NfEmptyState v-if="list.length === 0 && isFiltered" icon="search" :title="t('empty.search')">

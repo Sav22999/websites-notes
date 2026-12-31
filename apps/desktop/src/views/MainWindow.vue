@@ -174,7 +174,7 @@ const back = () => { showsNote.value = false; };
             </template>
           </NfEmptyState>
           <NotePane
-            v-else-if="session" ref="pane" :session="session" :compact="shape !== 'wide'" :overlay="width < 1200" :query="main.filters.query" @search="main.goTo('notes'); main.filters.tags = [$event]"
+            v-else-if="session" ref="pane" :session="session" :compact="shape !== 'wide'" :overlay="width < 1200" :query="main.searches.value" @search="main.goTo('notes'); main.filters.tags = [$event]"
             @deleted="main.setSession(null); showsNote = false" @open="main.revealNote"
           />
           <NfEmptyState v-else icon="edit" :title="t('empty.choose')">

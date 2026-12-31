@@ -35,7 +35,8 @@ const props = defineProps<{
   overlay?: boolean;
   /** Its own window: the title and the actions are in the bar at the top */
   alone?: boolean;
-  query?: string;
+  /** What is looked for in the list: marked in the text */
+  query?: string[];
 }>();
 const emit = defineEmits<{ search: [tag: string]; deleted: []; open: [note: { url: string; id: string }] }>();
 const app = useApp();
@@ -180,10 +181,10 @@ watch(() => props.session, (_, before) => {
   coverOpen.value = false;
   scroller.value?.scrollTo(0, 0);
 });
-const unmark = watch(() => [props.query, props.session.id, note.value.notes], () => markSearch(scroller.value?.querySelector(".nf-note__text"), props.query ?? ""), { flush: "post", immediate: true });
+const unmark = watch(() => [props.query, props.session.id, note.value.notes], () => markSearch(scroller.value?.querySelector(".nf-note__text"), props.query ?? []), { flush: "post", immediate: true });
 onBeforeUnmount(() => {
   unmark();
-  markSearch(null, "");
+  markSearch(null, []);
   void props.session.save();
 });
 </script>
