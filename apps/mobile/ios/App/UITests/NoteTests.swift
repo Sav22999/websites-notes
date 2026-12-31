@@ -44,9 +44,9 @@ final class NoteTests: XCTestCase {
         let field = app.searchFields["Search the notes"].firstMatch
         press(field)
         // A word which the system would like to correct
-        for letter in ["t", "e", "h"] { press(app.keyboards.keys.matching(NSPredicate(format: "label ==[c] %@", letter)).firstMatch) }
+        for letter in ["t", "e", "h"] { key(letter, or: letter, in: field, of: app) }
         take("9 first term")
-        press(app.keyboards.buttons.matching(NSPredicate(format: "label ==[c] 'return'")).firstMatch)
+        key("return", or: "\n", in: field, of: app)
         XCTAssertTrue(button("teh, Can be there", in: app).waitForExistence(timeout: 20), "Return did not add the term as it was written")
         XCTAssertFalse(note.exists, "The note does not have this word")
         field.typeText("simulator\n")
@@ -66,7 +66,7 @@ final class NoteTests: XCTestCase {
         XCTAssertTrue(note.waitForExistence(timeout: 20), "The note has the necessary term and not the forbidden one")
         take("12 rules")
         press(field)
-        press(app.keyboards.keys.matching(NSPredicate(format: "label ==[c] 'delete'")).firstMatch)
+        key("delete", or: XCUIKeyboardKey.delete.rawValue, in: field, of: app)
         XCTAssertTrue(button("simulator, Must be there", in: app).waitForNonExistence(timeout: 20), "Delete did not take the last term away")
         press(button("without teh", in: app))
         press(app.buttons["Remove"])
@@ -74,8 +74,19 @@ final class NoteTests: XCTestCase {
         XCTAssertTrue(note.waitForExistence(timeout: 20), "Without terms every note is in the list")
     }
 
+    /// A key of the keyboard on the screen, or of the one of the Mac: a simulator can have the first one closed
+    private func key(_ label: String, or characters: String, in field: XCUIElement, of app: XCUIApplication) {
+        let key = app.keyboards.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", label)).firstMatch
+        if app.keyboards.firstMatch.waitForExistence(timeout: 10), app.keyboards.firstMatch.frame.height > 100, key.waitForExistence(timeout: 10) {
+            key.tap()
+        } else {
+            field.typeText(characters)
+        }
+    }
+
+    /// By its label: a button which opens a sheet, or which stays pressed, is not among the buttons of the system
     private func button(_ label: String, in app: XCUIApplication) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
     }
 
     /// The first start is slow on a machine with a lot to do: a minute, not a few seconds
