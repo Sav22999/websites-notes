@@ -86,6 +86,7 @@ async function openExportDialog({selected = [], telemetry = () => {}} = {}) {
     const day = getDate().substring(0, 10);
 
     const folder = uiEl("select", {"aria-label": getString("folder-label")}, folders.map((item) => uiEl("option", {value: item.name, text: item.name})));
+    const folderList = uiSelect(folder);
     const fileName = uiEl("strong", {});
     const getFileName = () => {
         if (choices.value === "selected") return `notefox-${selected.length}-${getString("notes-count-label").toLowerCase()}-${day}.json`.replace(/\s+/g, "-");
@@ -93,7 +94,7 @@ async function openExportDialog({selected = [], telemetry = () => {}} = {}) {
         return `notefox-${day}.json`;
     };
     const update = () => {
-        folder.hidden = choices.value !== "folder";
+        folderList.hidden = choices.value !== "folder";
         fileName.textContent = getFileName();
     };
     const details = [getPlural("notes", countNotes(websites, archive)), getPlural("screenshots", collectAttachmentIds(websites, archive).size), getString("export-all-detail")];
@@ -101,14 +102,13 @@ async function openExportDialog({selected = [], telemetry = () => {}} = {}) {
         name: "export-what", title: getString("export-what-label"), value: selected.length > 0 ? "selected" : "all", onchange: () => update(),
         items: [
             {value: "all", title: getString("export-all-label"), text: details.join(", ")},
-            {value: "folder", title: getString("export-folder-label"), text: getString("export-folder-detail"), extra: folder, disabled: folders.length === 0},
+            {value: "folder", title: getString("export-folder-label"), text: getString("export-folder-detail"), extra: folderList, disabled: folders.length === 0},
             {
                 value: "selected", title: getString("export-selected-label"), disabled: selected.length === 0,
                 text: selected.length > 0 ? getPlural("notes-selected", selected.length) : getString("export-selected-detail")
             }
         ]
     });
-    folder.className = "ui-select";
     folder.addEventListener("change", update);
 
     const getData = () => {

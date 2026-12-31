@@ -6,6 +6,7 @@
 @import "common/fonts.css";
 @import "common/tokens.css";
 @import "common/components.css";
+@import "common/select.css";
 
 html {
     background: var(--background);

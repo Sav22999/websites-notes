@@ -163,7 +163,7 @@ function uiApplyTheme(theme) {
 const uiOpenDialogs = [];
 
 function uiFocusable(root) {
-    return Array.from(root.querySelectorAll("button, a[href], input, select, textarea, summary, [tabindex='0'], [contenteditable='true']"))
+    return Array.from(root.querySelectorAll("button, a[href], input, select:not(.nf-select-source), textarea, summary, [tabindex='0'], [contenteditable='true']"))
         .filter((element) => !element.disabled && element.offsetParent !== null);
 }
 
@@ -179,6 +179,8 @@ document.addEventListener("keydown", (event) => {
     const dialog = uiOpenDialogs[uiOpenDialogs.length - 1];
     if (dialog === undefined) return;
     if (event.key === "Escape") {
+        //an open list closes by itself, and the dialog stays
+        if (event.target instanceof Element && event.target.matches(".nf-select[aria-expanded='true']")) return;
         event.preventDefault();
         event.stopPropagation();
         if (dialog.closable) dialog.close(null);
@@ -407,6 +409,17 @@ function uiChoices({name, items, value, title = null, onchange = null}) {
     return root;
 }
 
+/**
+ * A choice in a list, drawn by Notefox: js/ui-select.js
+ * @param select {HTMLSelectElement} - the one to read and to listen to, as always
+ * @returns {HTMLElement} - what goes in the page. Call its "refresh" after changing the select from the code
+ */
+function uiSelect(select) {
+    const root = uiEl("div", {class: "ui-select"}, select);
+    root.refresh = notefoxSelect(select, (name, size) => uiIcon(name === "down" ? "chevron" : name, size)).refresh;
+    return root;
+}
+
 function uiToggle(label, checked, onchange) {
     const toggle = uiEl("button", {type: "button", class: "nf-toggle", role: "switch", "aria-checked": checked ? "true" : "false", "aria-label": label});
     toggle.addEventListener("click", () => {
@@ -496,16 +509,21 @@ function uiPlacePopover() {
     const margin = 8;
     const gap = 6;
     const place = anchor.getBoundingClientRect();
-    element.style.maxHeight = (window.innerHeight - margin * 2) + "px";
+    const scrolled = element.scrollTop;
+    element.style.maxHeight = "none";
     const width = element.offsetWidth;
-    const height = element.offsetHeight;
+    //under the button or above it, where there is more room, and there it scrolls: the button stays in sight
+    const below = window.innerHeight - place.bottom - gap - margin;
+    const above = place.top - gap - margin;
+    const up = element.offsetHeight > below && above > below;
+    const room = up ? above : below;
+    const height = Math.min(element.offsetHeight, room >= 120 ? room : window.innerHeight - margin * 2);
+    element.style.maxHeight = height + "px";
     const right = document.documentElement.dir === "rtl" ? place.right - width : place.left;
     element.style.left = Math.max(margin, Math.min(right, window.innerWidth - width - margin)) + "px";
-    let top = place.bottom + gap;
-    if (top + height > window.innerHeight - margin) {
-        top = place.top - gap - height >= margin ? place.top - gap - height : window.innerHeight - margin - height;
-    }
-    element.style.top = Math.max(margin, top) + "px";
+    const top = up ? place.top - gap - height : place.bottom + gap;
+    element.style.top = Math.max(margin, Math.min(top, window.innerHeight - margin - height)) + "px";
+    element.scrollTop = scrolled;
 }
 
 /**

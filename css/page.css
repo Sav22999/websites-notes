@@ -64,13 +64,21 @@
 }
 
 .nf .ui-select {
-    height: 36px;
+    position: relative;
+    display: flex;
     max-width: 180px;
-    padding: 0 10px;
-    border: 0;
+}
+
+.nf .ui-select[hidden] {
+    display: none;
+}
+
+.nf .ui-select .nf-select {
+    flex: 1;
+    height: 36px;
+    gap: 6px;
+    padding: 0 8px 0 12px;
     border-radius: var(--radius-inner);
-    background: var(--section);
-    color: var(--text);
     font-size: 13px;
     font-weight: 600;
 }

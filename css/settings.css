@@ -147,11 +147,10 @@
 
 .nf .nf-row .ui-select {
     max-width: 230px;
-    background: var(--background);
 }
 
 .nf .nf-row .settings-key {
-    width: 62px;
+    width: 68px;
 }
 
 .nf .nf-row kbd {

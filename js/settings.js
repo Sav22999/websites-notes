@@ -88,12 +88,17 @@ function createToggleRow({name, title, text = null, inverted = false, sub = fals
 
 /**
  * @param options.items {[string, string][]} - values and texts
+ * @param options.fonts {boolean} - true to write each item in the font which it names
  */
-function createSelect({label, items, value, onchange}) {
-    const select = uiEl("select", {class: "ui-select", "aria-label": label}, items.map(([name, text]) => uiEl("option", {value: name, text: text})));
+function createSelect({label, items, value, onchange, fonts = false}) {
+    const select = uiEl("select", {"aria-label": label}, items.map(([name, text]) => {
+        const option = uiEl("option", {value: name, text: text});
+        if (fonts) option.style.fontFamily = `"${name}"`;
+        return option;
+    }));
     select.value = value;
     select.addEventListener("change", () => onchange(select.value));
-    return select;
+    return uiSelect(select);
 }
 
 function createButtonRow({title, text = null, button, kind = "secondary", icon = null, onclick, plain = null}) {
@@ -233,8 +238,10 @@ function getShortcutsGroups() {
 
 function createShortcutRow(item) {
     const label = getString(item.title);
-    const modifiers = uiEl("select", {class: "ui-select", "aria-label": label + ": " + getString("shortcut-modifiers-label")});
-    const key = uiEl("select", {class: "ui-select settings-key", "aria-label": label + ": " + getString("shortcut-key-label")}, SHORTCUT_KEYS.map(([value, text]) => uiEl("option", {value: value, text: text})));
+    const modifiers = uiEl("select", {"aria-label": label + ": " + getString("shortcut-modifiers-label")});
+    const key = uiEl("select", {"aria-label": label + ": " + getString("shortcut-key-label")}, SHORTCUT_KEYS.map(([value, text]) => uiEl("option", {value: value, text: text})));
+    const lists = [uiSelect(modifiers), uiSelect(key)];
+    lists[1].classList.add("settings-key");
     const show = () => {
         const current = shortcuts[item.name] ? splitShortcut(shortcuts[item.name]) : {modifiers: "disabled", key: key.value || "O"};
         const values = SHORTCUT_MODIFIERS.includes(current.modifiers) || current.modifiers === "disabled" ? SHORTCUT_MODIFIERS : [current.modifiers, ...SHORTCUT_MODIFIERS];
@@ -242,7 +249,8 @@ function createShortcutRow(item) {
         if (!SHORTCUT_KEYS.some(([value]) => value === current.key)) key.prepend(uiEl("option", {value: current.key, text: current.key}));
         modifiers.value = current.modifiers;
         key.value = current.key;
-        key.hidden = current.modifiers === "disabled";
+        lists[1].hidden = current.modifiers === "disabled";
+        lists.forEach((list) => list.refresh());
     };
     const change = async () => {
         const wanted = modifiers.value === "disabled" ? "" : modifiers.value + "+" + key.value;
@@ -262,7 +270,7 @@ function createShortcutRow(item) {
     modifiers.addEventListener("change", change);
     key.addEventListener("change", change);
     show();
-    return createRow({title: item.title, text: item.text || null, control: uiEl("div", {class: "settings-controls"}, modifiers, key)});
+    return createRow({title: item.title, text: item.text || null, control: uiEl("div", {class: "settings-controls"}, lists)});
 }
 
 function getShortcutId(shortcut) {
@@ -294,7 +302,7 @@ function getAppearanceGroups() {
         {title: "theme-group", rows: [createRow({title: "theme-title", text: "theme-text-short", block: createThemeChooser()})]},
         {title: "notes-text-group", rows: [
             createRow({title: "font-title", control: createSelect({
-                label: getString("font-title"), items: supportedFontFamily.slice().sort().map((name) => [name, name]), value: settings_json["font-family"],
+                label: getString("font-title"), items: supportedFontFamily.slice().sort().map((name) => [name, name]), value: settings_json["font-family"], fonts: true,
                 onchange: (value) => saveSetting({"font-family": value}).then(() => showTextPreview())
             })}),
             createRow({title: "text-size-title", block: createTextSizeChooser()}),
