@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "notes",
+  "description": "The other windows ask the main one for the notes: they cannot reach the storage, the account or the network",
+  "windows": ["note-*", "sticky-*", "quick"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-show", "core:window:allow-hide", "core:window:allow-destroy", "core:window:allow-set-focus", "core:window:allow-unminimize",
+    "core:window:allow-minimize", "core:window:allow-toggle-maximize", "core:window:allow-start-dragging", "core:window:allow-set-title",
+    "core:window:allow-set-size", "core:window:allow-set-min-size", "core:window:allow-set-position", "core:window:allow-set-resizable",
+    "core:window:allow-set-always-on-top",
+    "clipboard-manager:allow-read-text", "clipboard-manager:allow-write-text", "clipboard-manager:allow-read-image",
+    { "identifier": "opener:allow-open-url", "allow": [{ "url": "https://*" }, { "url": "http://*" }, { "url": "mailto:*" }, { "url": "tel:*" }] },
+    "allow-get-os", "allow-pick-image", "allow-capture-area"
+  ]
+}

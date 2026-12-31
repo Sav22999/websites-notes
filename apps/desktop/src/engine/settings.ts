@@ -1,0 +1,55 @@
+import { NOTE_FONTS, STICKY_THEMES, toStickyTheme, toTheme, type NoteFont, type StickyTheme, type Theme } from "@notefox/ui";
+import type { NoteOrder } from "@notefox/core";
+
+/** Settings of this computer: they are not part of the account, as in the other apps */
+export interface AppSettings {
+  language: "auto" | "it" | "en";
+  theme: Theme;
+  noteFont: NoteFont;
+  /** Size of the text of the notes: 1 is the standard one */
+  textSize: number;
+  tray: boolean;
+  quickNoteShortcut: string;
+  reopenStickies: boolean;
+  multipleNotes: boolean;
+  confirmDelete: boolean;
+  spellcheck: boolean;
+  stickyTheme: StickyTheme;
+  stickyOpacity: number;
+  stickyOnTop: boolean;
+  order: NoteOrder;
+  /** The details of the note are open next to it */
+  details: boolean;
+  /** The first screen has been seen */
+  welcomed: boolean;
+}
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  language: "auto", theme: "auto", noteFont: "Merienda", textSize: 1, tray: true, quickNoteShortcut: "Alt+CommandOrControl+N", reopenStickies: true,
+  multipleNotes: true, confirmDelete: true, spellcheck: true, stickyTheme: "yellow", stickyOpacity: 1, stickyOnTop: true, order: "newest",
+  details: false, welcomed: false,
+};
+
+export const TEXT_SIZES = [0.85, 1, 1.15, 1.3, 1.5];
+
+/** What was saved by another version may be missing or not valid */
+export function readSettings(saved: string | undefined): AppSettings {
+  let value: Record<string, unknown> = {};
+  try {
+    value = (saved && JSON.parse(saved)) || {};
+  } catch { /* the defaults */ }
+  const settings: Record<string, unknown> = { ...DEFAULT_SETTINGS };
+  for (const [key, fallback] of Object.entries(DEFAULT_SETTINGS)) if (typeof value[key] === typeof fallback) settings[key] = value[key];
+  const result = settings as unknown as AppSettings;
+  result.theme = toTheme(result.theme);
+  result.stickyTheme = toStickyTheme(result.stickyTheme);
+  if (!NOTE_FONTS.includes(result.noteFont)) result.noteFont = "Merienda";
+  if (!TEXT_SIZES.includes(result.textSize)) result.textSize = 1;
+  if (!["auto", "it", "en"].includes(result.language)) result.language = "auto";
+  if (!["newest", "oldest", "title"].includes(result.order)) result.order = "newest";
+  result.stickyOpacity = clampOpacity(result.stickyOpacity);
+  return result;
+}
+
+export const clampOpacity = (value: number) => (Number.isFinite(value) ? Math.min(1, Math.max(0.2, value)) : 1);
+export { STICKY_THEMES };

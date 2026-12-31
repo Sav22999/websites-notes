@@ -1,0 +1,55 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Notefox",
+  "version": "6.0.0",
+  "identifier": "eu.notefox.desktop",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5191",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "macOSPrivateApi": true,
+    "windows": [],
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' data: blob:",
+        "font-src": "'self' data:",
+        "connect-src": "'self' ipc: http://ipc.localhost data:",
+        "object-src": "'none'",
+        "frame-src": "'none'",
+        "base-uri": "'none'",
+        "form-action": "'none'"
+      },
+      "devCsp": null
+    }
+  },
+  "plugins": {
+    "deep-link": { "desktop": { "schemes": ["notefox"] } }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "publisher": "Saverio Morelli",
+    "homepage": "https://www.notefox.eu",
+    "copyright": "© 2026 Saverio Morelli",
+    "license": "MPL-2.0",
+    "licenseFile": "../../../LICENSE",
+    "category": "Productivity",
+    "shortDescription": "Take notes on every website",
+    "longDescription": "The notes you take on the web with Notefox, on your computer: read them, write them, keep them on the desktop as sticky notes. They stay in sync with the browser extension.",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "macOS": { "minimumSystemVersion": "12.0" },
+    "windows": {
+      "nsis": { "installMode": "currentUser", "languages": ["English", "Italian"], "displayLanguageSelector": false },
+      "webviewInstallMode": { "type": "downloadBootstrapper" }
+    },
+    "linux": {
+      "deb": { "section": "utils" }
+    }
+  }
+}
