@@ -1,0 +1,840 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 60;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
+		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
+		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
+		504EC3081FED79650016851F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504EC3071FED79650016851F /* AppDelegate.swift */; };
+		504EC30F1FED79650016851F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
+		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
+		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
+		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
+		9B51B120CA82E5180DB0569D /* KeyValueDatabase.swift */ = {isa = PBXBuildFile; fileRef = 01086DE881B34E79F6F7A083; };
+		660A4FC1E7378D20FBC4688C /* Keychain.swift */ = {isa = PBXBuildFile; fileRef = 74A72B73B59176DDDA80636A; };
+		D76D1E9F74065DAC2D37BD99 /* SubscriptionStore.swift */ = {isa = PBXBuildFile; fileRef = DDA672D3E093F6CE75B3AD5C; };
+		9E8B3C700F16EE8E289511FC /* NotefoxPlugin.swift */ = {isa = PBXBuildFile; fileRef = 5691534AF169D802D1260599; };
+		92A7DCBC820AC51838B45565 /* Subscription.swift */ = {isa = PBXBuildFile; fileRef = 34F63FF4E71E488B09E27630; };
+		5E6DA8F1B05C16D8A6505845 /* ShareInbox.swift */ = {isa = PBXBuildFile; fileRef = 29B34756AC08141029B3D686; };
+		8BBE237B4602104FCED58062 /* PrivacyInfo */ = {isa = PBXBuildFile; fileRef = 7563AF7802ACCFECC7FBE599; };
+		5A0C1E7B2D3F4A6B8C9D0E22 /* PrivacyInfo */ = {isa = PBXBuildFile; fileRef = 5A0C1E7B2D3F4A6B8C9D0E21; };
+		5A0C1E7B2D3F4A6B8C9D0E12 /* PrivacyInfo */ = {isa = PBXBuildFile; fileRef = 5A0C1E7B2D3F4A6B8C9D0E11; };
+		E501309FA6F384C1F9D573B7 /* InfoPlist */ = {isa = PBXBuildFile; fileRef = BDFD3863E4F867AE13B00DE7; };
+		6D320C19DB44B6EAA5268689 /* ShareViewController.swift */ = {isa = PBXBuildFile; fileRef = AF3CE3970EDD727128B28261; };
+		48CBE0053FAA79BEF49762BC /* ShareView.swift */ = {isa = PBXBuildFile; fileRef = B3EB209BDCDF441F589E5593; };
+		BA7BBD7EB6BA1863A3EBD3EC /* Style.swift */ = {isa = PBXBuildFile; fileRef = A63DEE527B0DB6B685E0841B; };
+		FA2B0ECBF784F2406E9321BD /* Subscription.swift */ = {isa = PBXBuildFile; fileRef = 34F63FF4E71E488B09E27630; };
+		18FDBA9791D62E6546C8483F /* ShareInbox.swift */ = {isa = PBXBuildFile; fileRef = 29B34756AC08141029B3D686; };
+		B1226234DF2DBAADCCEBA94B /* js */ = {isa = PBXBuildFile; fileRef = 0ED461981060A8517EA0F1ED; };
+		2941ED5505C82E28FB61C243 /* assets */ = {isa = PBXBuildFile; fileRef = 76914EA72388837AB9991F5E; };
+		1120FDC741A3E3A95F43D4E5 /* opensans */ = {isa = PBXBuildFile; fileRef = 16487CD35487AC44D5A1259F; };
+		8F22F2A9F26AD7E8AF044143 /* merienda */ = {isa = PBXBuildFile; fileRef = 11D1C73C82782AE7283479C4; };
+		35CA86E43AAEA1B2D9D4A22E /* handler */ = {isa = PBXBuildFile; fileRef = 8B6774B5025B8213E883A7BC; };
+		73B4B84E4925E096C8C5B591 /* subscription */ = {isa = PBXBuildFile; fileRef = 34F63FF4E71E488B09E27630; };
+		0112BD13084A395B055DDCFE /* tests */ = {isa = PBXBuildFile; fileRef = E41234E8F2747381572902A3; };
+		1939EF80537E21C1904BA9C2 /* storage */ = {isa = PBXBuildFile; fileRef = 9233AEBA57222918BB854E51; };
+		F2F8CC8148F4C8B3D4484300 /* storekit */ = {isa = PBXBuildFile; fileRef = 6C3FFC5292A1655628B30F84; };
+		DD44BD1B24427A5600B8FFFD = {isa = PBXBuildFile; fileRef = 42DF9A89885EDC26293F28C5; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		19F20D9FFA4CFB7594A989FB = {isa = PBXBuildFile; fileRef = 149CC202D1725C7D582FEC4C; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
+		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
+		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		504EC3071FED79650016851F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		504EC30E1FED79650016851F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		504EC3111FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
+		504EC3131FED79650016851F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
+		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
+		01086DE881B34E79F6F7A083 /* KeyValueDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KeyValueDatabase.swift"; sourceTree = "<group>"; };
+		74A72B73B59176DDDA80636A /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Keychain.swift"; sourceTree = "<group>"; };
+		DDA672D3E093F6CE75B3AD5C /* SubscriptionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SubscriptionStore.swift"; sourceTree = "<group>"; };
+		5691534AF169D802D1260599 /* NotefoxPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NotefoxPlugin.swift"; sourceTree = "<group>"; };
+		7563AF7802ACCFECC7FBE599 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
+		5A0C1E7B2D3F4A6B8C9D0E21 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
+		5A0C1E7B2D3F4A6B8C9D0E11 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
+		BDFD3863E4F867AE13B00DE7 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = "InfoPlist.xcstrings"; sourceTree = "<group>"; };
+		34F63FF4E71E488B09E27630 /* Subscription.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Subscription.swift"; sourceTree = "<group>"; };
+		29B34756AC08141029B3D686 /* ShareInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ShareInbox.swift"; sourceTree = "<group>"; };
+		EC306FF2CDC5B1BC8DA629B1 /* Notefox.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Notefox.entitlements"; sourceTree = "<group>"; };
+		AF3CE3970EDD727128B28261 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ShareViewController.swift"; sourceTree = "<group>"; };
+		B3EB209BDCDF441F589E5593 /* ShareView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ShareView.swift"; sourceTree = "<group>"; };
+		A63DEE527B0DB6B685E0841B /* Style.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Style.swift"; sourceTree = "<group>"; };
+		0ED461981060A8517EA0F1ED /* SharedPage.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "SharedPage.js"; sourceTree = "<group>"; };
+		76914EA72388837AB9991F5E /* ShareAssets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "ShareAssets.xcassets"; sourceTree = "<group>"; };
+		16487CD35487AC44D5A1259F /* ../../../../packages/ui/src/styles/fonts/opensans.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "opensans.ttf"; path = "../../../../packages/ui/src/styles/fonts/opensans.ttf"; sourceTree = SOURCE_ROOT; };
+		11D1C73C82782AE7283479C4 /* ../../../../packages/ui/src/styles/fonts/merienda.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "merienda.ttf"; path = "../../../../packages/ui/src/styles/fonts/merienda.ttf"; sourceTree = SOURCE_ROOT; };
+		8B6774B5025B8213E883A7BC /* SafariWebExtensionHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SafariWebExtensionHandler.swift"; sourceTree = "<group>"; };
+		E41234E8F2747381572902A3 /* SubscriptionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SubscriptionTests.swift"; sourceTree = "<group>"; };
+		9233AEBA57222918BB854E51 /* StorageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StorageTests.swift"; sourceTree = "<group>"; };
+		6C3FFC5292A1655628B30F84 /* Notefox.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Notefox.storekit"; sourceTree = "<group>"; };
+		42DF9A89885EDC26293F28C5 /* Notefox Share */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Notefox Share.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		149CC202D1725C7D582FEC4C /* Notefox Extension */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Notefox Extension.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		6486FB8A9159633112AA29EA /* Notefox Tests */ = {isa = PBXFileReference; explicitFileType = "wrapper.cfbundle"; includeInIndex = 0; path = "Notefox Tests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		504EC3011FED79650016851F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0532DFD24E6E92254CE1CDA2 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9B53976D94F159FEDE1B53C0 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C54BCC547EDB32D7FF7F4108 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		504EC2FB1FED79650016851F = {
+			isa = PBXGroup;
+			children = (
+				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
+				504EC3061FED79650016851F /* App */,
+				ED03DFFD3F4B8A88BA97A5C3,
+				E74C6F88EE64DEEBAA76C21E,
+				8007386E4F87FE119D2CFF27,
+				687D87D88B908002C79D54F9,
+				6C3FFC5292A1655628B30F84,
+				504EC3051FED79650016851F /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		504EC3051FED79650016851F /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				504EC3041FED79650016851F /* App.app */,
+				42DF9A89885EDC26293F28C5,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		504EC3061FED79650016851F /* App */ = {
+			isa = PBXGroup;
+			children = (
+				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
+				01086DE881B34E79F6F7A083 /* KeyValueDatabase.swift */,
+				74A72B73B59176DDDA80636A /* Keychain.swift */,
+				DDA672D3E093F6CE75B3AD5C /* SubscriptionStore.swift */,
+				5691534AF169D802D1260599 /* NotefoxPlugin.swift */,
+				7563AF7802ACCFECC7FBE599,
+				BDFD3863E4F867AE13B00DE7,
+				50379B222058CBB4000EE86E /* capacitor.config.json */,
+				504EC3071FED79650016851F /* AppDelegate.swift */,
+				504EC30E1FED79650016851F /* Assets.xcassets */,
+				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
+				504EC3131FED79650016851F /* Info.plist */,
+				2FAD9762203C412B000D30F8 /* config.xml */,
+				50B271D01FEDC1A000F3C39B /* public */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		ED03DFFD3F4B8A88BA97A5C3 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				34F63FF4E71E488B09E27630,
+				29B34756AC08141029B3D686,
+				EC306FF2CDC5B1BC8DA629B1,
+			);
+			path = "Shared";
+			sourceTree = "<group>";
+		};
+		E74C6F88EE64DEEBAA76C21E /* ShareExtension */ = {
+			isa = PBXGroup;
+			children = (
+				AF3CE3970EDD727128B28261,
+				B3EB209BDCDF441F589E5593,
+				A63DEE527B0DB6B685E0841B,
+				0ED461981060A8517EA0F1ED,
+				76914EA72388837AB9991F5E,
+				16487CD35487AC44D5A1259F,
+				11D1C73C82782AE7283479C4,
+				5A0C1E7B2D3F4A6B8C9D0E21,
+			);
+			path = "ShareExtension";
+			sourceTree = "<group>";
+		};
+		8007386E4F87FE119D2CFF27 /* SafariExtension */ = {
+			isa = PBXGroup;
+			children = (
+				8B6774B5025B8213E883A7BC,
+				5A0C1E7B2D3F4A6B8C9D0E11,
+			);
+			path = "SafariExtension";
+			sourceTree = "<group>";
+		};
+		687D87D88B908002C79D54F9 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				E41234E8F2747381572902A3,
+				9233AEBA57222918BB854E51,
+			);
+			path = "Tests";
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		504EC3031FED79650016851F /* App */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 504EC3161FED79650016851F /* Build configuration list for PBXNativeTarget "App" */;
+			buildPhases = (
+				504EC3001FED79650016851F /* Sources */,
+				504EC3011FED79650016851F /* Frameworks */,
+				504EC3021FED79650016851F /* Resources */,
+				AFE5A5B04D35DAF064887C91,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F4E9DC2C924958008EA485E2,
+				012F38C0A0DA31A4D5C7C90B,
+			);
+			name = App;
+			packageProductDependencies = (
+				4D22ABE82AF431CB00220026 /* CapApp-SPM */,
+			);
+			productName = App;
+			productReference = 504EC3041FED79650016851F /* App.app */;
+			productType = "com.apple.product-type.application";
+		};
+		ACBD52EC14C341EA772DD46C /* Notefox Share */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8EE29BC1B65443803FA0DFD0;
+			buildPhases = (
+				B6B9115F2A4F3822FD887439,
+				0532DFD24E6E92254CE1CDA2,
+				34196BEFD6DD22340FDF068F,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "Notefox Share";
+			productName = "Notefox Share";
+			productReference = 42DF9A89885EDC26293F28C5;
+			productType = "com.apple.product-type.app-extension";
+		};
+		B773E28B98E2242776AACBE7 /* Notefox Extension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A63358BA2EA2E2CB2E84AE07;
+			buildPhases = (
+				440A29C630ACBD57D82C4FDD,
+				9B53976D94F159FEDE1B53C0,
+				FABBAC52DBB631AF9343BC8D,
+				EA58AD51E4A3C25F6BBED777,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "Notefox Extension";
+			productName = "Notefox Extension";
+			productReference = 149CC202D1725C7D582FEC4C;
+			productType = "com.apple.product-type.app-extension";
+		};
+		D42290120FFA861D5C989CC8 /* Notefox Tests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9EE50981B2CC9E41AA715C5B;
+			buildPhases = (
+				A4E5B5529B478E2C02CCDF68,
+				C54BCC547EDB32D7FF7F4108,
+				B7066090208937DC9C623FF7,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				436409BE08732FFD46BFEB6E,
+			);
+			name = "Notefox Tests";
+			productName = "Notefox Tests";
+			productReference = 6486FB8A9159633112AA29EA;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		504EC2FC1FED79650016851F /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 2730;
+				LastUpgradeCheck = 2730;
+				TargetAttributes = {
+					D42290120FFA861D5C989CC8 = {
+						CreatedOnToolsVersion = 27.3;
+						TestTargetID = 504EC3031FED79650016851F;
+					};
+					504EC3031FED79650016851F = {
+						CreatedOnToolsVersion = 9.2;
+						LastSwiftMigration = 1100;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 504EC2FF1FED79650016851F /* Build configuration list for PBXProject "App" */;
+			compatibilityVersion = "Xcode 8.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				it,
+				Base,
+			);
+			mainGroup = 504EC2FB1FED79650016851F;
+			packageReferences = (
+				D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */,
+			);
+			productRefGroup = 504EC3051FED79650016851F /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				504EC3031FED79650016851F /* App */,
+				ACBD52EC14C341EA772DD46C,
+				B773E28B98E2242776AACBE7,
+				D42290120FFA861D5C989CC8,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		504EC3021FED79650016851F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8BBE237B4602104FCED58062,
+				E501309FA6F384C1F9D573B7,
+				504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */,
+				50B271D11FEDC1A000F3C39B /* public in Resources */,
+				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
+				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
+						2FAD9763203C412B000D30F8 /* config.xml in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		34196BEFD6DD22340FDF068F = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1226234DF2DBAADCCEBA94B,
+				2941ED5505C82E28FB61C243,
+				1120FDC741A3E3A95F43D4E5,
+				8F22F2A9F26AD7E8AF044143,
+				5A0C1E7B2D3F4A6B8C9D0E22,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FABBAC52DBB631AF9343BC8D = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5A0C1E7B2D3F4A6B8C9D0E12,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B7066090208937DC9C623FF7 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F2F8CC8148F4C8B3D4484300,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		504EC3001FED79650016851F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9B51B120CA82E5180DB0569D,
+				660A4FC1E7378D20FBC4688C,
+				D76D1E9F74065DAC2D37BD99,
+				9E8B3C700F16EE8E289511FC,
+				92A7DCBC820AC51838B45565,
+				5E6DA8F1B05C16D8A6505845,
+				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
+				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B6B9115F2A4F3822FD887439 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6D320C19DB44B6EAA5268689,
+				48CBE0053FAA79BEF49762BC,
+				BA7BBD7EB6BA1863A3EBD3EC,
+				FA2B0ECBF784F2406E9321BD,
+				18FDBA9791D62E6546C8483F,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		440A29C630ACBD57D82C4FDD = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				35CA86E43AAEA1B2D9D4A22E,
+				73B4B84E4925E096C8C5B591,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A4E5B5529B478E2C02CCDF68 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0112BD13084A395B055DDCFE,
+				1939EF80537E21C1904BA9C2,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		504EC3101FED79650016851F /* LaunchScreen.storyboard */ = {
+			isa = PBXVariantGroup;
+			children = (
+				504EC3111FED79650016851F /* Base */,
+			);
+			name = LaunchScreen.storyboard;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		504EC3141FED79650016851F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 6.0.0;
+				NOTEFOX_APP_GROUP = group.eu.notefox.app;
+				SWIFT_VERSION = 5.0;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.2;
+				MTL_ENABLE_DEBUG_INFO = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		504EC3151FED79650016851F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 6.0.0;
+				NOTEFOX_APP_GROUP = group.eu.notefox.app;
+				SWIFT_VERSION = 5.0;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.2;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		504EC3171FED79650016851F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = App/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				CODE_SIGN_ENTITLEMENTS = Shared/Notefox.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = eu.notefox.app;
+				PRODUCT_MODULE_NAME = Notefox;
+				PRODUCT_NAME = Notefox;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		504EC3181FED79650016851F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = App/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				CODE_SIGN_ENTITLEMENTS = Shared/Notefox.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = eu.notefox.app;
+				PRODUCT_MODULE_NAME = Notefox;
+				PRODUCT_NAME = Notefox;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		6C5FC89D92B8900B210ECA87 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Shared/Notefox.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ShareExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Notefox;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = eu.notefox.app.Share;
+				PRODUCT_MODULE_NAME = NotefoxShare;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		0B68B020B5417FB430BC9E9F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Shared/Notefox.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ShareExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Notefox;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = eu.notefox.app.Share;
+				PRODUCT_MODULE_NAME = NotefoxShare;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		5791AF25909871C64D2DD542 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Shared/Notefox.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SafariExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Notefox;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = eu.notefox.app.Extension;
+				PRODUCT_MODULE_NAME = NotefoxExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		6191B0430DC5962B4E8E41ED /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Shared/Notefox.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SafariExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Notefox;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = eu.notefox.app.Extension;
+				PRODUCT_MODULE_NAME = NotefoxExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		5AAB255E4AC6AF2FDAB1FBCD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = eu.notefox.app.Tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Notefox.app/Notefox";
+			};
+			name = Debug;
+		};
+		8CAF7CD17636440F42DF5E7A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = eu.notefox.app.Tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Notefox.app/Notefox";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		504EC2FF1FED79650016851F /* Build configuration list for PBXProject "App" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				504EC3141FED79650016851F /* Debug */,
+				504EC3151FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		504EC3161FED79650016851F /* Build configuration list for PBXNativeTarget "App" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				504EC3171FED79650016851F /* Debug */,
+				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		8EE29BC1B65443803FA0DFD0 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6C5FC89D92B8900B210ECA87,
+				0B68B020B5417FB430BC9E9F,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A63358BA2EA2E2CB2E84AE07 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5791AF25909871C64D2DD542,
+				6191B0430DC5962B4E8E41ED,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		9EE50981B2CC9E41AA715C5B = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5AAB255E4AC6AF2FDAB1FBCD,
+				8CAF7CD17636440F42DF5E7A,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		EA58AD51E4A3C25F6BBED777 /* Copy the web extension */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Copy the web extension";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/SafariExtension/copy-web-extension.sh\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXContainerItemProxy section */
+		AAA9BDB99ECA335E0265A705 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F;
+			proxyType = 1;
+			remoteGlobalIDString = 504EC3031FED79650016851F;
+			remoteInfo = "App";
+		};
+		C3FA9B969114FF00290BD330 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F;
+			proxyType = 1;
+			remoteGlobalIDString = ACBD52EC14C341EA772DD46C;
+			remoteInfo = "Notefox Share";
+		};
+		DC8EA17EBB18A598FD75889B = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F;
+			proxyType = 1;
+			remoteGlobalIDString = B773E28B98E2242776AACBE7;
+			remoteInfo = "Notefox Extension";
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		436409BE08732FFD46BFEB6E = {
+			isa = PBXTargetDependency;
+			target = 504EC3031FED79650016851F;
+			targetProxy = AAA9BDB99ECA335E0265A705;
+		};
+		F4E9DC2C924958008EA485E2 = {
+			isa = PBXTargetDependency;
+			target = ACBD52EC14C341EA772DD46C;
+			targetProxy = C3FA9B969114FF00290BD330;
+		};
+		012F38C0A0DA31A4D5C7C90B = {
+			isa = PBXTargetDependency;
+			target = B773E28B98E2242776AACBE7;
+			targetProxy = DC8EA17EBB18A598FD75889B;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		AFE5A5B04D35DAF064887C91 = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DD44BD1B24427A5600B8FFFD,
+				19F20D9FFA4CFB7594A989FB,
+			);
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "CapApp-SPM";
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		4D22ABE82AF431CB00220026 /* CapApp-SPM */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */;
+			productName = "CapApp-SPM";
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 504EC2FC1FED79650016851F /* Project object */;
+}

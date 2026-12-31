@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The notes go in the backup of the user and on a new phone, the account does not: its key never leaves this device -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="database" path="notefox.sqlite" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="database" path="notefox.sqlite" />
+    </device-transfer>
+</data-extraction-rules>

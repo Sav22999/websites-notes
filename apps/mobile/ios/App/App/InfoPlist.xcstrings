@@ -1,0 +1,13 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSCameraUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "To attach a photo to a note." } },
+        "it" : { "stringUnit" : { "state" : "translated", "value" : "Per allegare una foto a una nota." } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

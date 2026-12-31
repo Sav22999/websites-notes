@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Only in the builds for development: a copy of the server on the computer has no certificate -->
+    <application android:usesCleartextTraffic="true" />
+</manifest>
