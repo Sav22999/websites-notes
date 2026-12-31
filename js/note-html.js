@@ -64,7 +64,6 @@ function cleanNoteHtml(html) {
  */
 function safeNoteHtml(html) {
     if (!html) return "";
-    if (!/<(script|iframe|object|embed|style|link|meta|base|svg|math|form)|\son[a-z]+\s*=|javascript|vbscript|srcdoc|&#/i.test(html)) return html;
     const page = new DOMParser().parseFromString("<body>" + html, "text/html");
     let changed = false;
     page.body.querySelectorAll("*").forEach((node) => {
