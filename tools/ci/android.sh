@@ -2,7 +2,8 @@
 # Starts an Android emulator without a window and tries the app on it: android.sh <app.apk> <folder of the pictures>
 # For the Linux machines of GitHub. With an emulator already on: node tools/ci/android.mjs <app.apk> <folder of the pictures>
 set -euo pipefail
-IMAGE="system-images;android-${NOTEFOX_ANDROID:-36};google_apis;x86_64"
+APK=$1
+PICTURES=$2
 TOOLS="$ANDROID_HOME/cmdline-tools/latest/bin"
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 # Without it avdmanager writes the phone in one folder and the emulator looks for it in another
@@ -13,29 +14,54 @@ mkdir -p "$ANDROID_AVD_HOME"
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null
 sudo udevadm control --reload-rules
 sudo udevadm trigger --name-match=kvm
-
 (yes || true) | "$TOOLS/sdkmanager" --licenses > /dev/null
-"$TOOLS/sdkmanager" --install emulator "$IMAGE" > /dev/null
-echo no | "$TOOLS/avdmanager" create avd --force --name test --package "$IMAGE" --device pixel_7
-mkdir -p "$2"
-emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -camera-back none -gpu swiftshader_indirect ${NOTEFOX_EMULATOR:-} -memory 4096 > "$2/emulator.txt" 2>&1 &
-emulator=$!
-end() {
-  if ! kill $emulator 2> /dev/null; then
-    # It has closed by itself: the trial fails because of it and not because of the app
-    code=0; wait $emulator || code=$?
-    echo "The emulator has stopped with $code"
-    tail -n 15 "$pictures/emulator.txt"
-    sudo dmesg | tail -n 15
-    free -m
-  fi
-}
-pictures=$2
-trap end EXIT
 
-timeout 300 adb wait-for-device
-timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d "\r")" = 1 ]; do sleep 2; done'
-adb shell settings put global window_animation_scale 0
-adb shell input keyevent 82
-echo "Android $(adb shell getprop ro.build.version.release) is ready"
-node "$(dirname "$0")/android.mjs" "$1" "$2"
+emulator=
+trap '[ -z "$emulator" ] || kill "$emulator" 2> /dev/null || true' EXIT
+is_on() { kill -0 "$emulator" 2> /dev/null; }
+answers() { [ "$(timeout 10 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; }
+# At most 5 minutes, less when the emulator has already stopped
+answers_within() { local end=$((SECONDS + $1)); until answers; do is_on && [ $SECONDS -lt $end ] || return 1; sleep 2; done; }
+
+# try_on <version of Android>: 0 the app passed, 1 it did not, 2 the emulator stopped or never started, which says nothing about the app
+try_on() {
+    local image="system-images;android-$1;google_apis;x86_64" folder="$PICTURES/android-$1" result=0 status=0
+    mkdir -p "$folder"
+    "$TOOLS/sdkmanager" --install emulator "$image" > /dev/null || return 2
+    echo no | "$TOOLS/avdmanager" create avd --force --name test --package "$image" --device pixel_7 || return 2
+    # Without Vulkan: these machines have no graphics card, and drawing with its software version stopped the emulator
+    emulator -avd test -no-window -no-audio -no-boot-anim -no-snapshot -camera-back none \
+        -gpu swiftshader_indirect -feature -Vulkan -memory 4096 > "$folder/emulator.txt" 2>&1 &
+    emulator=$!
+    if answers_within 300; then
+        adb shell settings put global window_animation_scale 0 || true
+        adb shell input keyevent 82 || true
+        echo "Android $(adb shell getprop ro.build.version.release) is ready"
+        node "$(dirname "$0")/android.mjs" "$APK" "$folder" || result=1
+        if [ $result = 0 ] || answers_within 20; then
+            kill "$emulator" 2> /dev/null || true
+            wait "$emulator" 2> /dev/null || true
+            emulator=
+            return $result
+        fi
+    fi
+    # 137: killed, often for the memory. 134 and 139: it crashed. 143: it was still on, without an answer
+    kill "$emulator" 2> /dev/null || true
+    wait "$emulator" 2> /dev/null || status=$?
+    emulator=
+    echo "::group::The emulator with API $1 stopped (status $status): the end of its log"
+    tail -n 60 "$folder/emulator.txt"
+    free -m || true
+    sudo dmesg 2> /dev/null | grep -iE "out of memory|killed process|segfault|traps:" | tail -n 5 || true
+    echo "::endgroup::"
+    return 2
+}
+
+result=0
+try_on 36 || result=$?
+if [ $result = 2 ]; then
+    echo "::warning::The emulator with Android 16 stopped by itself: only one more try, with Android 15"
+    result=0
+    try_on 35 || result=$?
+fi
+exit $result

@@ -39,7 +39,10 @@ async function open() {
 }
 function take(name) {
   const path = join(pictures, `${name}.png`);
-  writeFileSync(path, adb("exec-out", "screencap", "-p"));
+  const picture = adb("exec-out", "screencap", "-p");
+  writeFileSync(path, picture);
+  // adb gives no error when the emulator stops in the middle of a picture
+  if (picture.subarray(-8, -4).toString() !== "IEND") throw new Error(`${path} is incomplete: the device stopped while it was taken`);
   console.log(`   screen: ${path}`);
 }
 async function writeAndFindAgain(device) {
