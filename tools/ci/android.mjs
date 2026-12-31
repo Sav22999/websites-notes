@@ -50,7 +50,8 @@ async function writeAndFindAgain(device) {
   };
   console.log(`${device}: first start`);
   let page = await open();
-  await page.shows("Skip");
+  // An emulator just started has a lot to do
+  await page.shows("Skip", 180);
   await picture("first start");
   await page.press("button", "Skip");
   await page.shows("Start the free trial");
