@@ -134,6 +134,8 @@ async function updateItself() {
   console.log(`   ${old} is now ${next}`);
   execFileSync("codesign", ["--verify", "--deep", "--strict", app], { stdio: "inherit" });
   await findOnScreen(TEXT, 60);
+  // Not behind the other windows: what is typed has to go to it
+  await waitFor("Notefox in front of the other apps", () => /notefox/i.test(system("name of first process whose frontmost is true")), 20);
   await take("started again");
   system('keystroke "," using command down');
   const about = await waitFor("About", () => readScreen().find(({ text }) => text.trim() === "About"), 30);

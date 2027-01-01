@@ -123,5 +123,22 @@ pub fn take_reopen(app: &AppHandle) -> bool {
 
 #[tauri::command]
 pub fn restart(app: AppHandle) {
+    #[cfg(target_os = "macos")]
+    if open_after_the_end().is_ok() {
+        return app.exit(0);
+    }
     app.request_restart();
+}
+
+/// macOS opens the app, as with a double click: an app started by another one can stay behind the other windows, without the keyboard
+#[cfg(target_os = "macos")]
+fn open_after_the_end() -> Result<(), String> {
+    let program = std::env::current_exe().map_err(text)?;
+    let app = program.ancestors().nth(3).filter(|path| path.extension().is_some_and(|end| end == "app")).ok_or("not in an .app")?;
+    std::process::Command::new("/bin/sh")
+        .args(["-c", r#"while kill -0 "$1" 2> /dev/null; do sleep 0.1; done; exec /usr/bin/open "$2""#, "sh", &std::process::id().to_string()])
+        .arg(app)
+        .spawn()
+        .map(|_| ())
+        .map_err(text)
 }

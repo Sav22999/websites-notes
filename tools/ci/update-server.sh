@@ -30,10 +30,14 @@ printf '\n127.0.0.1 www.notefox.eu\n' | $admin tee -a "$hosts" > /dev/null
 script="$here/update-server.mjs"
 if [ "$(uname -s)" != Linux ] && [ "$(uname -s)" != Darwin ]; then script=$(cygpath -w "$script"); folder=$(cygpath -w "$folder"); fi
 $admin "$(command -v node)" "$script" "$folder" > server.txt 2>&1 &
+# curl of Windows also wants to know if the certificate was revoked, and nobody can answer for this one
+check="curl -fsS --cacert ca.crt"
+[ -n "$admin" ] || check="$check --ssl-no-revoke"
 for _ in $(seq 30); do
-  if curl -fsS --cacert ca.crt https://www.notefox.eu/apps/update.json > /dev/null 2>&1; then cat server.txt; exit 0; fi
+  if $check https://www.notefox.eu/apps/update.json > /dev/null 2>&1; then cat server.txt; exit 0; fi
   sleep 1
 done
 echo "error: the server does not answer" >&2
+$check https://www.notefox.eu/apps/update.json >&2 || true
 cat server.txt >&2
 exit 1

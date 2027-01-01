@@ -31,7 +31,7 @@ jobs:
       - name: Take the packages and install this version
         run: |
           gh run download "$(cat tools/ci/update/run)" -n windows -D built
-          gh run download "$(cat tools/ci/update/run)" -n next-windows -D next
+          gh run download "$(cat tools/ci/update/next-run)" -n next-windows -D next
           mv next/*.exe "tools/ci/update/$(node -p 'JSON.parse(require("fs").readFileSync("tools/ci/update/update.json")).platforms["windows-x86_64"].url.split("/").pop()')"
           tools/ci/update-server.sh tools/ci/update
       - shell: pwsh
@@ -70,7 +70,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y webkit2gtk-driver xvfb dbus-x11 gnome-keyring imagemagick libfuse2 policykit-1
           gh run download "$(cat tools/ci/update/run)" -n linux -D built
-          gh run download "$(cat tools/ci/update/run)" -n next-linux -D next
+          gh run download "$(cat tools/ci/update/next-run)" -n next-linux -D next
           for end in deb AppImage; do
             mv next/*.$end "tools/ci/update/$(node -p 'Object.values(JSON.parse(require("fs").readFileSync("tools/ci/update/update.json")).platforms).map(({ url }) => url.split("/").pop()).find((name) => name.endsWith(process.argv[1]))' "$end")"
           done

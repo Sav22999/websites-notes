@@ -24,8 +24,8 @@ The package of the next version must have a real signature, and the key is never
 
 1. the jobs of `apps.yml` also make the same app with the next version (`next-windows`, `next-linux`; for example `6.0.3-test.1`);
 2. on the computer with the key: take them, give them the names of `apps/desktop/scripts/update-json.mjs`, make `update.json` with the address
-   `https://www.notefox.eu/packages/`, and push on the branch `update-check` a commit with `tools/ci/update/`: `update.json`, `run` (the number of the
-   run of step 1), the signed `.dmg` of this version and the `.app.tar.gz` of the next one. Then delete the branch.
+   `https://www.notefox.eu/packages/`, and push on the branch `update-check` a commit with `tools/ci/update/`: `update.json`, `next-run` and `run` (the
+   numbers of the runs which made the next version and this one: they can be the same), the signed `.dmg` of this version and the `.app.tar.gz` of the next one. Then delete the branch.
 
 ## Notes
 
