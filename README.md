@@ -78,7 +78,6 @@ Notefox asks only for the permissions it needs. Some of them are **optional** an
 | `menus` | Yes | "Create a note" from the context menu |
 | Access to all websites (`<all_urls>`) | Optional | Requested only when you open a note as a **sticky note** |
 | Access to the Notefox servers (`https://*.notefox.eu/*`) | Optional | Requested only when you use the **Notefox Account** (login/sign up), the **telemetry** or the **automatic sending of error logs** |
-| `downloads` | Optional | Requested only when you export your notes (or the error logs) to a file |
 
 ## Chrome version
 
