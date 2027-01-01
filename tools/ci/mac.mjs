@@ -1,18 +1,20 @@
 /**
  * The Mac app as a person uses it the first time: opens it, writes a note, quits, opens it again and looks for the note on the screen.
  *
- *   node tools/ci/mac.mjs <Notefox.app> <folder of the pictures>
+ *   node tools/ci/mac.mjs <Notefox.app> <folder of the pictures> [before | after]
+ *
+ * To try an update: "before" with the old version only writes the note, "after" with the new one looks for it.
  *
  * It types on the keyboard and uses the data folder of the user, so it refuses to start outside a CI machine.
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { sleep, waitFor } from "./page.mjs";
 
-const [app, pictures] = process.argv.slice(2);
-if (!app || !pictures) throw new Error("usage: mac.mjs <Notefox.app> <folder of the pictures>");
+const [app, pictures, part] = process.argv.slice(2);
+if (!app || !pictures || ![undefined, "before", "after"].includes(part)) throw new Error("usage: mac.mjs <Notefox.app> <folder of the pictures> [before | after]");
 if (!process.env.CI) throw new Error("only on a CI machine: it would write in the notes of this computer");
 mkdirSync(pictures, { recursive: true });
 
@@ -42,13 +44,19 @@ async function open() {
   await sleep(2000);
   system('set frontmost of (first process whose bundle identifier is "eu.notefox.desktop") to true');
 }
+async function pressAt(x, y) {
+  execFileSync(tool, ["click", String(Math.round(x)), String(Math.round(y))]);
+  await sleep(800);
+}
 async function quit() {
   system('keystroke "q" using command down');
   await waitFor("the end of the app", () => !isRunning(), 20);
   await sleep(1000);
 }
 
-try {
+async function writeNote() {
+  // Only the notes of a trial can be here: see the check of CI above
+  rmSync(join(homedir(), "Library/Application Support/eu.notefox.desktop"), { recursive: true, force: true });
   console.log("First start");
   await open();
   await findOnScreen("Later");
@@ -73,13 +81,43 @@ try {
   await findOnScreen(TEXT, 20);
   await take("note");
   await quit();
-
-  console.log("Second start");
+}
+async function findNote() {
+  console.log(part ? "The new version" : "Second start");
   await open();
-  await findOnScreen(TEXT);
+  const { x, y } = await findOnScreen(TEXT);
   await take("opened again");
+  await pressAt(x, y);
+  await take("note opened again");
+  system('keystroke "," using command down');
+  const place = await findOnScreen("Ask before deleting");
+  await take("settings");
+  // The buttons of the formatting bar are at the end of the page
+  await waitFor("the button of the highlighter", () => {
+    execFileSync(tool, ["scroll", String(Math.round(place.x)), String(Math.round(place.y)), "-20"]);
+    return readScreen().some(({ text }) => text.trim() === "Highlight");
+  }, 20);
+  await sleep(1000);
+  const choice = readScreen().find(({ text }) => text.trim() === "Highlight");
+  await pressAt(choice.x, choice.y);
+  await take("settings, without the highlighter");
+  await quit();
+
+  console.log("Third start");
+  await open();
+  const card = await findOnScreen(TEXT);
+  await pressAt(card.x, card.y);
+  await take("formatting bar without the highlighter");
+  system('keystroke "f" using command down');
+  await sleep(500);
+  system('keystroke "Mac"');
+  await take("search");
   await quit();
   console.log("The note is still there");
+}
+try {
+  if (part !== "after") await writeNote();
+  if (part !== "before") await findNote();
 } catch (error) {
   console.error(error);
   process.exitCode = 1;

@@ -22,6 +22,8 @@ defaults:
 
 env:
   NODE: 22
+  # The last desktop version given to people: the new one is installed over it, and the note has to be still there
+  PUBLIC: https://github.com/Sav22999/websites-notes/releases/download/6.0-desktop/Notefox-6.0
 
 jobs:
   checks:
@@ -58,6 +60,11 @@ jobs:
         run: cargo test --release --manifest-path apps/desktop/src-tauri/Cargo.toml
       - name: Try it
         run: tools/ci/mac.sh built/*.dmg pictures
+      - name: Try the update from the public version
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/public.dmg" "$PUBLIC-mac.dmg"
+          tools/ci/mac.sh "$RUNNER_TEMP/public.dmg" pictures/update/before before
+          tools/ci/mac.sh built/*.dmg pictures/update/after after
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: mac, path: built, if-no-files-found: error, retention-days: 7 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -98,6 +105,30 @@ jobs:
           New-ItemProperty -Path $key -Name "notefox.exe" -Value "--remote-debugging-port=9333" -Force | Out-Null
       - name: Try it
         run: node tools/ci/desktop.mjs "$LOCALAPPDATA/Notefox/notefox.exe" pictures
+      - name: Take it away and install the public version
+        shell: pwsh
+        run: |
+          Start-Process -Wait -FilePath "$env:LOCALAPPDATA/Notefox/uninstall.exe" -ArgumentList "/S"
+          # The uninstaller goes on in a copy of itself
+          for ($i = 0; $i -lt 60 -and (Test-Path "$env:LOCALAPPDATA/Notefox/notefox.exe"); $i++) { Start-Sleep 1 }
+          if (Test-Path "$env:LOCALAPPDATA/Notefox/notefox.exe") { throw "The app is still there" }
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$env:APPDATA/eu.notefox.desktop", "$env:LOCALAPPDATA/eu.notefox.desktop"
+          Invoke-WebRequest "$env:PUBLIC-windows.exe" -OutFile "$env:RUNNER_TEMP/public.exe"
+          $result = Start-Process -Wait -PassThru -FilePath "$env:RUNNER_TEMP/public.exe" -ArgumentList "/S"
+          if ($result.ExitCode -ne 0) { throw "The installer ended with $($result.ExitCode)" }
+      - name: A note in the public version
+        run: node tools/ci/desktop.mjs "$LOCALAPPDATA/Notefox/notefox.exe" pictures/update/before before
+      - name: Install the new version over it
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem built/*.exe | Select-Object -First 1
+          $result = Start-Process -Wait -PassThru -FilePath $installer.FullName -ArgumentList "/S"
+          if ($result.ExitCode -ne 0) { throw "The installer ended with $($result.ExitCode)" }
+          $version = (Get-Item "$env:LOCALAPPDATA/Notefox/notefox.exe").VersionInfo.ProductVersion
+          Write-Host "Installed: $version"
+          if (-not $installer.Name.Contains("_${version}_")) { throw "The version is $version, the installer is $($installer.Name)" }
+      - name: Try the update
+        run: node tools/ci/desktop.mjs "$LOCALAPPDATA/Notefox/notefox.exe" pictures/update/after after
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: windows, path: built, if-no-files-found: error, retention-days: 7 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -139,6 +170,14 @@ jobs:
           sudo apt-get remove -y notefox
           chmod +x built/*.AppImage
           tools/ci/linux.sh "$(realpath built/*.AppImage)" pictures/appimage
+      - name: Try the update from the public version
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/public.deb" "$PUBLIC-linux.deb"
+          sudo apt-get install -y "$RUNNER_TEMP/public.deb"
+          tools/ci/linux.sh /usr/bin/notefox pictures/update/before before
+          sudo apt-get install -y ./built/*.deb
+          dpkg-query -W notefox
+          tools/ci/linux.sh /usr/bin/notefox pictures/update/after after
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: linux, path: built, if-no-files-found: error, retention-days: 7 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

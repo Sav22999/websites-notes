@@ -11,7 +11,8 @@ there. It starts with a push on the branch `apps`. Each job keeps for 7 days its
 | Android | `.aab`, debug `.apk` | emulator, with the size of a phone and of a tablet (`android.mjs`) |
 | iPhone and iPad | app for the simulators, with the Safari extension | native tests, then `UITests/NoteTests.swift` on an iPhone and on an iPad (`apps/mobile/scripts/test-ios.sh`) |
 
-The desktop packages which are tried are the ones to give to people: nothing is added to them.
+The desktop packages which are tried are the ones to give to people: nothing is added to them. They are also installed over the last public
+version (`PUBLIC` in the workflow, to change after each release): the note written with the old one has to be still there.
 
 The test of iPhone and iPad also searches with two terms, with the keyboard of the system. The purchase is tried by itself with the local
 store of Xcode (`SubscriptionTests`): that store often does not answer in a simulator, so a failure is only a warning.

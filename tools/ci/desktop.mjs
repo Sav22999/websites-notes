@@ -2,7 +2,9 @@
  * The desktop app on Windows and Linux, as a person uses it the first time: opens it, writes a note, quits, opens it again
  * and looks for the note. It drives the package which is given to people, not a special one.
  *
- *   node tools/ci/desktop.mjs <program> <folder of the pictures>
+ *   node tools/ci/desktop.mjs <program> <folder of the pictures> [before | after]
+ *
+ * To try an update: "before" with the old version only writes the note, "after" with the new one looks for it.
  *
  * It uses the data folder of the user, so it refuses to start outside a CI machine: the notes there could be real ones.
  */
@@ -11,8 +13,8 @@ import { join } from "node:path";
 import { connectCdp, openWithWebDriver, sleep, waitFor } from "./page.mjs";
 import { takeScreen } from "./screen.mjs";
 
-const [program, pictures] = process.argv.slice(2);
-if (!program || !pictures) throw new Error("usage: desktop.mjs <program> <folder of the pictures>");
+const [program, pictures, part] = process.argv.slice(2);
+if (!program || !pictures || ![undefined, "before", "after"].includes(part)) throw new Error("usage: desktop.mjs <program> <folder of the pictures> [before | after]");
 if (!process.env.CI) throw new Error("only on a CI machine: it would write in the notes of this computer");
 
 const TITLE = "Note of the test";
@@ -50,6 +52,19 @@ async function checkKeychain(page) {
   if (read !== value || after !== null) throw new Error(`the keychain gave ${JSON.stringify(read)}, then ${JSON.stringify(after)}`);
   console.log("   the keychain keeps and forgets a secret");
 }
+/** A button which is taken out in the settings goes away from the bar, the others stay */
+async function checkFormatBar(page) {
+  const names = (await page.evaluate("[...document.querySelectorAll('.nf-format button')].map((button) => button.getAttribute('aria-label')).join()")).split(",");
+  if (!names.includes("Link") || names.includes("Highlight")) throw new Error(`the formatting bar has ${names}`);
+  console.log("   the formatting bar is without the highlighter");
+}
+/** The words which are searched are coloured in the note: the layer over the text has their shape */
+async function checkSearch(page) {
+  await page.write(".nf-search input", "computer");
+  const shape = await waitFor("the colour on the searched word", () => page.evaluate("document.querySelector('.app-marks')?.style.clipPath"), 20);
+  if (shape.split("M").length !== 2) throw new Error(`one word was searched, the colour is on ${shape}`);
+  console.log("   the searched word is coloured");
+}
 /** From the menu, as a person does: the app has to write everything before it ends */
 async function quit(page) {
   await page.press(".app-titlebar__menus button[aria-expanded]", isWindows ? "File" : "Menu");
@@ -60,7 +75,7 @@ async function quit(page) {
 }
 
 let page;
-try {
+async function writeNote() {
   console.log("First start");
   page = await open();
   await page.shows("Later");
@@ -72,8 +87,9 @@ try {
   await page.write(TEXT_FIELD, TEXT);
   await take(page, "note");
   await quit(page);
-
-  console.log("Second start");
+}
+async function findNote() {
+  console.log(part ? "The new version" : "Second start");
   page = await open();
   await page.shows(TITLE);
   await page.press(".nf-note-card");
@@ -82,8 +98,23 @@ try {
   await page.press("a", "Settings");
   await take(page, "settings");
   await checkKeychain(page);
+  await page.press(".nf-check input[value='highlight']");
+  await take(page, "settings, without the highlighter");
+  await quit(page);
+
+  console.log("Third start");
+  page = await open();
+  await page.press(".nf-note-card");
+  await waitFor("the formatting bar", () => page.evaluate("document.querySelector('.nf-format button') !== null"), 20);
+  await checkFormatBar(page);
+  await checkSearch(page);
+  await take(page, "search");
   await quit(page);
   console.log("The note is still there");
+}
+try {
+  if (part !== "after") await writeNote();
+  if (part !== "before") await findNote();
 } catch (error) {
   console.error(error);
   takeScreen(join(pictures, "failed (screen).png"));
