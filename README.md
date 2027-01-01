@@ -69,7 +69,7 @@ Learn more about Notefox on the official website <a href="https://notefox.eu">ht
 
 ## Permissions
 
-Notefox asks only for the permissions it needs. Some of them are **optional** and they are requested only when you use the related feature: if you don't allow them, the rest of the add-on keeps working.
+Notefox asks only for the permissions it needs.
 
 | Permission | Required | Why |
 |---|---|---|
@@ -78,7 +78,6 @@ Notefox asks only for the permissions it needs. Some of them are **optional** an
 | `scripting` | Yes | Show the **sticky notes** on the page and choose what to capture for a **screenshot** |
 | `contextMenus` | Yes | "Create a note" from the context menu |
 | Access to all websites (`<all_urls>`) | Yes | **Sticky notes**, screenshots and, if you use them, the Notefox Account, the telemetry and the error logs |
-| `downloads` | Optional | Requested only when you export your notes (or the error logs) to a file |
 
 ## Chrome / Chromium version
 

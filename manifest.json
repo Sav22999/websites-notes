@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Notefox: Websites notes",
   "author": "Saverio Morelli (Sav22999)",
-  "version": "6.0.1",
+  "version": "6.0.2",
   "minimum_chrome_version": "111",
   "description": "Take notes on every website in a smart and simple way!",
   "icons": {
@@ -29,9 +29,6 @@
   ],
   "host_permissions": [
     "<all_urls>"
-  ],
-  "optional_permissions": [
-    "downloads"
   ],
   "background": {
     "service_worker": "./js/service-worker.js"
