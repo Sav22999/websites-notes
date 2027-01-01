@@ -15,6 +15,7 @@ import { createEntry, getNoteKind, getSiteName, type NoteKind } from "./page-add
 import { getNoteScreenshots } from "./screenshot-model";
 import type { KeyValueStore } from "./storage";
 import type { DeletedNotes, LabelsRegistry, Note, Snapshot, WebsiteEntry, Websites } from "./types";
+import { NOTEFOX_VERSION } from "./version";
 import { pruneVersions, type NoteVersion } from "./versions";
 
 /** Where a note is. The id is unique inside its address */
@@ -339,7 +340,7 @@ export class NoteStore {
   /** Same sections and same order as the add-on. The sections this device has never received are missing */
   buildSnapshot(): Snapshot {
     const { state } = this;
-    const snapshot: Snapshot = { notefox: { version: "6.0", ...this.options.client } };
+    const snapshot: Snapshot = { notefox: { version: NOTEFOX_VERSION, ...this.options.client } };
     if (state.settings !== null) snapshot.settings = state.settings;
     snapshot.websites = state.websites;
     if (state["sticky-notes"] !== null) snapshot["sticky-notes"] = state["sticky-notes"];

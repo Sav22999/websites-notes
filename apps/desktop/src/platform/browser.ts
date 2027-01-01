@@ -20,7 +20,7 @@ export async function createBrowserPlatform(): Promise<Platform> {
   return {
     os: (params.get("os") as Os | null) ?? "mac",
     isNative: false,
-    version: "6.0.0",
+    version: "6.0.1",
     label,
     kind,
     params,

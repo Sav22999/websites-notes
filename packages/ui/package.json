@@ -1,6 +1,6 @@
 {
   "name": "@notefox/ui",
-  "version": "6.0.0",
+  "version": "6.0.1",
   "private": true,
   "license": "MPL-2.0",
   "type": "module",
@@ -24,6 +24,6 @@
     "@vitejs/plugin-vue": "^6.0.0"
   },
   "dependencies": {
-    "@notefox/core": "6.0.0"
+    "@notefox/core": "6.0.1"
   }
 }

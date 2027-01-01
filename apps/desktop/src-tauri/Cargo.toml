@@ -1,6 +1,6 @@
 [package]
 name = "notefox"
-version = "6.0.0"
+version = "6.0.1"
 description = "Notefox: take notes on every website"
 authors = ["Saverio Morelli"]
 license = "MPL-2.0"

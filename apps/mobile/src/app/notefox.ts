@@ -2,7 +2,7 @@ import { computed, ref, shallowRef } from "vue";
 import { App } from "@capacitor/app";
 import { Network } from "@capacitor/network";
 import {
-  Account, NoteStore, ScreenshotStore, SyncEngine, collectScreenshotIds, createApi, filterNotes, isEmptyNote,
+  Account, NOTEFOX_VERSION, NoteStore, ScreenshotStore, SyncEngine, collectScreenshotIds, createApi, filterNotes, isEmptyNote,
   type NoteItem, type NoteRef, type NotefoxApi, type NoteVersion, type Session, type SyncState,
 } from "@notefox/core";
 import { isAndroid, keyValues, secrets, transport } from "../native/platform";
@@ -125,7 +125,7 @@ export async function clearDevice(): Promise<void> {
 
 export async function start(): Promise<void> {
   store = await NoteStore.open(keyValues, {
-    client: { version: "6.0", os: isAndroid ? "android" : "ios", browser: "app" },
+    client: { version: NOTEFOX_VERSION, os: isAndroid ? "android" : "ios", browser: "app" },
     onSaveError: () => { saveFailed.value = true; },
   });
   api = createApi(transport, API_URL);
