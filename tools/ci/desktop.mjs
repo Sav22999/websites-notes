@@ -199,7 +199,8 @@ async function updateItself() {
   const version = await getVersion();
   if (version !== next) throw new Error(`the version is ${version}, not ${next}`);
   console.log(`   ${old} is now ${version}`);
-  await page.shows(TITLE);
+  await page.shows(TEXT);
+  // In the middle of the title, where the click was
   if (!process.env.NEEDS_PASSWORD) await page.shows("Last words");
   await take(page, "the new version");
   await openAbout();
