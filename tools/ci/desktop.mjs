@@ -62,9 +62,12 @@ async function readFormatBar(page) {
   const names = await read(".nf-format button", "element.getAttribute('aria-label')");
   if (!names.includes("More formats")) return names;
   await page.press(".nf-format button[aria-label='More formats']");
-  await waitFor("the menu of the formatting bar", async () => (await read(".nf-format [role^='menuitem']", "1")).length > 0, 10);
-  const more = await read(".nf-format [role^='menuitem']", "element.textContent.trim()");
+  // The menu is drawn outside the bar
+  const ITEMS = ".nf-menu[aria-label='More formats'] [role^='menuitem']";
+  await waitFor("the menu of the formatting bar", async () => (await read(ITEMS, "1")).length > 0, 10);
+  const more = await read(ITEMS, "element.textContent.trim()");
   await page.press(".nf-format button[aria-label='More formats']");
+  await waitFor("the end of the menu", async () => (await read(ITEMS, "1")).length === 0, 10);
   return [...names, ...more];
 }
 /** A button which is taken out in the settings goes away, the others stay */
