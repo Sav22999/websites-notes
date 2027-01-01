@@ -478,7 +478,6 @@ strings[lang] = {
     "formatting-bar-title": "Barre de mise en forme dans la popup",
     "formatting-bar-text": "Sans elle, les raccourcis clavier fonctionnent toujours.",
     "formatting-buttons-title": "Boutons à afficher",
-    "formatting-buttons-text": "Couleur du texte, surligneur, titres, listes et code sont toujours là.",
     "more-group": "Autres",
     "confirm-delete-title": "Demander avant de supprimer",
     "confirm-delete-text": "Même sans la question, tu peux annuler juste après.",

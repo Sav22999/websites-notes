@@ -487,7 +487,6 @@ strings[lang] = {
     "formatting-bar-title": "Панель форматування у вікні",
     "formatting-bar-text": "Без неї гарячі клавіші все одно працюють.",
     "formatting-buttons-title": "Які кнопки показувати",
-    "formatting-buttons-text": "Колір тексту, маркер, заголовки, списки та код є завжди.",
     "more-group": "Додатково",
     "confirm-delete-title": "Питати перед видаленням",
     "confirm-delete-text": "Навіть без запитання видалення можна одразу скасувати.",

@@ -469,7 +469,6 @@ strings[lang] = {
     "formatting-bar-title": "Opmaakbalk in de pop-up",
     "formatting-bar-text": "Zonder balk werken de sneltoetsen nog steeds.",
     "formatting-buttons-title": "Knoppen om te tonen",
-    "formatting-buttons-text": "Tekstkleur, markeerstift, koppen, lijsten en code zijn er altijd.",
     "more-group": "Meer",
     "confirm-delete-title": "Vragen voor het verwijderen",
     "confirm-delete-text": "Ook zonder de vraag kun je het direct daarna ongedaan maken.",

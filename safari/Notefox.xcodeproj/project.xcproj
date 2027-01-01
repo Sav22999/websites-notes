@@ -485,7 +485,7 @@
     "SWIFT_ACTIVE_COMPILATION_CONDITIONS[config=Debug]": "DEBUG $(inherited)",
     "SWIFT_COMPILATION_MODE[config=Release]": "wholemodule",
     "SWIFT_OPTIMIZATION_LEVEL[config=Debug]": "-Onone",
-    "MARKETING_VERSION": "6.0",
+    "MARKETING_VERSION": "6.0.1",
     "CURRENT_PROJECT_VERSION": "1",
     "SWIFT_VERSION": "6.0",
     "IPHONEOS_DEPLOYMENT_TARGET": "17.2",

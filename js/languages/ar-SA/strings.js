@@ -505,7 +505,6 @@ strings[lang] = {
     "formatting-bar-title": "شريط التنسيق في النافذة المنبثقة",
     "formatting-bar-text": "تعمل اختصارات لوحة المفاتيح حتى بدونه.",
     "formatting-buttons-title": "الأزرار المعروضة",
-    "formatting-buttons-text": "لون النص وقلم التظليل والعناوين والقوائم والكود موجودة دائمًا.",
     "more-group": "المزيد",
     "confirm-delete-title": "السؤال قبل الحذف",
     "confirm-delete-text": "حتى دون السؤال، يمكنك التراجع بعدها مباشرة.",

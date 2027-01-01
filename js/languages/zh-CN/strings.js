@@ -469,7 +469,6 @@ strings[lang] = {
     "formatting-bar-title": "弹出窗口中的格式工具栏",
     "formatting-bar-text": "即使没有它，快捷键仍然有效。",
     "formatting-buttons-title": "要显示的按钮",
-    "formatting-buttons-text": "文字颜色、荧光笔、标题、列表和代码始终显示。",
     "more-group": "更多",
     "confirm-delete-title": "删除前询问",
     "confirm-delete-text": "即使不询问，删除后也可以立即撤消。",

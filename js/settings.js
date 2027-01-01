@@ -62,7 +62,7 @@ function createRow({title, text = null, control = null, block = null, sub = fals
     const row = uiEl("div", {class: "nf-row" + (sub ? " settings-sub" : "") + (block ? " settings-block" : "")},
         icon ? uiIcon(icon, 20) : null,
         uiEl("span", {}, label, description ? uiEl("small", {}, uiRichText(description)) : null), control, block);
-    row.dataset.search = (label + " " + description.replace(/<[^>]+>/g, "")).toLowerCase();
+    row.dataset.search = (label + " " + description.replace(/<[^>]+>/g, "") + (block ? " " + block.textContent : "")).toLowerCase();
     return row;
 }
 
@@ -123,9 +123,12 @@ function getGeneralGroups() {
         ]},
         {title: "formatting-group", rows: [
             createToggleRow({name: "html-text-formatting", title: "formatting-bar-title", text: "formatting-bar-text"}),
-            createRow({title: "formatting-buttons-title", text: "formatting-buttons-text", block: uiEl("div", {class: "settings-checks"}, [
+            createRow({title: "formatting-buttons-title", block: uiEl("div", {class: "settings-checks"}, [
                 ["undo-redo", "show-undo-redo-text"], ["bold-italic-underline-strikethrough", "show-bold-italic-underline-strikethrough-text"],
-                ["link", "show-link-text"], ["spellcheck", "show-spellcheck-text"], ["superscript-subscript", "show-superscript-subscript-text"], ["small-big", "show-small-big-text"]
+                ["bar-text-colour", "text-colour-label"], ["bar-highlighter", "label-title-highlight"], ["link", "show-link-text"], ["bar-headings", "heading-menu-label"],
+                ["bar-ul-list", "label-title-ul-list"], ["bar-ol-list", "label-title-numbered-list"], ["bar-code-block", "label-title-code-block"],
+                ["spellcheck", "show-spellcheck-text"], ["bar-clear-formatting", "label-title-clear-formatting"],
+                ["superscript-subscript", "show-superscript-subscript-text"], ["small-big", "show-small-big-text"]
             ].map(([name, text]) => uiCheckbox(getString(text), isSettingOn(settings_json, name, false), (checked) => saveSetting({[name]: checked}))))})
         ]},
         {title: "more-group", rows: [

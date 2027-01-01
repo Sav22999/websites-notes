@@ -487,7 +487,6 @@ strings[lang] = {
     "formatting-bar-title": "Панель форматирования в окне",
     "formatting-bar-text": "Без неё горячие клавиши всё равно работают.",
     "formatting-buttons-title": "Какие кнопки показывать",
-    "formatting-buttons-text": "Цвет текста, маркер, заголовки, списки и код есть всегда.",
     "more-group": "Дополнительно",
     "confirm-delete-title": "Спрашивать перед удалением",
     "confirm-delete-text": "Даже без вопроса удаление можно сразу отменить.",
