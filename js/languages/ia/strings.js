@@ -469,7 +469,6 @@ strings[lang] = {
     "formatting-bar-title": "Barra de formattation in le popup",
     "formatting-bar-text": "Sin illo, le accessos directe del claviero functiona ancora.",
     "formatting-buttons-title": "Buttones a monstrar",
-    "formatting-buttons-text": "Color del texto, evidentiator, titulos, listas e codice es sempre presente.",
     "more-group": "Plus",
     "confirm-delete-title": "Demandar ante deler",
     "confirm-delete-text": "Mesmo sin le demanda, tu pote disfacer immediatemente postea.",

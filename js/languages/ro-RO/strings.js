@@ -478,7 +478,6 @@ strings[lang] = {
     "formatting-bar-title": "Bară de formatare în pop-up",
     "formatting-bar-text": "Fără ea, comenzile rapide de la tastatură funcționează în continuare.",
     "formatting-buttons-title": "Butoane de afișat",
-    "formatting-buttons-text": "Culoarea textului, evidențiatorul, titlurile, listele și codul sunt mereu acolo.",
     "more-group": "Altele",
     "confirm-delete-title": "Întreabă înainte de ștergere",
     "confirm-delete-text": "Chiar și fără întrebare, poți anula imediat după.",

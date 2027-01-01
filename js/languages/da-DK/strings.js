@@ -469,7 +469,6 @@ strings[lang] = {
     "formatting-bar-title": "Formateringslinje i pop op-vinduet",
     "formatting-bar-text": "Uden den virker tastaturgenvejene stadig.",
     "formatting-buttons-title": "Knapper der vises",
-    "formatting-buttons-text": "Tekstfarve, overstregningstusch, overskrifter, lister og kode er der altid.",
     "more-group": "Mere",
     "confirm-delete-title": "Spørg før sletning",
     "confirm-delete-text": "Også uden spørgsmålet kan du fortryde lige bagefter.",

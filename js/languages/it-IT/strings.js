@@ -469,7 +469,6 @@ strings[lang] = {
     "formatting-bar-title": "Barra di formattazione nel popup",
     "formatting-bar-text": "Senza, le scorciatoie da tastiera funzionano lo stesso.",
     "formatting-buttons-title": "Pulsanti da mostrare",
-    "formatting-buttons-text": "Colore del testo, evidenziatore, titoli, elenchi e codice ci sono sempre.",
     "more-group": "Altro",
     "confirm-delete-title": "Chiedi conferma prima di eliminare",
     "confirm-delete-text": "Anche senza la domanda, puoi annullare subito dopo.",
