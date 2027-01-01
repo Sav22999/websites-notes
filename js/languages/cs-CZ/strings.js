@@ -487,7 +487,6 @@ strings[lang] = {
     "formatting-bar-title": "Panel formátování ve vyskakovacím okně",
     "formatting-bar-text": "I bez něj fungují klávesové zkratky.",
     "formatting-buttons-title": "Zobrazená tlačítka",
-    "formatting-buttons-text": "Barva textu, zvýrazňovač, nadpisy, seznamy a kód jsou k dispozici vždy.",
     "more-group": "Další",
     "confirm-delete-title": "Před smazáním se zeptat",
     "confirm-delete-text": "I bez dotazu můžete smazání hned vrátit zpět.",

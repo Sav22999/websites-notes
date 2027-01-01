@@ -166,30 +166,39 @@ function createNoteEditor(element, options) {
         })), {title: getString("heading-menu-label"), keepSelection: true});
     };
 
-    const openMore = () => {
+    /**
+     * The buttons which 5.1 kept off for who had never chosen: they have names of their own ("bar-..."), or
+     * they would disappear for everybody
+     */
+    const isShown = (name) => isSettingOn(settings(), "bar-" + name, true);
+
+    const getMoreItems = () => {
         const anchor = buttons["more"];
         const format = getNoteFormat(element);
         const item = (name) => ({label: getString(actions[name].label), icon: actions[name].icon, checked: actions[name].format ? format[actions[name].format] === true : undefined, onclick: () => run(name)});
         const items = [];
         if (!options.wide) {
             if (isSettingOn(settings(), "link", true)) items.push(item("link"));
-            items.push(item("ul-list"));
+            if (isShown("ul-list")) items.push(item("ul-list"));
         }
-        items.push({label: getString("heading-menu-label"), icon: "h1", onclick: () => openHeadings(anchor)}, item("ol-list"), item("code-block"));
+        if (isShown("headings")) items.push({label: getString("heading-menu-label"), icon: "h1", onclick: () => openHeadings(anchor)});
+        ["ol-list", "code-block"].filter(isShown).forEach((name) => items.push(item(name)));
         if (isSettingOn(settings(), "spellcheck", true)) items.push({
             label: getString("label-title-spellcheck"), icon: "spellcheck", checked: element.spellcheck, onclick: () => {
                 telemetry("button-format::spellcheck");
                 switchSpellcheck();
             }
         });
-        items.push(item("clear-formatting"));
+        if (isShown("clear-formatting")) items.push(item("clear-formatting"));
         //only for who has switched them on in the settings
         const others = [];
         if (isSettingOn(settings(), "superscript-subscript", false)) others.push("subscript", "superscript");
         if (isSettingOn(settings(), "small-big", false)) others.push("small", "big");
-        if (others.length > 0) items.push(null, ...others.map(item));
-        uiMenu(anchor, items, {title: getString("other-formats-label"), keepSelection: true});
+        if (others.length > 0) items.push(...(items.length > 0 ? [null] : []), ...others.map(item));
+        return items;
     };
+
+    const openMore = () => uiMenu(buttons["more"], getMoreItems(), {title: getString("other-formats-label"), keepSelection: true});
 
     const renderBar = () => {
         const bar = options.bar;
@@ -204,17 +213,23 @@ function createNoteEditor(element, options) {
         const action = (name) => button(name, getString(actions[name].label), uiIcon(actions[name].icon, 18), () => run(name));
         const group = (...items) => items.length > 0 ? uiEl("div", {class: "nf-format__group"}, items) : null;
         const text = isSettingOn(settings(), "bold-italic-underline-strikethrough", true) ? ["bold", "italic", "underline", "strikethrough"].map(action) : [];
-        const textColour = button("text-colour", getString("text-colour-label"), null, openColours);
-        textColour.append("A", uiEl("i", {class: "nf-ink-bar"}));
-        textColour.setAttribute("aria-expanded", "false");
-        const more = button("more", getString("other-formats-label"), uiIcon("more", 18), openMore);
-        more.setAttribute("aria-expanded", "false");
+        if (isShown("text-colour")) {
+            const textColour = button("text-colour", getString("text-colour-label"), null, openColours);
+            textColour.append("A", uiEl("i", {class: "nf-ink-bar"}));
+            textColour.setAttribute("aria-expanded", "false");
+            text.push(textColour);
+        }
+        const more = [];
+        if (getMoreItems().length > 0) {
+            more.push(button("more", getString("other-formats-label"), uiIcon("more", 18), openMore));
+            more[0].setAttribute("aria-expanded", "false");
+        }
         const groups = [
             isSettingOn(settings(), "undo-redo", true) ? group(action("undo"), action("redo")) : null,
-            group(...text, textColour),
-            options.wide ? group(action("highlighter"), action("ul-list")) : group(action("highlighter")),
+            group(...text),
+            group(...(options.wide ? ["highlighter", "ul-list"] : ["highlighter"]).filter(isShown).map(action)),
             options.wide && isSettingOn(settings(), "link", true) ? group(action("link")) : null,
-            group(more)
+            group(...more)
         ].filter((item) => item !== null);
         bar.replaceChildren(...groups);
         refresh();
@@ -230,8 +245,7 @@ function createNoteEditor(element, options) {
         ["highlighter", "link", "ul-list"].forEach((name) => press(name, format[actions[name].format] === true));
         if (buttons["undo"]) buttons["undo"].disabled = !typing.canUndo();
         if (buttons["redo"]) buttons["redo"].disabled = !typing.canRedo();
-        const ink = buttons["text-colour"].querySelector(".nf-ink-bar");
-        ink.style.setProperty("--ink", format.colour === "" ? "var(--text)" : `var(--ink-${format.colour})`);
+        if (buttons["text-colour"]) buttons["text-colour"].querySelector(".nf-ink-bar").style.setProperty("--ink", format.colour === "" ? "var(--text)" : `var(--ink-${format.colour})`);
     };
 
     /* ---------- Events ---------- */

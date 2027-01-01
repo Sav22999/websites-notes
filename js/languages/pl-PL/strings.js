@@ -487,7 +487,6 @@ strings[lang] = {
     "formatting-bar-title": "Pasek formatowania w okienku",
     "formatting-bar-text": "Bez niego skróty klawiszowe nadal działają.",
     "formatting-buttons-title": "Przyciski do pokazania",
-    "formatting-buttons-text": "Kolor tekstu, zakreślacz, nagłówki, listy i kod są zawsze.",
     "more-group": "Więcej",
     "confirm-delete-title": "Pytaj przed usunięciem",
     "confirm-delete-text": "Nawet bez pytania możesz to zaraz cofnąć.",

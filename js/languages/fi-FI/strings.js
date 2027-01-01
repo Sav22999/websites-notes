@@ -469,7 +469,6 @@ strings[lang] = {
     "formatting-bar-title": "Muotoilupalkki ponnahdusikkunassa",
     "formatting-bar-text": "Ilman sitäkin pikanäppäimet toimivat.",
     "formatting-buttons-title": "Näytettävät painikkeet",
-    "formatting-buttons-text": "Tekstin väri, korostuskynä, otsikot, luettelot ja koodi ovat aina mukana.",
     "more-group": "Muut",
     "confirm-delete-title": "Kysy ennen poistamista",
     "confirm-delete-text": "Ilman kysymystäkin voit kumota heti poiston jälkeen.",

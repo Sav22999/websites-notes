@@ -86,6 +86,11 @@ body {
     grid-template-rows: auto minmax(0, 1fr);
 }
 
+/* who has switched off every button of the formats */
+.nf .nf-format:empty {
+    display: none;
+}
+
 /* a pressed button of the formats has the colours of the bar the other way round: "--pressed" is
    the main colour of the theme, made readable on the colour of its text */
 .nf .nf-format button[aria-pressed="true"],

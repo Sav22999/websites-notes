@@ -152,6 +152,9 @@
 :is(#_, .notefox-sticky) svg {
     display: block !important;
     flex: none !important;
+    /* here too: in a zoomed page Safari doesn't enlarge the size written in the icon, after "all: revert" */
+    width: 17px !important;
+    height: 17px !important;
 }
 
 /* The text */
@@ -553,6 +556,8 @@
 :is(#_, .notefox-sticky-tab) svg {
     display: block !important;
     flex: none !important;
+    width: 18px !important;
+    height: 18px !important;
     margin: 0 auto !important;
 }
 
@@ -642,6 +647,14 @@
         cursor: default !important;
     }
 }
+
+/*
+ * Firefox for Android: a see-through sheet which cuts its icons at round corners can stop the drawing
+ * of the whole screen. There nothing is cut: the round corners are on the parts at the edges
+ */
+:is(#_, .notefox-sticky)[data-android] .notefox-sheet { overflow: visible !important; }
+:is(#_, .notefox-sticky)[data-android] .notefox-bar { border-radius: 15px 15px 0 0 !important; }
+:is(#_, .notefox-sticky)[data-android] .notefox-foot { border-radius: 0 0 15px 15px !important; }
 
 :is(#_, .notefox-sticky, .notefox-sticky-tab)[hidden], :is(#_, .notefox-sticky) [hidden] {
     display: none !important;

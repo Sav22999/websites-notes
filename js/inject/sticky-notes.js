@@ -238,6 +238,8 @@
         const foot = uiEl("div", {class: "notefox-foot"}, uiEl("label", {}, getString("sticky-opacity-title"), range, percentage), uiEl("div", {role: "group", "aria-label": getString("sticky-colour-title")}, sheets));
         const resize = uiEl("div", {class: "notefox-resize"});
         const element = uiEl("section", {id: "sticky-notes-notefox-addon-" + sticky.note.key, class: "notefox-sticky", dir: direction, lang: languageToUse}, uiEl("div", {class: "notefox-sheet"}, main, foot), resize);
+        //see the end of css/inject/sticky-notes.css
+        if (/Android/.test(navigator.userAgent)) element.setAttribute("data-android", "");
         keepEvents(element);
 
         /* The text */

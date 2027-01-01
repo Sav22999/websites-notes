@@ -13,7 +13,9 @@ const MAX_RECORDS_PER_REQUEST = 100;
 const EXPECTED_ERRORS = [
     /NetworkError when attempting to fetch|Failed to fetch|^Load failed$/,
     /Missing host permission|Cannot access contents of|must request permission to access|cannot be scripted/,
-    /No tab with id|Invalid tab ID/
+    /No tab with id|Invalid tab ID/,
+    //the same ones, as Safari says them
+    /does not have access to this tab|permissions for the current website are required|Tab not found/i
 ];
 
 /**

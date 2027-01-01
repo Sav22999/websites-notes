@@ -469,7 +469,6 @@ strings[lang] = {
     "formatting-bar-title": "ポップアップの書式バー",
     "formatting-bar-text": "非表示でもキーボードショートカットは使えます。",
     "formatting-buttons-title": "表示するボタン",
-    "formatting-buttons-text": "文字の色、蛍光ペン、見出し、リスト、コードは常に表示されます。",
     "more-group": "その他",
     "confirm-delete-title": "削除前に確認する",
     "confirm-delete-text": "確認しない場合でも、直後に元に戻せます。",
