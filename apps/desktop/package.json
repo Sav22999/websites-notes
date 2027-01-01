@@ -1,6 +1,6 @@
 {
   "name": "@notefox/desktop",
-  "version": "6.0.1",
+  "version": "6.0.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,8 +11,8 @@
     "tauri": "tauri"
   },
   "dependencies": {
-    "@notefox/core": "6.0.1",
-    "@notefox/ui": "6.0.1",
+    "@notefox/core": "6.0.2",
+    "@notefox/ui": "6.0.2",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-autostart": "^2.7.0",
     "@tauri-apps/plugin-clipboard-manager": "^2.5.0",

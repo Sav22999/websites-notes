@@ -7,6 +7,7 @@ import { GLOBAL_KEY, type Place } from "./engine/place";
 import type { Service } from "./engine/service";
 import { NoteSession } from "./note-session";
 import type { SettingsPage } from "./settings-pages";
+import { createUpdates } from "./updates";
 
 export type Dialog =
   | { kind: "delete"; items: NoteItem[] }
@@ -33,7 +34,9 @@ export function useMain(): MainState {
 
 const NO_FILTERS = { query: "", terms: [], kinds: [], colours: [], folder: null, tags: [], withScreenshots: false } as const;
 
-export function createMainState({ state, notes, engine }: App & { engine: Service }) {
+export function createMainState(app: App & { engine: Service }) {
+  const { state, notes, engine } = app;
+  const updates = createUpdates(app);
   const section = ref<Section>("notes");
   /** null: the list of the folders, "" the notes without a folder */
   const folder = ref<string | null>(null);
@@ -143,6 +146,6 @@ export function createMainState({ state, notes, engine }: App & { engine: Servic
   return {
     section, folder, site, archive, settingsPage, filters, filterOpen, session, selected, dialog, showsNote, focusRequest,
     all, active, archivedCount, sites, folders, tags, list, searches, filterCount, selectedItems, currentKey,
-    clearFilters, setSession, openNote, newNote, goTo, revealNote,
+    clearFilters, setSession, openNote, newNote, goTo, revealNote, updates,
   };
 }

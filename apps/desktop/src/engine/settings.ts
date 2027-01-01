@@ -29,6 +29,8 @@ export interface AppSettings {
   details: boolean;
   /** The folders are listed in the sidebar */
   foldersOpen: boolean;
+  /** New versions are looked for and downloaded without asking */
+  autoUpdate: boolean;
   /** The first screen has been seen */
   welcomed: boolean;
 }
@@ -36,7 +38,7 @@ export interface AppSettings {
 export const DEFAULT_SETTINGS: AppSettings = {
   language: "auto", theme: "auto", noteFont: "Merienda", textSize: 1, tray: true, trayIcon: "auto", quickNoteShortcut: "Alt+CommandOrControl+N", reopenStickies: true,
   multipleNotes: true, confirmDelete: true, spellcheck: true, hiddenFormats: [], stickyTheme: "yellow", stickyOpacity: 1, stickyOnTop: true, order: "newest",
-  details: false, foldersOpen: false, welcomed: false,
+  details: false, foldersOpen: false, autoUpdate: true, welcomed: false,
 };
 
 export const TEXT_SIZES = [0.85, 1, 1.15, 1.3, 1.5];

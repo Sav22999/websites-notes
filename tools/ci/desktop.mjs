@@ -2,19 +2,22 @@
  * The desktop app on Windows and Linux, as a person uses it the first time: opens it, writes a note, quits, opens it again
  * and looks for the note. It drives the package which is given to people, not a special one.
  *
- *   node tools/ci/desktop.mjs <program> <folder of the pictures> [before | after]
+ *   node tools/ci/desktop.mjs <program> <folder of the pictures> [before | after | update]
  *
  * To try an update: "before" with the old version only writes the note, "after" with the new one looks for it.
  *
+ * "update" lets the app find a newer version on the server of update-server.sh, take it and start again by itself. Its folder is in UPDATE_FOLDER.
+ *
  * It uses the data folder of the user, so it refuses to start outside a CI machine: the notes there could be real ones.
  */
-import { spawn, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { connectCdp, openWithWebDriver, sleep, waitFor } from "./page.mjs";
 import { takeScreen } from "./screen.mjs";
 
 const [program, pictures, part] = process.argv.slice(2);
-if (!program || !pictures || ![undefined, "before", "after"].includes(part)) throw new Error("usage: desktop.mjs <program> <folder of the pictures> [before | after]");
+if (!program || !pictures || ![undefined, "before", "after", "update"].includes(part)) throw new Error("usage: desktop.mjs <program> <folder of the pictures> [before | after | update]");
 if (!process.env.CI) throw new Error("only on a CI machine: it would write in the notes of this computer");
 
 const TITLE = "Note of the test";
@@ -52,11 +55,23 @@ async function checkKeychain(page) {
   if (read !== value || after !== null) throw new Error(`the keychain gave ${JSON.stringify(read)}, then ${JSON.stringify(after)}`);
   console.log("   the keychain keeps and forgets a secret");
 }
-/** A button which is taken out in the settings goes away from the bar, the others stay */
-async function checkFormatBar(page) {
-  const names = (await page.evaluate("[...document.querySelectorAll('.nf-format button')].map((button) => button.getAttribute('aria-label')).join()")).split(",");
-  if (!names.includes("Link") || names.includes("Highlight")) throw new Error(`the formatting bar has ${names}`);
-  console.log("   the formatting bar is without the highlighter");
+/** What is in the formatting bar, and in its menu when the window is too narrow for all of it */
+async function readFormatBar(page) {
+  await waitFor("the formatting bar", () => page.evaluate("document.querySelector('.nf-format button') !== null"), 20);
+  const read = (selector, value) => page.evaluate(`JSON.stringify([...document.querySelectorAll(${JSON.stringify(selector)})].map((element) => ${value}))`).then(JSON.parse);
+  const names = await read(".nf-format button", "element.getAttribute('aria-label')");
+  if (!names.includes("More formats")) return names;
+  await page.press(".nf-format button[aria-label='More formats']");
+  await waitFor("the menu of the formatting bar", async () => (await read(".nf-format [role^='menuitem']", "1")).length > 0, 10);
+  const more = await read(".nf-format [role^='menuitem']", "element.textContent.trim()");
+  await page.press(".nf-format button[aria-label='More formats']");
+  return [...names, ...more];
+}
+/** A button which is taken out in the settings goes away, the others stay */
+async function checkFormatBar(page, hasHighlighter) {
+  const names = await readFormatBar(page);
+  if (!names.includes("Link") || names.includes("Highlight") !== hasHighlighter) throw new Error(`the formatting bar has ${names}`);
+  console.log(`   the formatting bar is ${hasHighlighter ? "with" : "without"} the highlighter`);
 }
 /** The words which are searched are coloured in the note: the layer over the text has their shape */
 async function checkSearch(page) {
@@ -95,6 +110,7 @@ async function findNote() {
   await page.press(".nf-note-card");
   await waitFor("the text of the note", async () => (await page.read(TEXT_FIELD))?.includes(TEXT), 20);
   await take(page, "opened again");
+  await checkFormatBar(page, true);
   await page.press("a", "Settings");
   await take(page, "settings");
   await checkKeychain(page);
@@ -105,16 +121,104 @@ async function findNote() {
   console.log("Third start");
   page = await open();
   await page.press(".nf-note-card");
-  await waitFor("the formatting bar", () => page.evaluate("document.querySelector('.nf-format button') !== null"), 20);
-  await checkFormatBar(page);
+  await checkFormatBar(page, false);
   await checkSearch(page);
   await take(page, "search");
   await quit(page);
   console.log("The note is still there");
 }
+const getVersion = () => page.invoke("plugin:app|version", {});
+async function openAbout() {
+  await page.press("a", "Settings");
+  await page.press(".app-setting", "About");
+}
+async function updateItself() {
+  const folder = process.env.UPDATE_FOLDER;
+  const next = JSON.parse(readFileSync(join(folder, "update.json"), "utf8")).version;
+  const setMode = (mode) => writeFileSync(join(folder, "mode"), mode);
+  const countDownloads = () => readFileSync(join(folder, "requests.txt"), "utf8").split("\n").filter((line) => line.startsWith("good /packages/")).length;
+
+  console.log("A package which was changed after the signature");
+  page = await open();
+  const old = await getVersion();
+  await openAbout();
+  await page.shows("The check did not work", 60);
+  if (await page.evaluate("document.querySelector('.app-update') !== null")) throw new Error("a package which is not ours was accepted");
+  await take(page, "refused");
+
+  console.log("The right package, asked by hand, then put off");
+  setMode("good");
+  await page.press("button", "Check now");
+  await page.shows("Restart and update", 120);
+  await page.shows(`Notefox ${next} is ready`);
+  await take(page, "ready");
+  await page.press(".app-update button", "Later");
+  await quit(page);
+
+  console.log("The next day: found by itself, without another download");
+  page = await open();
+  await page.shows("Restart and update", 60);
+  if (countDownloads() !== 1) throw new Error(`the package was downloaded ${countDownloads()} times`);
+  if ((await getVersion()) !== old) throw new Error("the version changed by itself");
+  await page.press(".nf-note-card");
+  if (process.env.NEEDS_PASSWORD) {
+    // Nobody can give the password here: the app has to go on with this version
+    await page.press(".app-update button", "Restart and update");
+    await page.shows("The update did not work", 60);
+    await take(page, "without the password");
+    allowPkexec();
+    await openAbout();
+    await page.press(".app-settings-page button", "Restart and update");
+  } else {
+    // What is written just before must not be lost
+    await page.write(".nf-note__title textarea", "Last words");
+    await page.press(".app-update button", "Restart and update");
+  }
+  page.close();
+
+  console.log("The app starts again by itself");
+  const before = Date.now();
+  if (isWindows) {
+    await waitFor("the new version", async () => {
+      page = await connectCdp(PORT, 5);
+      return (await getVersion()) === next;
+    }, 180);
+  } else {
+    // Its driver went away with the old version: this one is only seen running, then it is opened again with a driver
+    await waitFor("the end of the old version", () => !isRunning() || Date.now() - before > 20_000, 30);
+    await waitFor("the new version", isRunning, 60);
+    await sleep(6000);
+    takeScreen(join(pictures, `${++step} started again (screen).png`));
+    execFileSync("pkill", ["-x", "notefox"]);
+    await waitFor("the end of the app", () => !isRunning(), 20);
+    page = await open();
+  }
+  const version = await getVersion();
+  if (version !== next) throw new Error(`the version is ${version}, not ${next}`);
+  console.log(`   ${old} is now ${version}`);
+  await page.shows(TITLE);
+  if (!process.env.NEEDS_PASSWORD) await page.shows("Last words");
+  await take(page, "the new version");
+  await openAbout();
+  await page.shows("You already have the latest version", 60);
+  await take(page, "the latest");
+  await quit(page);
+  console.log("The app updated itself and the note is still there");
+}
+/** A rule only for this machine, in the two forms of polkit */
+function allowPkexec() {
+  const write = (path, text) => execFileSync("sudo", ["tee", path], { input: text, stdio: ["pipe", "ignore", "inherit"] });
+  execFileSync("sudo", ["mkdir", "-p", "/etc/polkit-1/localauthority/50-local.d", "/etc/polkit-1/rules.d"]);
+  write("/etc/polkit-1/localauthority/50-local.d/notefox.pkla", "[Notefox]\nIdentity=unix-user:*\nAction=org.freedesktop.policykit.exec\nResultAny=yes\nResultInactive=yes\nResultActive=yes\n");
+  write("/etc/polkit-1/rules.d/00-notefox.rules", 'polkit.addRule((action) => action.id === "org.freedesktop.policykit.exec" ? polkit.Result.YES : undefined);\n');
+  execFileSync("sudo", ["systemctl", "restart", "polkit"]);
+}
 try {
+  // From the first start: a good package found while the note is written would be kept
+  if (part === "update") writeFileSync(join(process.env.UPDATE_FOLDER, "mode"), "tampered");
   if (part !== "after") await writeNote();
-  if (part !== "before") await findNote();
+  if (part === undefined || part === "after") await findNote();
+  if (part === "update") await updateItself();
 } catch (error) {
   console.error(error);
   takeScreen(join(pictures, "failed (screen).png"));

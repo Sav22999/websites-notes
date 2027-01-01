@@ -4,6 +4,7 @@ mod files;
 mod mac;
 mod storage;
 mod tray;
+mod update;
 
 use std::collections::HashMap;
 use tauri::{ipc::Response, AppHandle, Emitter, Manager, RunEvent, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -27,8 +28,9 @@ fn get_os() -> &'static str {
 }
 
 #[tauri::command]
-fn is_started_hidden() -> bool {
-    std::env::args().any(|argument| argument == HIDDEN)
+fn is_started_hidden(app: AppHandle) -> bool {
+    let is_updated = update::take_reopen(&app);
+    !is_updated && std::env::args().any(|argument| argument == HIDDEN)
 }
 
 #[tauri::command]
@@ -151,6 +153,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let folder = match test_folder() {
                 Some(folder) => folder,
@@ -159,6 +162,7 @@ pub fn run() {
             std::fs::create_dir_all(&folder)?;
             app.manage(storage::Storage::open(&folder.join("notefox.db"))?);
             app.manage(api::Api::new());
+            app.manage(update::Updates::default());
             // Installed packages register it by themselves; this covers the AppImage and the development builds
             #[cfg(any(target_os = "linux", all(debug_assertions, windows)))]
             {
@@ -172,7 +176,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             get_os, is_started_hidden, kv_read, kv_write, secret_get, secret_set, secret_remove, api_call, files::save_file, files::open_file,
-            files::pick_image, files::can_capture, files::capture_area, files::open_capture_settings, refresh_shadow, set_title, tray_icon, watch_pointer, quit
+            files::pick_image, files::can_capture, files::capture_area, files::open_capture_settings, refresh_shadow, set_title, tray_icon, watch_pointer, quit,
+            update::can_update, update::update_check, update::update_download, update::update_install, update::restart
         ])
         .build(tauri::generate_context!())
         .expect("Notefox cannot start")

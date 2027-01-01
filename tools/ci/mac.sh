@@ -1,5 +1,5 @@
 #!/bin/bash
-# Installs the Mac app from its disk image, as a person does, and tries it: mac.sh <image.dmg> <folder of the pictures> [before | after]
+# Installs the Mac app from its disk image, as a person does, and tries it: mac.sh <image.dmg> <folder of the pictures> [before | after | update]
 set -euo pipefail
 [ -n "${CI:-}" ] || { echo "only on a CI machine: it installs the app and writes in its notes" >&2; exit 1; }
 image=$(mktemp -d)

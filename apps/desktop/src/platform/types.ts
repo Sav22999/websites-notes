@@ -101,4 +101,15 @@ export interface Platform {
   /** Quit was asked: everything is saved, then `quit()` ends the program */
   onQuitRequest(handler: () => void): Promise<void>;
   quit(): Promise<void>;
+
+  /** Only in the packages which can replace themselves with a new version */
+  updates?: {
+    /** The new version, null when there is none */
+    check(): Promise<string | null>;
+    /** `onProgress` goes from 0 to 100. Nothing is downloaded again when it is already here */
+    download(onProgress: (percent: number) => void): Promise<void>;
+    /** On Windows the program ends here. It fails with "cancelled" when the user does not give the password */
+    install(): Promise<void>;
+  };
+  restart(): Promise<void>;
 }

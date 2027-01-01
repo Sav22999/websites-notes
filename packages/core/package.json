@@ -1,6 +1,6 @@
 {
   "name": "@notefox/core",
-  "version": "6.0.1",
+  "version": "6.0.2",
   "private": true,
   "license": "MPL-2.0",
   "type": "module",

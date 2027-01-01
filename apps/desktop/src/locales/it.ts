@@ -149,6 +149,14 @@ const it = {
   "settings.shortcutHelp": "Premi la nuova combinazione, per esempio {example}. Esc per lasciare quella di prima.", "settings.shortcutTaken": "Un’altra app usa già questa combinazione", "settings.shortcutNeeds": "Serve almeno un tasto come {keys}",
   "settings.shortcutOff": "Nessuna", "settings.shortcutRemove": "Togli la scorciatoia", "settings.save": "Salva", "settings.done": "Fatto",
 
+  // Updates
+  "settings.autoUpdate": "Aggiorna in automatico", "settings.autoUpdateText": "All’avvio e una volta al giorno chiede a notefox.eu se c’è una versione nuova e la scarica. Non invia note né account.",
+  "update.title": "Aggiornamenti", "update.idle": "Controlla se c’è una versione nuova", "update.checking": "Controllo in corso…", "update.latest": "Hai già l’ultima versione",
+  "update.unreachable": "Il controllo non è riuscito: riprova con la connessione attiva", "update.downloading": "Scarico la {version}: {percent}%", "update.ready": "Notefox {version} è pronta",
+  "update.readyText": "Si riavvia in pochi secondi. Le note restano come sono.", "update.readyText.linux": "Si riavvia in pochi secondi; il sistema può chiedere la password. Le note restano come sono.",
+  "update.check": "Controlla ora", "update.restart": "Riavvia e aggiorna", "update.installing": "Aggiornamento…", "update.later": "Più tardi",
+  "update.failed": "L’aggiornamento non è riuscito", "update.failedText": "Le note sono al sicuro. Scarica la versione nuova da notefox.eu/apps.",
+
   // Quick note
   "quick.title": "Nota rapida", "quick.search": "Cerca nelle note", "quick.sticky": "Salva come nota adesiva", "quick.copied": "dal link copiato", "quick.save": "Salva", "quick.recent": "Ultime note",
   "quick.saved": "Nota salvata", "quick.text": "Scrivi la nota…",

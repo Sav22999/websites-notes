@@ -33,6 +33,7 @@ const hiddenFormats = setting("hiddenFormats");
 const onTop = setting("stickyOnTop");
 const theme = setting("theme");
 const language = setting("language");
+const autoUpdate = setting("autoUpdate");
 
 const autostart = ref(false);
 onMounted(async () => { autostart.value = await platform.getAutostart().catch(() => false); });
@@ -65,6 +66,13 @@ async function download(entry: { id: number; date: string }) {
   const data = answer.data?.data ?? answer.data;
   await platform.saveFile(`notefox-${entry.date.slice(0, 10)}.json`, typeof data === "string" ? data : JSON.stringify(data));
 }
+const { updates } = main;
+const updateText = computed(() => {
+  const { status, version, percent } = updates.state;
+  if (status === "downloading") return t("update.downloading", { version: version ?? "", percent });
+  if (status === "ready" || status === "installing") return t("update.ready", { version: version ?? "" });
+  return t(({ idle: "update.idle", checking: "update.checking", latest: "update.latest", unreachable: "update.unreachable" } as const)[status]);
+});
 const versions = computed(() => (state.revision, engine.store.versions().length));
 const links: [icon: string, text: AppText, url: string][] = [
   ["info", "settings.help", "https://www.notefox.eu/help/"], ["login", "settings.privacy", "https://www.notefox.eu/privacy/"], ["code", "settings.source", "https://github.com/Sav22999/websites-notes"],
@@ -184,6 +192,13 @@ const links: [icon: string, text: AppText, url: string][] = [
     <template v-else>
       <NfSettingsGroup :title="t('command.about')">
         <NfSettingRow icon="info" :name="t('settings.version')" :value="platform.version" />
+        <template v-if="updates.isSupported">
+          <NfSettingRow icon="sync" :name="t('update.title')" :help="updateText">
+            <NfButton v-if="updates.state.status === 'ready' || updates.state.status === 'installing'" :disabled="updates.state.status === 'installing'" @click="updates.install">{{ t(updates.state.status === "installing" ? "update.installing" : "update.restart") }}</NfButton>
+            <NfButton v-else variant="secondary" :disabled="updates.state.status === 'checking' || updates.state.status === 'downloading'" @click="updates.check">{{ t("update.check") }}</NfButton>
+          </NfSettingRow>
+          <NfSettingRow v-model="autoUpdate" icon="clock" :name="t('settings.autoUpdate')" :help="t('settings.autoUpdateText')" />
+        </template>
         <NfSettingRow icon="page" :name="t('settings.license')" value="MPL 2.0" />
         <NfSettingRow v-for="[icon, text, url] in links" :key="url" :icon="icon" :name="t(text)" opens @open="platform.openUrl(url)" />
       </NfSettingsGroup>

@@ -42,8 +42,8 @@ npm run package:mac                                  # Mac: Apple silicon and In
 | System | Files | Tried |
 | --- | --- | --- |
 | Mac 12 or later | `.dmg`, `.app` | see the notes of the release |
-| Windows 10 or later | `.exe` (NSIS, for the current user), `.msi` | **no**, only prepared |
-| Linux with WebKitGTK 4.1 | `.deb`, `.rpm`, `.AppImage` | **no**, only prepared |
+| Windows 10 or later | `.exe` (NSIS, for the current user) | by the jobs on GitHub, see `tools/ci/README.md` |
+| Linux with WebKitGTK 4.1 | `.deb`, `.AppImage` | by the jobs on GitHub |
 
 `.github/workflows/desktop.yml` makes the three of them on GitHub: started by hand, it publishes nothing.
 
@@ -54,3 +54,18 @@ Before giving them to anyone:
   `APPLE_SIGNING_IDENTITY="Developer ID Application: …" NOTARY_PROFILE="…" npm run package:mac`.
 - **Windows:** without a signature SmartScreen shows a warning at the first start.
 - **Linux:** the icon next to the clock needs an extension on GNOME; the global shortcut does not work on Wayland. The quick note is also in the menu.
+
+## Updates
+
+The app asks `https://www.notefox.eu/apps/update.json` if there is a newer version: 15 seconds after the start, once a day, and with "Check now" in
+Settings > About. It sends nothing else, and the automatic check can be turned off there. The package is downloaded, its signature is verified, and
+it is installed only when the user presses "Restart and update" (`src/updates.ts`, `src-tauri/src/update.rs`).
+
+- Every package is signed with the key of the updates, together with its version. The public half is in `tauri.conf.json`; the private one is not in
+  the repository. **Without it the apps already installed can never be updated again.**
+- The Mac app replaces itself with `.app.tar.gz`, which `package:mac` makes next to the `.dmg`; Windows uses the same `.exe`, Linux the same `.deb`
+  (the system asks for the password) or `.AppImage`.
+- A package for a store (Mac App Store) must not have this: the store updates it. `can_update` has to answer `false` there.
+
+To give out a version: the packages in a release on GitHub first, then `update.json`, made by `scripts/update-json.mjs`. Before, try the update as
+written in `tools/ci/README.md`.

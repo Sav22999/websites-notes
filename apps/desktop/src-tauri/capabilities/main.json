@@ -15,6 +15,7 @@
     "autostart:default", "deep-link:default",
     { "identifier": "opener:allow-open-url", "allow": [{ "url": "https://*" }, { "url": "http://*" }, { "url": "mailto:*" }, { "url": "tel:*" }] },
     "allow-get-os", "allow-is-started-hidden", "allow-kv-read", "allow-kv-write", "allow-secret-get", "allow-secret-set", "allow-secret-remove",
-    "allow-api-call", "allow-save-file", "allow-open-file", "allow-pick-image", "allow-can-capture", "allow-capture-area", "allow-open-capture-settings", "allow-set-title", "allow-tray-icon", "allow-quit"
+    "allow-api-call", "allow-save-file", "allow-open-file", "allow-pick-image", "allow-can-capture", "allow-capture-area", "allow-open-capture-settings", "allow-set-title", "allow-tray-icon", "allow-quit",
+    "allow-can-update", "allow-update-check", "allow-update-download", "allow-update-install", "allow-restart"
   ]
 }

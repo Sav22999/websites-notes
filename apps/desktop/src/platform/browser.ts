@@ -20,7 +20,7 @@ export async function createBrowserPlatform(): Promise<Platform> {
   return {
     os: (params.get("os") as Os | null) ?? "mac",
     isNative: false,
-    version: "6.0.1",
+    version: "6.0.2",
     label,
     kind,
     params,
@@ -114,5 +114,18 @@ export async function createBrowserPlatform(): Promise<Platform> {
     onOpenUrl: nothing,
     onQuitRequest: nothing,
     quit: nothing,
+
+    // ?update=6.1.0, and ?update=6.1.0,failed for one which cannot be installed
+    updates: !params.has("update") ? undefined : {
+      check: async () => params.get("update")!.split(",")[0] || null,
+      async download(onProgress) {
+        for (let percent = 0; percent <= 100; percent += 4) {
+          onProgress(percent);
+          await new Promise((resolve) => setTimeout(resolve, 60));
+        }
+      },
+      install: async () => { if (params.get("update")!.endsWith(",failed")) throw new Error("read-only"); },
+    },
+    restart: async () => location.reload(),
   };
 }

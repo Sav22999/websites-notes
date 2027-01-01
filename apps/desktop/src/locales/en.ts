@@ -143,6 +143,13 @@ const en: Record<AppText, string> = {
   "settings.shortcutHelp": "Press the new combination, for example {example}. Esc to keep the previous one.", "settings.shortcutTaken": "Another app already uses this combination", "settings.shortcutNeeds": "It needs at least a key like {keys}",
   "settings.shortcutOff": "None", "settings.shortcutRemove": "Remove the shortcut", "settings.save": "Save", "settings.done": "Done",
 
+  "settings.autoUpdate": "Update automatically", "settings.autoUpdateText": "At the start and once a day it asks notefox.eu if there is a new version and downloads it. It does not send notes or account.",
+  "update.title": "Updates", "update.idle": "See if there is a new version", "update.checking": "Checking…", "update.latest": "You already have the latest version",
+  "update.unreachable": "The check did not work: try again when you are online", "update.downloading": "Downloading {version}: {percent}%", "update.ready": "Notefox {version} is ready",
+  "update.readyText": "It restarts in a few seconds. Your notes stay as they are.", "update.readyText.linux": "It restarts in a few seconds; the system may ask for the password. Your notes stay as they are.",
+  "update.check": "Check now", "update.restart": "Restart and update", "update.installing": "Updating…", "update.later": "Later",
+  "update.failed": "The update did not work", "update.failedText": "Your notes are safe. Download the new version from notefox.eu/apps.",
+
   "quick.title": "Quick note", "quick.search": "Search the notes", "quick.sticky": "Save as a sticky note", "quick.copied": "from the copied link", "quick.save": "Save", "quick.recent": "Latest notes",
   "quick.saved": "Note saved", "quick.text": "Write the note…",
 

@@ -14,6 +14,21 @@ there. It starts with a push on the branch `apps`. Each job keeps for 7 days its
 The desktop packages which are tried are the ones to give to people: nothing is added to them. They are also installed over the last public
 version (`PUBLIC` in the workflow, to change after each release): the note written with the old one has to be still there.
 
+## The update
+
+`.github/workflows/update.yml` tries the update with the packages for people. On a machine of GitHub `update-server.sh` makes `www.notefox.eu` answer
+with a list and a package of the next version, so nothing in the app has to change. The app has to refuse a package with a changed byte, take the
+right one, install it, start again by itself and still have the note.
+
+The package of the next version must have a real signature, and the key is never on GitHub. So it goes in two times:
+
+1. the jobs of `apps.yml` also make the same app with the next version (`next-windows`, `next-linux`; for example `6.0.3-test.1`);
+2. on the computer with the key: take them, give them the names of `apps/desktop/scripts/update-json.mjs`, make `update.json` with the address
+   `https://www.notefox.eu/packages/`, and push on the branch `update-check` a commit with `tools/ci/update/`: `update.json`, `run` (the number of the
+   run of step 1), the signed `.dmg` of this version and the `.app.tar.gz` of the next one. Then delete the branch.
+
+## Notes
+
 The test of iPhone and iPad also searches with two terms, with the keyboard of the system. The purchase is tried by itself with the local
 store of Xcode (`SubscriptionTests`): that store often does not answer in a simulator, so a failure is only a warning.
 

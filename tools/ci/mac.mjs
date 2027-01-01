@@ -1,20 +1,21 @@
 /**
  * The Mac app as a person uses it the first time: opens it, writes a note, quits, opens it again and looks for the note on the screen.
  *
- *   node tools/ci/mac.mjs <Notefox.app> <folder of the pictures> [before | after]
+ *   node tools/ci/mac.mjs <Notefox.app> <folder of the pictures> [before | after | update]
  *
  * To try an update: "before" with the old version only writes the note, "after" with the new one looks for it.
+ * "update" lets the app find a newer version on the server of update-server.sh, take it and start again by itself. Its folder is in UPDATE_FOLDER.
  *
  * It types on the keyboard and uses the data folder of the user, so it refuses to start outside a CI machine.
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { sleep, waitFor } from "./page.mjs";
 
 const [app, pictures, part] = process.argv.slice(2);
-if (!app || !pictures || ![undefined, "before", "after"].includes(part)) throw new Error("usage: mac.mjs <Notefox.app> <folder of the pictures> [before | after]");
+if (!app || !pictures || ![undefined, "before", "after", "update"].includes(part)) throw new Error("usage: mac.mjs <Notefox.app> <folder of the pictures> [before | after | update]");
 if (!process.env.CI) throw new Error("only on a CI machine: it would write in the notes of this computer");
 mkdirSync(pictures, { recursive: true });
 
@@ -90,7 +91,7 @@ async function findNote() {
   await pressAt(x, y);
   await take("note opened again");
   system('keystroke "," using command down');
-  const place = await findOnScreen("Ask before deleting");
+  const place = await findOnScreen("Reopen the sticky notes");
   await take("settings");
   // The buttons of the formatting bar are at the end of the page
   await waitFor("the button of the highlighter", () => {
@@ -115,9 +116,38 @@ async function findNote() {
   await quit();
   console.log("The note is still there");
 }
+async function updateItself() {
+  const next = JSON.parse(readFileSync(join(process.env.UPDATE_FOLDER, "update.json"), "utf8")).version;
+  const getVersion = () => execFileSync("plutil", ["-extract", "CFBundleShortVersionString", "raw", join(app, "Contents/Info.plist")], { encoding: "utf8" }).trim();
+  const old = getVersion();
+  console.log("The app finds a new version by itself");
+  await open();
+  const { x, y } = await findOnScreen("Restart and update", 120);
+  await take("ready");
+  const first = execFileSync("pgrep", ["-x", "notefox"], { encoding: "utf8" }).trim();
+  await pressAt(x, y);
+  await waitFor("the new version on the disk", () => getVersion() === next, 120);
+  await waitFor("the app which starts again by itself", () => {
+    const { stdout } = spawnSync("pgrep", ["-x", "notefox"], { encoding: "utf8" });
+    return stdout.trim() && stdout.trim() !== first;
+  }, 60);
+  console.log(`   ${old} is now ${next}`);
+  execFileSync("codesign", ["--verify", "--deep", "--strict", app], { stdio: "inherit" });
+  await findOnScreen(TEXT, 60);
+  await take("started again");
+  system('keystroke "," using command down');
+  const about = await waitFor("About", () => readScreen().find(({ text }) => text.trim() === "About"), 30);
+  await pressAt(about.x, about.y);
+  await findOnScreen(next);
+  await findOnScreen("latest version", 60);
+  await take("the latest");
+  await quit();
+  console.log("The app updated itself and the note is still there");
+}
 try {
   if (part !== "after") await writeNote();
-  if (part !== "before") await findNote();
+  if (part === undefined || part === "after") await findNote();
+  if (part === "update") await updateItself();
 } catch (error) {
   console.error(error);
   process.exitCode = 1;

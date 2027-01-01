@@ -1,0 +1,125 @@
+# Tries the update of the desktop apps: the packages which will be given to people find a newer version, take it and start again by themselves.
+# The newer version has to be signed with the key of the updates, which is not on GitHub: see "The update" in tools/ci/README.md.
+name: Update of the desktop apps
+
+on:
+  push:
+    branches: [update-check]
+
+permissions:
+  contents: read
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - name: Take the packages and install this version
+        run: |
+          gh run download "$(cat tools/ci/update/run)" -n windows -D built
+          gh run download "$(cat tools/ci/update/run)" -n next-windows -D next
+          mv next/*.exe "tools/ci/update/$(node -p 'JSON.parse(require("fs").readFileSync("tools/ci/update/update.json")).platforms["windows-x86_64"].url.split("/").pop()')"
+          tools/ci/update-server.sh tools/ci/update
+      - shell: pwsh
+        run: |
+          try { Set-DisplayResolution -Width 1600 -Height 1000 -Force } catch { Write-Host "The screen stays as it is: $_" }
+          $installer = Get-ChildItem built/*.exe | Select-Object -First 1
+          $result = Start-Process -Wait -PassThru -FilePath $installer.FullName -ArgumentList "/S"
+          if ($result.ExitCode -ne 0) { throw "The installer ended with $($result.ExitCode)" }
+          $key = "HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+          New-Item -Path $key -Force | Out-Null
+          New-ItemProperty -Path $key -Name "notefox.exe" -Value "--remote-debugging-port=9333" -Force | Out-Null
+      - name: Try the update
+        env: { UPDATE_FOLDER: tools/ci/update }
+        run: node tools/ci/desktop.mjs "$LOCALAPPDATA/Notefox/notefox.exe" pictures update
+      - if: always()
+        run: cat tools/ci/update/requests.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: pictures-windows, path: pictures, retention-days: 7 }
+
+  linux:
+    name: Linux
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [deb, AppImage]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - name: Take the packages and install this version
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y webkit2gtk-driver xvfb dbus-x11 gnome-keyring imagemagick libfuse2 policykit-1
+          gh run download "$(cat tools/ci/update/run)" -n linux -D built
+          gh run download "$(cat tools/ci/update/run)" -n next-linux -D next
+          for end in deb AppImage; do
+            mv next/*.$end "tools/ci/update/$(node -p 'Object.values(JSON.parse(require("fs").readFileSync("tools/ci/update/update.json")).platforms).map(({ url }) => url.split("/").pop()).find((name) => name.endsWith(process.argv[1]))' "$end")"
+          done
+          tools/ci/update-server.sh tools/ci/update
+      - name: Try the update of the deb
+        if: matrix.package == 'deb'
+        env: { UPDATE_FOLDER: tools/ci/update, NEEDS_PASSWORD: 1 }
+        run: |
+          sudo apt-get install -y ./built/*.deb
+          tools/ci/linux.sh /usr/bin/notefox pictures update
+          dpkg-query -W notefox
+      - name: Try the update of the AppImage
+        if: matrix.package == 'AppImage'
+        env: { UPDATE_FOLDER: tools/ci/update }
+        run: |
+          # The libraries which the package expects to find in a system with a desktop
+          sudo apt-get install -y ./built/*.deb
+          sudo apt-get remove -y notefox
+          chmod +x built/*.AppImage
+          tools/ci/linux.sh "$(realpath built/*.AppImage)" pictures update
+          cmp built/*.AppImage tools/ci/update/*.AppImage && echo "The file is the one of the new version"
+      - if: always()
+        run: cat tools/ci/update/requests.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: "pictures-${{ matrix.package }}", path: pictures, retention-days: 7 }
+
+  mac:
+    name: Mac
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - name: The signature of the package for people
+        run: |
+          xcrun stapler validate tools/ci/update/*.dmg
+          spctl -a -t open --context context:primary-signature -v tools/ci/update/*.dmg
+      - name: Try the signed package
+        run: tools/ci/mac.sh tools/ci/update/*.dmg pictures/first
+      - name: Try the update
+        env: { UPDATE_FOLDER: tools/ci/update }
+        run: |
+          tools/ci/update-server.sh tools/ci/update
+          tools/ci/mac.sh tools/ci/update/*.dmg pictures/update update
+      - if: always()
+        run: cat tools/ci/update/requests.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: pictures-mac, path: pictures, retention-days: 7 }

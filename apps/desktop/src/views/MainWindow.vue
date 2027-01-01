@@ -15,6 +15,7 @@ import NoteList from "../parts/NoteList.vue";
 import NotePane from "../parts/NotePane.vue";
 import SyncBox from "../parts/SyncBox.vue";
 import TitleBar from "../parts/TitleBar.vue";
+import UpdateBar from "../parts/UpdateBar.vue";
 import SettingsMenu from "./SettingsMenu.vue";
 import SettingsPage from "./SettingsPage.vue";
 import SiteList from "./SiteList.vue";
@@ -116,6 +117,7 @@ useCommands(run);
 void platform.listen(MESSAGES.beforeQuit, () => void session.value?.close());
 void platform.listen<NoteRef>(MESSAGES.showNote, main.revealNote);
 
+onMounted(main.updates.start);
 onMounted(async () => {
   const [first] = main.list.value;
   if (first && !narrow.value) await main.openNote(first, false);
@@ -196,6 +198,7 @@ const back = () => { showsNote.value = false; };
 
       <NfNavigation v-if="narrow && !showsNote" shape="tabs" :current="section" @select="select" />
     </div>
+    <UpdateBar v-if="state.settings.welcomed" />
     <Dialogs />
     <!-- Its id is already kept: closing it only takes it away -->
     <NfMessageDialog v-if="important && !dialog" :message="important" @close="important = null" @open="platform.openUrl" />

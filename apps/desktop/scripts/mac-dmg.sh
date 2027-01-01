@@ -23,6 +23,8 @@ notarise() {
 codesign --verify --deep --strict "$app"
 if [ -n "${NOTARY_PROFILE:-}" ]; then ditto -c -k --keepParent "$app" "$folder/Notefox.zip"; fi
 notarise "$folder/Notefox.zip" "$app"
+# What the app downloads to update itself. Without the attributes of the files, which tar would save as other files
+COPYFILE_DISABLE=1 tar -czf "$bundle/macos/Notefox_${version}_${target%%-*}.app.tar.gz" -C "$bundle/macos" Notefox.app
 
 mkdir -p "$folder/image" "$bundle/dmg"
 ditto "$app" "$folder/image/Notefox.app"

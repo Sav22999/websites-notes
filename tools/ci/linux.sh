@@ -1,6 +1,6 @@
 #!/bin/bash
 # desktop.mjs on a Linux without a screen: a virtual display, a session bus and a keyring only for the test.
-#   linux.sh <program> <folder of the pictures> [before | after]
+#   linux.sh <program> <folder of the pictures> [before | after | update]
 # Packages: xvfb dbus-x11 gnome-keyring imagemagick, webkit2gtk-driver (webkitgtk-webdriver from Ubuntu 26.04)
 set -euo pipefail
 [ -n "${CI:-}" ] || { echo "only on a CI machine: it removes the notes of this computer" >&2; exit 1; }

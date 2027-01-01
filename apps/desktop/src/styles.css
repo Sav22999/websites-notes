@@ -266,6 +266,11 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: transparent;
 .nf-dialog .nf-sign-in { max-width: none; }
 .app-messages { position: fixed; left: 50%; bottom: 24px; z-index: 60; display: grid; gap: var(--space-8); width: max-content; max-width: min(460px, calc(100vw - 32px)); transform: translateX(-50%); }
 .app-messages .nf-notice { box-shadow: var(--shadow-popover); }
+.app-update { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8) var(--space-12); padding: var(--space-10) var(--space-16); border-top: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: var(--fs-small); }
+.app-update > svg { flex: none; color: var(--icon-accent); }
+.app-update p { flex: 1 1 200px; margin: 0; }
+.app-update strong { display: block; }
+.app-update > div { display: flex; gap: var(--space-8); margin-inline-start: auto; }
 /* A notice with a button: without room for both, the button goes under the text */
 .nf .nf-notice:has(> .nf-button) { flex-wrap: wrap; }
 .nf .nf-notice:has(> .nf-button) > div { flex-basis: min(240px, calc(100% - 34px)); }

@@ -1,7 +1,7 @@
 import type { HttpRequest, HttpResponse } from "@notefox/core";
 import { API_URL } from "@notefox/core";
 import { getVersion } from "@tauri-apps/api/app";
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { LogicalPosition, LogicalSize } from "@tauri-apps/api/dpi";
 import { emit, emitTo, listen } from "@tauri-apps/api/event";
 import { Image } from "@tauri-apps/api/image";
@@ -231,5 +231,13 @@ export async function createTauriPlatform(): Promise<Platform> {
     },
     onQuitRequest: async (handler) => void (await listen("quit-request", handler)),
     quit: () => invoke("quit"),
+
+    // Only the main window may ask it
+    updates: label === "main" && (await invoke<boolean>("can_update")) ? {
+      check: () => invoke("update_check"),
+      download: (onProgress) => invoke("update_download", { progress: new Channel<number>(onProgress) }),
+      install: () => invoke("update_install"),
+    } : undefined,
+    restart: () => invoke("restart"),
   };
 }

@@ -22,7 +22,7 @@ const CONTENT: Record<SettingsPage, AppText[]> = {
   shortcuts: ["settings.shortcuts"],
   data: ["settings.export", "settings.import", "settings.versions", "account.history", "settings.deleteData"],
   account: ["account.user", "account.password", "account.signOut", "account.delete"],
-  about: ["settings.version", "settings.source", "settings.help", "settings.privacy"],
+  about: ["settings.version", ...(main.updates.isSupported ? ["update.title", "settings.autoUpdate"] as const : []), "settings.source", "settings.help", "settings.privacy"],
 };
 const found = computed(() => {
   const words = foldText(query.value.trim());
