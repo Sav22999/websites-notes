@@ -23,7 +23,7 @@ defaults:
 env:
   NODE: 22
   # The last desktop version given to people: the new one is installed over it, and the note has to be still there
-  PUBLIC: https://github.com/Sav22999/websites-notes/releases/download/6.0-desktop/Notefox-6.0
+  PUBLIC: https://github.com/Sav22999/websites-notes/releases/download/6.0.2-desktop/Notefox-6.0.2
 
 jobs:
   checks:
